@@ -6,7 +6,7 @@ Fixes found by testing 6.0 on the live GitHub Pages site. Engine, preparation co
 - **Quiet mode controls the CPU thread count:** `cpuThreads()` in `web/archiver-quiet.js` never read the quiet setting, so turning it off changed nothing. Off a phone, quiet off now uses every core but one (capped at eight). llama.cpp fixes threads at load, so the engine releases a loaded CPU runtime whose count no longer matches (after the current answer, if one is running) and the next question restarts it from local files.
 - **Speed figure times decoding only:** the answer path used to divide the answer by prefill + decode together (0.2 tok/s on a 2-core machine). It now reports time to the first word separately and tokens/second from the first word on.
 - **Collapsed desktop sidebar:** the session list, Clear history and the INDEX meter are hidden in the 60px rail instead of rendering squashed and clipped. The phone drawer is unchanged.
-- **CI runs the page suite:** the test job installs jsdom, and `tests/page.js` now fails in CI instead of skipping when jsdom is missing.
+- **CI runs the page suite:** the test job installs jsdom, and `tests/page.js` now fails in CI instead of skipping when jsdom is missing. The test job runs Node 22 (Node 20 is end of life), the version the suite passes on locally.
 
 ## 6.0 — 2026-11-23
 
