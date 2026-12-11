@@ -111,6 +111,19 @@ async function waitForAnswer(doc, pattern) {
   check(win.Archiver.__browserSearchWired === true, 'browser search installed over the server-only search');
   check(problems.length === 0, 'no script errors at boot' + (problems.length ? ': ' + problems[0] : ''));
 
+  /* ---- the sidebar rail cannot be scrolled sideways (6.1.1 blank-rail fix) ---- */
+  const css = Array.from(doc.querySelectorAll('style')).map((el) => el.textContent).join('\n');
+  check(/\.sidebar,\s*\.side-mid\s*\{\s*overflow:\s*clip;/.test(css), 'the sidebar and its middle use overflow: clip');
+  const sideMid = doc.querySelector('#sidebar .side-mid');
+  let guarded = 0;
+  for (const el of [doc.getElementById('sidebar'), sideMid]) {
+    let v = 40;
+    Object.defineProperty(el, 'scrollLeft', { configurable: true, get: () => v, set: (x) => { v = x; } });
+    el.dispatchEvent(new win.Event('scroll'));
+    if (v === 0) guarded++;
+  }
+  check(guarded === 2, 'a sideways scroll of the rail is put back to 0');
+
   /* ---- SEARCH is a real control ---- */
   doc.getElementById('cbSearch').click();
   await sleep(30);
