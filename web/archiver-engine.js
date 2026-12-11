@@ -25,21 +25,31 @@
     try { return Quiet ? Quiet.quiet !== false : true; } catch (_) { return true; }
   }
   function quietThreads(cores, mobile) {
-    if (Quiet && typeof Quiet.cpuThreads === 'function') return Quiet.cpuThreads(cores, mobile);
+    if (Quiet && typeof Quiet.cpuThreads === 'function') return Quiet.cpuThreads(cores, mobile, quietOn());
     const n = Number(cores) || 2;
-    return mobile ? Math.max(1, Math.min(3, n - 1)) : Math.max(1, Math.min(4, Math.floor(n / 2)));
+    if (mobile) return Math.max(1, Math.min(3, n - 1));
+    return quietOn() ? Math.max(1, Math.min(4, Math.floor(n / 2))) : Math.max(1, Math.min(8, n - 1));
   }
+  function deviceThreads() {
+    const appleMobile = /iPad|iPhone|iPod/.test(String((typeof navigator !== 'undefined' && navigator.userAgent) || ''));
+    const cores = Number(typeof navigator !== 'undefined' && navigator.hardwareConcurrency) || 2;
+    return quietThreads(cores, appleMobile);
+  }
+  /* The thread count a CPU runtime was loaded with. llama.cpp fixes it at
+     loadModel, so a quiet-mode change only takes effect after a reload. */
+  let wasmThreads = 0;
+  let threadsStale = false;
 
   /* One definition of the version, so the label in the sidebar, the persona, the
      self-description, the API and the tests cannot disagree with each other. */
-  const VERSION = '6.0';
+  const VERSION = '6.1';
   const NAME = 'Archiver ' + VERSION;
   /* Bump when the rules that decide whether a generated answer may be reused change.
      Cached answers carry the policy they were made under; any other policy is bypassed.
      5.7 bumps this because the rules changed: with WEB on, a fetched source now
      leads and a bundled card is an aside, so an answer stored under 5.5's rule
      (card first) must not be served again. */
-  const ANSWER_POLICY = 'grounding-6.0';
+  const ANSWER_POLICY = 'grounding-6.1';
 
   /* ======================================================================== */
   /* PART 1 — the corpus (instant, offline, no weights)                       */
@@ -1700,8 +1710,11 @@ const HELP = [
     const cores = Number(navigator.hardwareConcurrency) || 2;
     /* 5.7: the thread count comes from the quiet-mode policy (archiver-quiet.js)
        so the interface keeps cores to itself. Off a phone it is about half the
-       cores, capped at four; on a phone it is at most three. */
+       cores, capped at four, while quiet mode is on, and every core but one
+       (capped at eight) once it is off (6.1); on a phone it is at most three. */
     const threads = quietThreads(cores, appleMobile);
+    wasmThreads = threads;
+    threadsStale = false;
     const params = {
       n_gpu_layers: 0,
       n_ctx: WASM_CONTEXT,
@@ -1932,10 +1945,26 @@ const HELP = [
     /* A stored choice wins on the next visit; this only records it for readers
        whose Settings panel is open in another tab. */
     try { localStorage.setItem('archiver.quiet', on ? 'on' : 'off'); } catch (_) {}
+    /* 6.1: the CPU runtime's thread count follows quiet mode, but llama.cpp
+       fixes it when the model loads. Release a loaded CPU runtime whose count
+       no longer matches, so the next question restarts it from local files with
+       the new count; mid-answer, wait until the answer is done. */
+    applyThreadSetting();
     /* Turning quiet mode back on also releases a model that is sitting idle:
        the WebGPU worker keeps a device and a KV cache alive for no benefit. */
     if (on) scheduleIdleRelease();
     return !!on;
+  }
+  function applyThreadSetting() {
+    if (activeBackend !== 'wasm' || !wasmThreads) return false;
+    if (deviceThreads() === wasmThreads) { threadsStale = false; return false; }
+    if (generating) { threadsStale = true; return false; }
+    threadsStale = false;
+    try {
+      traceStep('Quiet mode changed the CPU thread count (' + wasmThreads + ' → ' + deviceThreads() + '); the model restarts from local files on the next question.');
+      releaseBackend('settings');
+    } catch (_) {}
+    return true;
   }
 
   /* ---- idle release ------------------------------------------------------
@@ -1959,6 +1988,7 @@ const HELP = [
     }, IDLE_RELEASE_MS);
   }
   function noteGenerationDone() {
+    if (threadsStale && applyThreadSetting()) return;
     scheduleIdleRelease();
   }
 
@@ -3243,6 +3273,11 @@ const HELP = [
     let rawOut = '';
     let gate = null;
     const startedAt = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+    /* 6.1: when the first piece of text arrived. Everything before it is the
+       runtime reading the prompt (prefill); the speed figure used to divide the
+       answer by prefill + decode together, which read as 0.2 tok/s on the CPU
+       path for a model that decodes many times faster. */
+    let firstPieceAt = 0;
     const interrupt = () => interruptGeneration();
     if (opts.signal) opts.signal.addEventListener('abort', interrupt, { once: true });
     try {
@@ -3268,7 +3303,10 @@ const HELP = [
           signal: opts.signal,
           checkStopped,
           thinking: !!allowGate,
-          onPiece: piece => { if (gate) gate.push(piece); else record(piece); }
+          onPiece: piece => {
+            if (piece && !firstPieceAt) firstPieceAt = ((typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now());
+            if (gate) gate.push(piece); else record(piece);
+          }
         });
         if (gate) gate.finish();
         return shaper.finish();
@@ -3321,17 +3359,25 @@ const HELP = [
         if (!isBlankAnswer(answer)) display.finish(answer);
       }
       checkStopped();
-      const elapsed = Math.max(1, ((typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now()) - startedAt);
+      const endedAt = ((typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now());
+      const elapsed = Math.max(1, endedAt - startedAt);
       const outTokens = Math.max(1, Math.round(generatedAnswer.length / 4));
+      /* Prefill is the time to the first piece; the rate is decode only. With
+         no piece at all (a blank answer) there is nothing to time, so the whole
+         call counts as prefill and the rate is 0. */
+      const firstMs = firstPieceAt ? Math.max(0, firstPieceAt - startedAt) : elapsed;
+      const decodeMs = firstPieceAt ? Math.max(1, endedAt - firstPieceAt) : 0;
       audit.output = {
         tokens: outTokens,
         chars: generatedAnswer.length,
         ms: Math.round(elapsed),
-        rate: Math.round((outTokens / (elapsed / 1000)) * 10) / 10
+        firstMs: Math.round(firstMs),
+        decodeMs: Math.round(decodeMs),
+        rate: decodeMs ? Math.round((outTokens / (decodeMs / 1000)) * 10) / 10 : 0
       };
       traceStep('Generated ' + generatedAnswer.length + ' characters (~' + outTokens + ' tokens) in '
-        + (elapsed / 1000).toFixed(1) + 's — about ' + audit.output.rate + ' tokens/second on the '
-        + (activeBackend === 'wasm' ? 'CPU' : 'GPU') + ' path.');
+        + (elapsed / 1000).toFixed(1) + 's: ' + (firstMs / 1000).toFixed(1) + 's reading the prompt before the first word, then about '
+        + audit.output.rate + ' tokens/second on the ' + (activeBackend === 'wasm' ? 'CPU' : 'GPU') + ' path.');
       if (gate && gate.thinking) {
         traceStep('Lifted the planning line out of the answer into this panel; the visible reply starts after it.');
       } else if (wantsThinking) {

@@ -63,6 +63,37 @@
     return s && s.toLowerCase() !== String(q || '').trim().toLowerCase() ? s : '';
   }
 
+  /* 6.1: Wikipedia's own relevance order is not good enough to lead with.
+     "Who won the 2026 FIFA World Cup?" came back as Group A, the tournament,
+     then the final, and a 0.5B model answered from the first extract (a list
+     of the teams in Group A). Re-rank the hits: titles that carry more of the
+     question's own words win, extra title words cost a little, and a question
+     about a winner or result prefers a "final" page over group, qualifying or
+     squad pages. Ties keep Wikipedia's order. */
+  var RANK_STOP = /^(?:a|an|the|of|in|on|at|to|for|and|or|is|was|were|are|be|did|does|do|who|what|where|when|which|why|how|won|win|wins|winner|winners|about|tell|me|from|with|by)$/;
+  function rankTokens(text) {
+    return String(text || '').toLowerCase().replace(/[^a-z0-9\u00c0-\u024f]+/g, ' ').trim().split(/\s+/).filter(Boolean);
+  }
+  function rankHits(hits, query) {
+    var q = String(query || '');
+    var terms = rankTokens(q).filter(function (t) { return !RANK_STOP.test(t); });
+    var winner = /\b(?:who|which\s+\w+)\s+(?:won|wins|win)\b|\bwinners?\b|\bchampions?\b|\bresult\b|\bfinal\s+score\b/i.test(q);
+    var scored = (hits || []).map(function (h, i) {
+      var title = rankTokens(h && h.title);
+      var matched = 0;
+      terms.forEach(function (t) { if (title.indexOf(t) !== -1) matched++; });
+      var extra = title.filter(function (t) { return terms.indexOf(t) === -1; }).length;
+      var score = matched * 10 - extra;
+      if (winner) {
+        if (/\bfinals?\b/i.test(h && h.title)) score += 6;
+        if (/\b(?:group|qualification|qualifying|squads?|bids?|draw|seeding)\b/i.test(h && h.title)) score -= 6;
+      }
+      return { h: h, i: i, score: score };
+    });
+    scored.sort(function (a, b) { return (b.score - a.score) || (a.i - b.i); });
+    return scored.map(function (s) { return s.h; });
+  }
+
   function splitSentences(text) {
     var clean = String(text || '').replace(/\s+/g, ' ').trim();
     if (!clean) return [];
@@ -195,6 +226,7 @@
         if (subject) hits = await wikiSearchApi(subject);
       }
       providers.wikipedia = hits.length;
+      hits = rankHits(hits, q).slice(0, n);
       var titles = hits.map(function (h) { return h.title; }).filter(Boolean).slice(0, n);
       if (!titles.length) return;
       var exUrl = 'https://en.wikipedia.org/w/api.php?action=query&prop=extracts|info&exintro=1&explaintext=1'
@@ -224,7 +256,7 @@
 
     async function wikiSearchApi(term) {
       var url = 'https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch='
-        + encodeURIComponent(term) + '&srlimit=' + n + '&srprop=snippet&format=json&origin=*';
+        + encodeURIComponent(term) + '&srlimit=' + Math.min(n + 3, 8) + '&srprop=snippet&format=json&origin=*';
       var data = await timedFetch(url, signal, ms, 1);
       return (data && data.query && data.query.search) || [];
     }
@@ -413,6 +445,7 @@
     search: clientSearch,
     cleanQuery: cleanSearchQuery,
     subject: extractSubject,
+    rank: rankHits,
     errors: function () { return lastErrors.slice(); },
     resetHostCache: function () { probeState = null; try { root.sessionStorage && root.sessionStorage.removeItem(PROBE_KEY); } catch (_) {} }
   };

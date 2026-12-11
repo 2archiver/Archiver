@@ -71,6 +71,16 @@ function check(ok, message) {
     check(Q.cpuThreads(4, true) === 3, 'a four-core phone still gets three');
     check(Q.cpuThreads(1, true) === 1, 'a single core is never asked for zero threads');
     check(Q.cpuThreads(0, false) === 1, 'an unreported core count falls back to one');
+    /* 6.1: before this, the quiet setting was never read and "off" changed nothing. */
+    check(Q.cpuThreads(8, false, false) === 7, 'quiet off: an eight-core laptop gives the model seven threads');
+    check(Q.cpuThreads(16, false, false) === 8, 'quiet off: the desktop count is capped at eight');
+    check(Q.cpuThreads(2, false, false) === 1, 'quiet off: a two-core machine still keeps one core free');
+    check(Q.cpuThreads(8, true, false) === 3, 'quiet off: a phone keeps its cap of three');
+    check(Q.cpuThreads(8, false, true) === 4, 'quiet on, passed explicitly, matches the default');
+    Q.setQuiet(false);
+    check(Q.cpuThreads(8, false) === 7, 'with no third argument the current quiet setting is used');
+    Q.setQuiet(true);
+    check(Q.cpuThreads(8, false) === 4, 'switching quiet back on restores half the cores');
   }
 
   /* ---- memory pressure ---- */
