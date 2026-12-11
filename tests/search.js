@@ -230,6 +230,50 @@ function wikiFixture(calls, opts) {
     check(!calls.some((u) => u.includes('wikipedia.org')), 'no third-party request when the server answered');
   }
 
+  /* ---- 6.1: the best-matching page leads, not Wikipedia's raw order ---- */
+  {
+    const ctx = makeContext(async () => json({}, 404));
+    const rank = ctx.ArchiverBrowserSearch.rank;
+    const wc = rank([
+      { title: '2026 FIFA World Cup Group A' },
+      { title: '2026 FIFA World Cup' },
+      { title: '2026 FIFA World Cup final' }
+    ], 'Who won the 2026 FIFA World Cup?').map((h) => h.title);
+    check(wc[0] === '2026 FIFA World Cup final', 'a "who won" question leads with the final: ' + wc.join(' | '));
+    check(wc[2] === '2026 FIFA World Cup Group A', 'a group page drops to the back for a "who won" question');
+    const silk = rank([
+      { title: 'Silk Road (marketplace)' },
+      { title: 'Silk Road' },
+      { title: 'Silk Road Fund' }
+    ], 'history of the Silk Road').map((h) => h.title);
+    check(silk[0] === 'Silk Road', 'the exact subject page beats longer look-alike titles');
+    const same = rank([{ title: 'Alpha' }, { title: 'Beta' }], 'unrelated words').map((h) => h.title);
+    check(same.join() === 'Alpha,Beta', 'ties keep Wikipedia\'s own order');
+  }
+
+  /* ---- 6.1: only `limit` results are kept even though more hits are ranked ---- */
+  {
+    const calls = [];
+    const ctx = makeContext(async (url) => {
+      calls.push(String(url));
+      if (String(url).includes('/api/search')) return json({}, 404);
+      if (String(url).includes('list=search')) {
+        return json({ query: { search: [
+          { title: '2026 FIFA World Cup Group A', snippet: 'Group A' },
+          { title: '2026 FIFA World Cup', snippet: 'The tournament' },
+          { title: '2026 FIFA World Cup qualification', snippet: 'Qualifying' },
+          { title: '2026 FIFA World Cup final', snippet: 'The final' }
+        ] } });
+      }
+      if (String(url).includes('prop=extracts')) return json({ query: { pages: {} } });
+      return json({ hits: [] });
+    });
+    const out = await ctx.ArchiverBrowserSearch.search('Who won the 2026 FIFA World Cup?', 3);
+    check(out.results.length === 3, 'ranking more hits still returns the requested three');
+    check(out.results[0].title === '2026 FIFA World Cup final', 'the final leads the returned sources');
+    check(!out.results.some((r) => /Group A/.test(r.title)), 'the weakest page is the one left out');
+  }
+
   /* The module keeps a 250 ms boot poll alive when there is no engine to wire
      into yet; the assertions are done, so do not wait it out. Written
      synchronously because a pending pipe write is dropped by process.exit(). */

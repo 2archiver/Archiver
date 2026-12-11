@@ -112,16 +112,24 @@
      only runtime there is, so it runs as asked. On a laptop with four or more
      cores, half of them is plenty for a 0.5B model and leaves the rest to the
      interface. This is a policy for the engine's thread count, not a guess. */
-  function cpuThreads(cores, isMobile) {
+  var quiet = true;
+
+  /* 6.1: the third argument is quiet mode. Before 6.1 the setting was never
+     read here, so switching quiet mode off changed nothing on the CPU path:
+     the model kept half the cores while Settings said it could use them all.
+     Off a phone, quiet off now gives the model every core but one (capped at
+     eight, where llama.cpp's Wasm build stops scaling); a phone keeps its cap
+     of three either way, because its limit is heat, not the interface. */
+  function cpuThreads(cores, isMobile, quietMode) {
     var n = Number(cores) || 2;
+    var on = quietMode === undefined ? quiet : !!quietMode;
     if (isMobile) return Math.max(1, Math.min(3, n - 1));
+    if (!on) return Math.max(1, Math.min(8, n - 1));
     return Math.max(1, Math.min(4, Math.floor(n / 2)));
   }
 
-  var quiet = true;
-
   root.ArchiverQuiet = {
-    version: '6.0',
+    version: '6.1',
     QUIET_FRAME_MS: QUIET_FRAME_MS,
     QUIET_SLICE_RATIO: QUIET_SLICE_RATIO,
     createYielder: createYielder,
@@ -134,7 +142,7 @@
     describe: function () {
       return quiet
         ? 'Quiet mode is on: local work yields to the interface between frames, the CPU runtime uses about half the cores, and preparation pauses in a hidden tab.'
-        : 'Quiet mode is off: the local model may use every core while it answers.';
+        : 'Quiet mode is off: the local model may use every core but one while it answers.';
     }
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.ArchiverQuiet;

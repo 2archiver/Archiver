@@ -42,6 +42,8 @@ jobs:
         run: |
           python3 -m venv .venv
           .venv/bin/pip install -r requirements.txt pytest
+      - name: Install jsdom for tests/page.js (test-only, not a runtime dependency)
+        run: npm install --no-save jsdom
       - run: make test
 
   boot:

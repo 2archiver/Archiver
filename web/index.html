@@ -270,6 +270,17 @@ a:hover { text-decoration-color: var(--ink); }
 .side-clear-btn:hover { color: var(--bad); border-color: rgba(155,58,46,0.25); background: #FDF2F0; }
 @media (prefers-color-scheme: dark) { .side-clear-btn:hover { background: #2A1D1B; } }
 .side-foot { border-top: var(--border); padding: 10px 0 14px; display: flex; flex-direction: column; gap: 10px; }
+/* 6.1: on desktop the collapsed sidebar is a 60px rail. The session list, the
+   Clear history button and the INDEX meter have no icon form, so in the rail
+   they rendered squashed and clipped ("01", "Clear / history", "INDEX15").
+   Hide them until the rail expands; the phone drawer (<=900px) always shows
+   its full width and is unaffected. visibility keeps the layout steady. */
+@media (min-width: 901px) {
+  .sidebar:not(.expanded) .side-list,
+  .sidebar:not(.expanded) .side-clear-wrap,
+  .sidebar:not(.expanded) .side-meter { visibility: hidden; opacity: 0; pointer-events: none; }
+  .sidebar .side-list, .sidebar .side-clear-wrap, .sidebar .side-meter { transition: opacity var(--motion-fast); }
+}
 .side-settings { height: 40px; border-radius: var(--radius-sm); margin: 0 8px; }
 .side-settings:hover { background: var(--surface-2); color: var(--ink); }
 .side-healthrow { display: flex; align-items: center; gap: 8px; padding: 0 16px; font-size: 11.5px; color: var(--ink-3); }
@@ -1243,8 +1254,8 @@ button, a, input, textarea, select { touch-action: manipulation; -webkit-tap-hig
         <legend>Updates</legend>
         <div class="update-row">
           <div class="update-meta">
-            <b>6</b><span>2026-11-23 · latest</span>
-            <p>Archiver 6 — iPhone Safari (iOS 16.4+) fixes: no regex lookbehind parse errors, OPFS sync-worker storage without global FileSystemFileHandle, resilient COI bootstrap, and mobile layout/clipboard fixes.</p>
+            <b>6.1</b><span>2026-12-11 · latest</span>
+            <p>Archiver 6.1 — web answers lead with the best-matching source, the quiet-mode switch now changes how many CPU cores the model uses, the speed figure times only the answer, and the collapsed sidebar no longer shows clipped items.</p>
           </div>
           <button class="btn sm" id="openChangelog" style="white-space:nowrap; flex-shrink:0;">View changelog →</button>
         </div>
@@ -1280,6 +1291,16 @@ button, a, input, textarea, select { touch-action: manipulation; -webkit-tap-hig
     <div class="changelog-body">
       <div class="changelog-timeline">
         <div class="cl-entry" style="border-color:var(--accent);">
+          <div class="cl-head"><span class="cl-ver">6.1</span><span class="cl-date">2026-12-11</span></div>
+          <div class="cl-title">6.1 — grounding, CPU threads and sidebar fixes</div>
+          <ul class="cl-list">
+            <li><b>Better sources first.</b> Browser search re-ranks Wikipedia hits by how well the title matches the question; a "who won" question leads with the final, not a group-stage page.</li>
+            <li><b>Quiet mode does what it says.</b> Switching it off gives the CPU runtime every core but one (up to eight); the model restarts from local files with the new count.</li>
+            <li><b>Honest speed.</b> The answer path shows time to the first word separately, and tokens/second counts decoding only.</li>
+            <li><b>Collapsed sidebar.</b> The session list, Clear history and INDEX meter are hidden in the 60px rail instead of rendering clipped.</li>
+          </ul>
+        </div>
+        <div class="cl-entry">
           <div class="cl-head"><span class="cl-ver">6</span><span class="cl-date">2026-11-23</span></div>
           <div class="cl-title">6 — iPhone Safari (iOS 16.4+) &amp; reliability</div>
           <ul class="cl-list">
@@ -1898,6 +1919,7 @@ button, a, input, textarea, select { touch-action: manipulation; -webkit-tap-hig
     if (path.backend) facts.push(path.backend === 'wasm' ? 'WebAssembly runtime' : 'WebGPU runtime');
     if (out.chars) facts.push(out.chars + ' chars');
     if (out.tokens) facts.push('~' + out.tokens + ' tokens');
+    if (out.firstMs) facts.push((out.firstMs / 1000).toFixed(1) + 's to first word');
     if (out.rate) facts.push(out.rate + ' tok/s');
     if (path.ms) facts.push((path.ms / 1000).toFixed(1) + 's end to end');
     if (budget.context) facts.push(budget.context + '-token context');

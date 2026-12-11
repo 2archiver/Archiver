@@ -22,6 +22,12 @@ let JSDOM, VirtualConsole;
 try {
   ({ JSDOM, VirtualConsole } = require('jsdom'));
 } catch (_) {
+  /* 6.1: CI never installed jsdom, so this suite skipped there with exit 0 and
+     its checks never ran. Locally a skip is still fine; in CI it is a failure. */
+  if (process.env.CI) {
+    console.error('page: jsdom is not installed in CI; run `npm install --no-save jsdom` before `make test`');
+    process.exit(1);
+  }
   console.log('page: skipped (jsdom not installed — `npm install --no-save jsdom` to run it)');
   process.exit(0);
 }

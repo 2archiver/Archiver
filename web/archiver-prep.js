@@ -37,7 +37,7 @@
 (function (root) {
   'use strict';
 
-  var VERSION = '6.0';
+  var VERSION = '6.1';
   var MB = 1024 * 1024;
 
   /* Pinned runtimes. Files are versioned and served by app/main.py (VENDOR_ASSETS)
@@ -1501,10 +1501,12 @@
     if (!old) return Promise.resolve();
     /* A deliberate unload is not a phase change: the caller (page exit, a clean
        "release now") already knows why. A quiet-mode release says so. */
-    if (reason === 'idle' || reason === 'memory' || reason === 'hidden') setPhase('cached', {
+    if (reason === 'idle' || reason === 'memory' || reason === 'hidden' || reason === 'settings') setPhase('cached', {
       reason: reason === 'hidden'
         ? 'The model was released while this tab was in the background. It starts again from local files on your next question.'
-        : reason === 'memory'
+        : reason === 'settings'
+          ? 'The CPU thread setting changed. The model starts again from local files on your next question.'
+          : reason === 'memory'
           ? 'The model was released to free memory. It starts again from local files on your next question.'
           : 'The model was released after sitting idle. It starts again from local files on your next question.',
       error: null, pct: 0, backend: null, model: null, modelId: null

@@ -1,3 +1,13 @@
+## 6.1 — 2026-12-11
+
+Fixes found by testing 6.0 on the live GitHub Pages site. Engine, preparation controller and shell cache are **6.1**.
+
+- **Web answers lead with the right source:** `web/archiver-browser-search.js` now asks Wikipedia for a few more hits and re-ranks them by how many of the question's words the title carries (extra words cost a little; ties keep Wikipedia's order). A "who won / winner / champion" question prefers a "final" page and pushes group, qualifying and squad pages back. Before, "Who won the 2026 FIFA World Cup?" led with the Group A intro and the model named two group-stage teams.
+- **Quiet mode controls the CPU thread count:** `cpuThreads()` in `web/archiver-quiet.js` never read the quiet setting, so turning it off changed nothing. Off a phone, quiet off now uses every core but one (capped at eight). llama.cpp fixes threads at load, so the engine releases a loaded CPU runtime whose count no longer matches (after the current answer, if one is running) and the next question restarts it from local files.
+- **Speed figure times decoding only:** the answer path used to divide the answer by prefill + decode together (0.2 tok/s on a 2-core machine). It now reports time to the first word separately and tokens/second from the first word on.
+- **Collapsed desktop sidebar:** the session list, Clear history and the INDEX meter are hidden in the 60px rail instead of rendering squashed and clipped. The phone drawer is unchanged.
+- **CI runs the page suite:** the test job installs jsdom, and `tests/page.js` now fails in CI instead of skipping when jsdom is missing.
+
 ## 6.0 — 2026-11-23
 
 iPhone Safari (iOS 16.4+) & reliability release. Branded **Archiver 6** across the website; engine, preparation controller and shell cache are **6.0**.
