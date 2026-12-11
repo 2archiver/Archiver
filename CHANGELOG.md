@@ -7,6 +7,10 @@ Fixes found by testing 6.0 on the live GitHub Pages site. Engine, preparation co
 - **Speed figure times decoding only:** the answer path used to divide the answer by prefill + decode together (0.2 tok/s on a 2-core machine). It now reports time to the first word separately and tokens/second from the first word on.
 - **Collapsed desktop sidebar:** the session list, Clear history and the INDEX meter are hidden in the 60px rail instead of rendering squashed and clipped. The phone drawer is unchanged.
 - **CI runs the page suite:** the test job installs jsdom, and `tests/page.js` now fails in CI instead of skipping when jsdom is missing. The test job runs Node 22 (Node 20 is end of life), the version the suite passes on locally.
+- **Model panel buttons:** `.btn { display: inline-flex }` overrode the browser's own `[hidden]` rule, so Pause, Cancel and Retry showed at all times (Prepare now too, next to a ready model). Pressing Cancel or Pause with nothing running marked preparation as cancelled, and later questions then skipped the model. A global `[hidden] { display: none !important; }` fixes it.
+- **Size on WebGPU:** WebLLM start-up progress was written through `setProgress(pct, 100)`, which replaced the model size with 100 bytes, so the panel showed "Size 0 MB". Progress now sets the percentage only.
+- **Stuck WebGPU restart:** a WebGPU start from files already in the cache reports progress every few seconds, so it now gives up after 45 seconds of silence (`cachedInitStallMs`) and moves to the CPU runtime, instead of waiting the 3-minute first-download limit. Seen on Safari on iPhone after the model was released in the background.
+- **One-word questions:** a single word was answered as a confident card when one card shared that word ("test" got the DNA-test card, "car" the self-driving card). A one-word question now gets a card only when it is one of that card's own phrases; otherwise it is a hedged closest match in instant mode and goes to the model in chat.
 
 ## 6.0 — 2026-11-23
 

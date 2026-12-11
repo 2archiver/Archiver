@@ -26,6 +26,16 @@ for (const q of Q) {
   say(!/none of them fit/i.test(t), '   no dead-end language');
 }
 
+console.log('\n-- one word is not answered by a card that only shares it --');
+/* 6.1.2: "test" was answered with the DNA-test card, "car" with self-driving
+   cars, both labelled as a confident card answer. A word that is a card's own
+   phrase still is. */
+for (const [q, kind] of [['test', 'fuzzy'], ['car', 'fuzzy'], ['tests', 'fuzzy'],
+  ['dna', 'kb'], ['gravity', 'kb'], ['photosynthesis', 'kb'], ['dna test', 'kb']]) {
+  const r = A.reply(q);
+  say(r.kind === kind, `${q} -> ${kind}`, `${r.kind} ${(r.score || 0).toFixed(2)}`);
+}
+
 console.log('\n-- talk is talk, not a search query --');
 /* The failures that prompted this: "hey yo" returned a Japanese wrestler named
    Yo-Hey, and "based?" returned an encyclopedia entry on freebase cocaine. */

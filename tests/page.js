@@ -111,6 +111,15 @@ async function waitForAnswer(doc, pattern) {
   check(win.Archiver.__browserSearchWired === true, 'browser search installed over the server-only search');
   check(problems.length === 0, 'no script errors at boot' + (problems.length ? ': ' + problems[0] : ''));
 
+  /* ---- 6.1.2: hidden model buttons stay hidden ---- */
+  /* .btn { display: inline-flex } beat the browser's [hidden] rule, so Pause,
+     Cancel and Retry showed at all times, even with nothing to pause or retry. */
+  check(/\[hidden\]\s*\{\s*display:\s*none\s*!important;\s*\}/.test(doc.documentElement.innerHTML), 'a [hidden] rule beats author display rules');
+  const hiddenBtns = ['pauseModelBtn', 'cancelModelBtn', 'retryModel'].map((id) => doc.getElementById(id)).filter((el) => el && el.hidden);
+  check(hiddenBtns.length > 0, 'some model buttons are hidden at boot');
+  check(hiddenBtns.every((el) => win.getComputedStyle(el).display === 'none'), 'hidden model buttons are not displayed: '
+    + hiddenBtns.map((el) => el.id + '=' + win.getComputedStyle(el).display).join(', '));
+
   /* ---- SEARCH is a real control ---- */
   doc.getElementById('cbSearch').click();
   await sleep(30);

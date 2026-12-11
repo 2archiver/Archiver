@@ -264,6 +264,10 @@
   function strongCardFor(text) {
     const hits = exactIndex.get(coreKey(text));
     if (hits && hits.length) return { card: hits[0], how: 'exact' };
+    /* 6.1.2: a single word is answered only by a card that has it as a phrase
+       of its own. Covered by one shared word, "test" got the DNA-test card and
+       "car" the self-driving card; with no exact card it goes to the model. */
+    if (tokens(text).size < 2) return null;
     const res = search(text, 3);
     if (res.entry && res.score >= ANSWER_AT && entityGuardOk(res.entry, text) && covers(res.entry, text)) {
       return { card: res.entry, how: 'covered' };
@@ -1203,7 +1207,11 @@ const HELP = [
       return { text: "I could not pick any words out of that. Try a full question — `what is photosynthesis?` — or type `help`.", kind: 'miss', score: 0 };
     }
     const entityOk = entityGuardOk(best.entry, r.text);
-    if (best.entry && best.score >= ANSWER_AT && entityOk && (!isFactualQuery(t) || covers(best.entry, r.text))) {
+    /* 6.1.2: one word that is not a card's own phrase (those were answered above)
+       is not a confident answer; it falls to the hedged closest match, and in chat
+       the model gets the question. */
+    const oneWord = tokens(r.text).size < 2;
+    if (best.entry && best.score >= ANSWER_AT && entityOk && !oneWord && (!isFactualQuery(t) || covers(best.entry, r.text))) {
       let out = best.entry.a;
       if (understood.format) out = comprehension.excerpt(out, understood.count || (understood.format === 'short' ? 1 : 3), understood.format === 'bullets');
       if (r.carried && best.entry.q) out = `_(on **${esc(best.entry.q[0])}**)_\n\n` + out;
