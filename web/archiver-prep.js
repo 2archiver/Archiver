@@ -92,6 +92,8 @@
     probeMs: 8000,          // bounded GPU probe on init
     stallMs: 45000,         // no bytes for this long = stalled attempt
     initStallMs: 180000,    // initialization without any progress = watchdog
+    cachedInitStallMs: 45000, // 6.1.2: a WebGPU start from cached files reports progress
+                              // every few seconds; silence this long means it is stuck
     backoffMs: [2000, 5000, 12000],   // bounded retries for transient errors
     statusThrottleMs: 250
   };
@@ -1154,10 +1156,14 @@
             onProgress: function (pct, text) {
               touch();
               S.reason = text || S.reason;
-              setProgress(Math.round((pct || 0) * 100), 100);
+              /* 6.1.2: WebLLM reports a fraction, not bytes. Writing it through
+                 setProgress(pct, 100) replaced the model size with 100 bytes,
+                 which the panel showed as "Size 0 MB". */
+              S.pct = Math.max(0, Math.min(100, Math.round((pct || 0) * 100)));
+              emit(false);
             }
           });
-        });
+        }, status.complete ? cfg.timeouts.cachedInitStallMs : 0);
       } catch (err) {
         if (isAbort(err)) throw err;
         var category = categorize(err);
@@ -1177,20 +1183,21 @@
   /* An initialization that goes quiet is not allowed to hold the page forever. The
      watchdog is separate from the download stall timer: initialization makes no
      byte-level progress for wllama, so it has its own, longer limit. */
-  function initWithWatchdog(op, backend, start) {
+  function initWithWatchdog(op, backend, start, limitMs) {
+    var limit = limitMs || cfg.timeouts.initStallMs;
     return new Promise(function (resolve, reject) {
       var last = now();
       var done = false;
       var attemptCtl = new AbortController();
       function touch() { last = now(); }
       var timer = setInterval(function () {
-        if (!done && now() - last > cfg.timeouts.initStallMs) {
+        if (!done && now() - last > limit) {
           done = true;
           clearInterval(timer);
           op.signal.removeEventListener('abort', onAbort);
           try { attemptCtl.abort(); } catch (_) {}
           reject(PrepError('timeout', 'The ' + (backend === 'webgpu' ? 'WebGPU' : 'WebAssembly') +
-            ' runtime did not respond for ' + Math.round(cfg.timeouts.initStallMs / 1000) + ' seconds.'));
+            ' runtime did not respond for ' + Math.round(limit / 1000) + ' seconds.'));
         }
       }, 1000);
       function onAbort() {

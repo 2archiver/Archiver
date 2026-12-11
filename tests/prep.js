@@ -681,6 +681,68 @@ function hubFile(origin, url, bytes, extra) {
     assert.equal(b.Prep.snapshot().backend, 'wasm');
   });
 
+  /* 6.1.2: a WebGPU restart from cached files (after a background release on an
+     iPhone) that goes silent falls back to the CPU runtime after the short
+     cached-start limit, not the three-minute first-download limit. */
+  function cachedWebLLM(origin) {
+    const id = 'Qwen2.5-0.5B-Instruct-q4f16_1-MLC';
+    const rec = { model_id: id, model: 'https://huggingface.co/mlc-ai/' + id,
+      model_lib: 'https://raw.githubusercontent.com/mlc-ai/binary-mlc-llm-libs/main/' + id + '-webgpu.wasm',
+      vram_required_MB: 945 };
+    const base = rec.model + '/resolve/main/';
+    const put = (scope, url) => {
+      if (!origin.caches.has(scope)) origin.caches.set(scope, new Map());
+      origin.caches.get(scope).set(url, { status: 200, headers: [], body: new Uint8Array([123, 125]) });
+    };
+    put('webllm/config', base + 'mlc-chat-config.json');
+    put('webllm/model', base + 'tokenizer.json');
+    put('webllm/wasm', rec.model_lib);
+    return { prebuiltAppConfig: { model_list: [rec] }, hasModelInCache: async () => true };
+  }
+
+  await test('a silent WebGPU start from cached files falls back to the CPU runtime after the cached-start limit', async () => {
+    const origin = createOrigin();
+    hubFile(origin, Q4_0, bytes);
+    const b = await createBrowser({ origin, timeouts: { initStallMs: 60000, cachedInitStallMs: 1500 } });
+    let wasmCalls = 0;
+    const mod = cachedWebLLM(origin);
+    b.Prep.configure({
+      ...runtimeHooks([]),
+      probeGPU: async () => ({ ok: true, f16: true }),
+      importWebLLM: async () => mod,
+      initWebGPU: () => new Promise(() => {}),
+      initWASM: async () => { wasmCalls++; return { backend: 'wasm' }; }
+    });
+    const t0 = Date.now();
+    await b.Prep.prepareNow();
+    const took = Date.now() - t0;
+    assert.equal(wasmCalls, 1, 'the CPU runtime started');
+    assert.equal(b.Prep.snapshot().phase, 'ready');
+    assert.equal(b.Prep.snapshot().backend, 'wasm');
+    assert.ok(took < 10000, 'gave up on the cached WebGPU start in ' + took + 'ms, not the 60s first-start limit');
+  });
+
+  await test('WebGPU start progress keeps the model size instead of writing 100 bytes', async () => {
+    const origin = createOrigin();
+    const b = await createBrowser({ origin });
+    const mod = cachedWebLLM(origin);
+    let sizeDuring = null;
+    b.Prep.configure({
+      ...runtimeHooks([]),
+      probeGPU: async () => ({ ok: true, f16: true }),
+      importWebLLM: async () => mod,
+      initWebGPU: async (record, hooks) => {
+        hooks.onProgress(0.5, 'Loading model from cache[10/20]');
+        sizeDuring = b.Prep.snapshot().bytesTotal;
+        return { backend: 'webgpu' };
+      }
+    });
+    await b.Prep.prepareNow();
+    assert.equal(b.Prep.snapshot().phase, 'ready');
+    assert.equal(sizeDuring, 945 * 1024 * 1024, 'size stays at the model size');
+    assert.equal(b.Prep.snapshot().bytesTotal, 945 * 1024 * 1024);
+  });
+
   await test('automatic preparation pauses quietly while COI bootstrap is reloading the page', async () => {
     const origin = createOrigin();
     const b = await createBrowser({ origin, crossOriginIsolated: false, sharedArrayBuffer: false, isolation: { state: 'reloading' } });

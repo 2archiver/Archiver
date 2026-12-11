@@ -1014,6 +1014,10 @@ button, a, input, textarea, select { touch-action: manipulation; -webkit-tap-hig
 .engine-hint { font-size: 11.5px; color: var(--ink-3); }
 .update-banner { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; padding: 8px 10px; border-radius: 8px; background: var(--surface-3); font-size: 12.5px; }
 .update-banner[hidden] { display: none; }
+/* 6.1.2: author rules such as .btn { display: inline-flex } beat the browser's own
+   [hidden] rule, so Pause, Cancel and Retry showed at all times, also when they had
+   nothing to do, and Prepare now stayed visible next to a ready model. */
+[hidden] { display: none !important; }
 .ai-confirmation.warn { border-color: var(--warn, var(--accent)); }
 </style>
 </head>
@@ -1300,6 +1304,9 @@ button, a, input, textarea, select { touch-action: manipulation; -webkit-tap-hig
           <div class="cl-head"><span class="cl-ver">6.1</span><span class="cl-date">2026-12-11</span></div>
           <div class="cl-title">6.1 — grounding, CPU threads and sidebar fixes</div>
           <ul class="cl-list">
+            <li><b>Model panel buttons.</b> Pause, Cancel and Retry only show when they can do something; they used to show all the time, and Size no longer reads 0 MB on WebGPU.</li>
+            <li><b>Stuck restarts recover.</b> If WebGPU goes silent while restarting from stored files (seen on iPhone after the tab sat in the background), the CPU runtime takes over after 45 seconds instead of 3 minutes.</li>
+            <li><b>One word, one card.</b> A single word such as "test" is answered by a card only when it is that card's own topic, so it no longer gets the DNA-test card.</li>
             <li><b>Better sources first.</b> Browser search re-ranks Wikipedia hits by how well the title matches the question; a "who won" question leads with the final, not a group-stage page.</li>
             <li><b>Quiet mode does what it says.</b> Switching it off gives the CPU runtime every core but one (up to eight); the model restarts from local files with the new count.</li>
             <li><b>Honest speed.</b> The answer path shows time to the first word separately, and tokens/second counts decoding only.</li>
