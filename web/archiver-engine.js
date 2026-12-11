@@ -42,14 +42,14 @@
 
   /* One definition of the version, so the label in the sidebar, the persona, the
      self-description, the API and the tests cannot disagree with each other. */
-  const VERSION = '6.1';
+  const VERSION = '6.2';
   const NAME = 'Archiver ' + VERSION;
   /* Bump when the rules that decide whether a generated answer may be reused change.
      Cached answers carry the policy they were made under; any other policy is bypassed.
      5.7 bumps this because the rules changed: with WEB on, a fetched source now
      leads and a bundled card is an aside, so an answer stored under 5.5's rule
      (card first) must not be served again. */
-  const ANSWER_POLICY = 'grounding-6.1';
+  const ANSWER_POLICY = 'grounding-6.2';
 
   /* ======================================================================== */
   /* PART 1 — the corpus (instant, offline, no weights)                       */

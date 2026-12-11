@@ -88,7 +88,7 @@ check(engine.includes('quietThreads(') && prep.includes('ArchiverQuiet'),
   'engine and controller use the quiet-mode CPU policy');
 check(engine.includes('ArchiverBrowserSearch.search(query, limit, signal, onStatus)'),
   'engine: a static-host 404 falls back to browser search even if the module installed late');
-check(engine.includes("ANSWER_POLICY = 'grounding-6.1'"),
+check(engine.includes("ANSWER_POLICY = 'grounding-6.2'"),
   'engine: answers cached under the 5.5 grounding rule are not served again');
 check(!/cdn\.jsdelivr|unpkg\.com/.test(engine + prep), 'no CDN hosts in the engine or the controller');
 

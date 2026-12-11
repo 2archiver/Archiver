@@ -1264,8 +1264,8 @@ button, a, input, textarea, select { touch-action: manipulation; -webkit-tap-hig
         <legend>Updates</legend>
         <div class="update-row">
           <div class="update-meta">
-            <b>6.1</b><span>2026-12-11 · latest</span>
-            <p>Archiver 6.1 — web answers lead with the best-matching source, the quiet-mode switch now changes how many CPU cores the model uses, the speed figure times only the answer, and the collapsed sidebar no longer shows clipped items.</p>
+            <b>6.2</b><span>2026-12-11 · latest</span>
+            <p>Archiver 6.2 — the model panel shows only buttons that do something, a stuck WebGPU restart falls back to the CPU in 45 seconds, one-word questions no longer get an unrelated card, and the collapsed sidebar no longer goes blank.</p>
           </div>
           <button class="btn sm" id="openChangelog" style="white-space:nowrap; flex-shrink:0;">View changelog →</button>
         </div>
@@ -1301,16 +1301,23 @@ button, a, input, textarea, select { touch-action: manipulation; -webkit-tap-hig
     <div class="changelog-body">
       <div class="changelog-timeline">
         <div class="cl-entry" style="border-color:var(--accent);">
-          <div class="cl-head"><span class="cl-ver">6.1</span><span class="cl-date">2026-12-11</span></div>
-          <div class="cl-title">6.1 — grounding, CPU threads and sidebar fixes</div>
+          <div class="cl-head"><span class="cl-ver">6.2</span><span class="cl-date">2026-12-11</span></div>
+          <div class="cl-title">6.2 — iPhone model panel, stuck restarts and sidebar rail</div>
           <ul class="cl-list">
             <li><b>Model panel buttons.</b> Pause, Cancel and Retry only show when they can do something; they used to show all the time, and Size no longer reads 0 MB on WebGPU.</li>
             <li><b>Stuck restarts recover.</b> If WebGPU goes silent while restarting from stored files (seen on iPhone after the tab sat in the background), the CPU runtime takes over after 45 seconds instead of 3 minutes.</li>
             <li><b>One word, one card.</b> A single word such as "test" is answered by a card only when it is that card's own topic, so it no longer gets the DNA-test card.</li>
+            <li><b>Sidebar rail stays put.</b> The collapsed rail no longer goes blank after New chat or after closing a dialog.</li>
+          </ul>
+        </div>
+        <div class="cl-entry">
+          <div class="cl-head"><span class="cl-ver">6.1</span><span class="cl-date">2026-12-11</span></div>
+          <div class="cl-title">6.1 — grounding, CPU threads and sidebar fixes</div>
+          <ul class="cl-list">
             <li><b>Better sources first.</b> Browser search re-ranks Wikipedia hits by how well the title matches the question; a "who won" question leads with the final, not a group-stage page.</li>
             <li><b>Quiet mode does what it says.</b> Switching it off gives the CPU runtime every core but one (up to eight); the model restarts from local files with the new count.</li>
             <li><b>Honest speed.</b> The answer path shows time to the first word separately, and tokens/second counts decoding only.</li>
-            <li><b>Collapsed sidebar.</b> The session list, Clear history and INDEX meter are hidden in the 60px rail instead of rendering clipped, and the rail no longer goes blank after New chat or closing a dialog.</li>
+            <li><b>Collapsed sidebar.</b> The session list, Clear history and INDEX meter are hidden in the 60px rail instead of rendering clipped.</li>
           </ul>
         </div>
         <div class="cl-entry">

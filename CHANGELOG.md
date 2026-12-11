@@ -1,3 +1,13 @@
+## 6.2 — 2026-12-11
+
+Fixes from testing 6.1 on Safari on iPhone 14 and in a desktop Chromium browser. Engine, preparation controller and shell cache are **6.2**.
+
+- **Model panel buttons:** `.btn { display: inline-flex }` overrode the browser's own `[hidden]` rule, so Pause, Cancel and Retry showed at all times (Prepare now too, next to a ready model). Pressing Cancel or Pause with nothing running marked preparation as cancelled, and later questions then skipped the model. A global `[hidden] { display: none !important; }` fixes it.
+- **Size on WebGPU:** WebLLM start-up progress was written through `setProgress(pct, 100)`, which replaced the model size with 100 bytes, so the panel showed "Size 0 MB". Progress now sets the percentage only.
+- **Stuck WebGPU restart:** a WebGPU start from files already in the cache reports progress every few seconds, so it now gives up after 45 seconds of silence (`cachedInitStallMs`) and moves to the CPU runtime, instead of waiting the 3-minute first-download limit. Seen on Safari on iPhone after the model was released in the background.
+- **One-word questions:** a single word was answered as a confident card when one card shared that word ("test" got the DNA-test card, "car" the self-driving card). A one-word question now gets a card only when it is one of that card's own phrases; otherwise it is a hedged closest match in instant mode and goes to the model in chat.
+- **Sidebar rail no longer goes blank:** after a click on New chat or after closing Settings the collapsed rail went empty. Its rows are wider than the rail, and `overflow: hidden` let the browser scroll the box sideways to show the focused control. The sidebar now uses `overflow: clip`, with a scroll guard for browsers that lack it.
+
 ## 6.1 — 2026-12-11
 
 Fixes found by testing 6.0 on the live GitHub Pages site. Engine, preparation controller and shell cache are **6.1**.
@@ -5,12 +15,8 @@ Fixes found by testing 6.0 on the live GitHub Pages site. Engine, preparation co
 - **Web answers lead with the right source:** `web/archiver-browser-search.js` now asks Wikipedia for a few more hits and re-ranks them by how many of the question's words the title carries (extra words cost a little; ties keep Wikipedia's order). A "who won / winner / champion" question prefers a "final" page and pushes group, qualifying and squad pages back. Before, "Who won the 2026 FIFA World Cup?" led with the Group A intro and the model named two group-stage teams.
 - **Quiet mode controls the CPU thread count:** `cpuThreads()` in `web/archiver-quiet.js` never read the quiet setting, so turning it off changed nothing. Off a phone, quiet off now uses every core but one (capped at eight). llama.cpp fixes threads at load, so the engine releases a loaded CPU runtime whose count no longer matches (after the current answer, if one is running) and the next question restarts it from local files.
 - **Speed figure times decoding only:** the answer path used to divide the answer by prefill + decode together (0.2 tok/s on a 2-core machine). It now reports time to the first word separately and tokens/second from the first word on.
-- **Collapsed desktop sidebar:** the session list, Clear history and the INDEX meter are hidden in the 60px rail instead of rendering squashed and clipped. The phone drawer is unchanged. The rail also no longer goes blank after a click on New chat or after closing Settings: its rows are wider than the rail, and `overflow: hidden` let the browser scroll the box sideways to show the focused control. The sidebar now uses `overflow: clip`, with a scroll guard for browsers that lack it.
+- **Collapsed desktop sidebar:** the session list, Clear history and the INDEX meter are hidden in the 60px rail instead of rendering squashed and clipped. The phone drawer is unchanged.
 - **CI runs the page suite:** the test job installs jsdom, and `tests/page.js` now fails in CI instead of skipping when jsdom is missing. The test job runs Node 22 (Node 20 is end of life), the version the suite passes on locally.
-- **Model panel buttons:** `.btn { display: inline-flex }` overrode the browser's own `[hidden]` rule, so Pause, Cancel and Retry showed at all times (Prepare now too, next to a ready model). Pressing Cancel or Pause with nothing running marked preparation as cancelled, and later questions then skipped the model. A global `[hidden] { display: none !important; }` fixes it.
-- **Size on WebGPU:** WebLLM start-up progress was written through `setProgress(pct, 100)`, which replaced the model size with 100 bytes, so the panel showed "Size 0 MB". Progress now sets the percentage only.
-- **Stuck WebGPU restart:** a WebGPU start from files already in the cache reports progress every few seconds, so it now gives up after 45 seconds of silence (`cachedInitStallMs`) and moves to the CPU runtime, instead of waiting the 3-minute first-download limit. Seen on Safari on iPhone after the model was released in the background.
-- **One-word questions:** a single word was answered as a confident card when one card shared that word ("test" got the DNA-test card, "car" the self-driving card). A one-word question now gets a card only when it is one of that card's own phrases; otherwise it is a hedged closest match in instant mode and goes to the model in chat.
 
 ## 6.0 — 2026-11-23
 

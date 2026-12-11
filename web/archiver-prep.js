@@ -37,7 +37,7 @@
 (function (root) {
   'use strict';
 
-  var VERSION = '6.1';
+  var VERSION = '6.2';
   var MB = 1024 * 1024;
 
   /* Pinned runtimes. Files are versioned and served by app/main.py (VENDOR_ASSETS)

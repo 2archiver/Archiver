@@ -129,7 +129,7 @@
   }
 
   root.ArchiverQuiet = {
-    version: '6.1',
+    version: '6.2',
     QUIET_FRAME_MS: QUIET_FRAME_MS,
     QUIET_SLICE_RATIO: QUIET_SLICE_RATIO,
     createYielder: createYielder,

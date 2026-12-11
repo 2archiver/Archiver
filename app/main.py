@@ -549,7 +549,7 @@ async def lifespan(app: FastAPI):
         app.state.store.close()
 
 
-app = FastAPI(title="Archiver", version="6.1", lifespan=lifespan)
+app = FastAPI(title="Archiver", version="6.2", lifespan=lifespan)
 # Security headers (COOP/COEP/CSP/CORP), per-IP rate limits, a request body
 # cap and a global in-flight cap — see app/hardening.py. Added first so it is
 # the outermost layer and also covers the cookie middleware below.
@@ -1016,7 +1016,7 @@ async def health(request: Request):
     """
     st = request.app.state
     return {
-        "ok": True, "app": "Archiver", "version": "6.1", "db": DB_PATH,
+        "ok": True, "app": "Archiver", "version": "6.2", "db": DB_PATH,
         "stats": store(request).stats(user_id=get_user_id(request)),
         # Ephemeral hosts have no persistent disk: the DB is recreated on every
         # restart/redeploy. The browser compares db_created_at with the value
