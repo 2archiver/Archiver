@@ -281,6 +281,12 @@ a:hover { text-decoration-color: var(--ink); }
   .sidebar:not(.expanded) .side-meter { visibility: hidden; opacity: 0; pointer-events: none; }
   .sidebar .side-list, .sidebar .side-clear-wrap, .sidebar .side-meter { transition: opacity var(--motion-fast); }
 }
+/* 6.1.1: the rows are 272px wide inside the 60px rail. overflow: hidden still
+   lets the browser scroll the box sideways to show a focused control, so a click
+   on New chat (or focus returning to Settings after a dialog) slid every icon out
+   of the rail and left it blank. clip cannot be scrolled; older Safari without
+   clip keeps hidden and the scroll guard in the page script. */
+.sidebar, .side-mid { overflow: clip; }
 .side-settings { height: 40px; border-radius: var(--radius-sm); margin: 0 8px; }
 .side-settings:hover { background: var(--surface-2); color: var(--ink); }
 .side-healthrow { display: flex; align-items: center; gap: 8px; padding: 0 16px; font-size: 11.5px; color: var(--ink-3); }
@@ -1297,7 +1303,7 @@ button, a, input, textarea, select { touch-action: manipulation; -webkit-tap-hig
             <li><b>Better sources first.</b> Browser search re-ranks Wikipedia hits by how well the title matches the question; a "who won" question leads with the final, not a group-stage page.</li>
             <li><b>Quiet mode does what it says.</b> Switching it off gives the CPU runtime every core but one (up to eight); the model restarts from local files with the new count.</li>
             <li><b>Honest speed.</b> The answer path shows time to the first word separately, and tokens/second counts decoding only.</li>
-            <li><b>Collapsed sidebar.</b> The session list, Clear history and INDEX meter are hidden in the 60px rail instead of rendering clipped.</li>
+            <li><b>Collapsed sidebar.</b> The session list, Clear history and INDEX meter are hidden in the 60px rail instead of rendering clipped, and the rail no longer goes blank after New chat or closing a dialog.</li>
           </ul>
         </div>
         <div class="cl-entry">
@@ -2636,6 +2642,13 @@ button, a, input, textarea, select { touch-action: manipulation; -webkit-tap-hig
 
     const closeLeft = () => shell.classList.remove('side-open');
     const closeAll = () => shell.classList.remove('side-open');
+
+    /* The rail must never stay scrolled sideways (see the 6.1.1 CSS note); this
+       covers browsers without overflow: clip. */
+    ['#sidebar', '#sidebar .side-mid'].forEach(sel => {
+      const el = document.querySelector(sel);
+      if (el) el.addEventListener('scroll', () => { if (el.scrollLeft) el.scrollLeft = 0; }, { passive: true });
+    });
 
     $('#logoBtn').onclick = () => {
       if (window.innerWidth > 900) $('#sidebar').classList.toggle('expanded');
