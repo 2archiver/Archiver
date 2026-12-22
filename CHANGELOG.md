@@ -1,6 +1,6 @@
 ## 7.0 — 2026-12-23
 
-**Archiver is now Arkven.** New name, new site, and the model runs on the GPU in Safari. Engine, preparation controller and shell cache are **7.0**. Chats, settings and downloaded weights carry over: every storage key keeps its old name.
+**Archiver is now Arkven.** New name, new site, and a fix for running the model on the GPU in Safari. Engine, preparation controller and shell cache are **7.0**. Chats, settings and downloaded weights carry over: every storage key keeps its old name.
 
 ### The GPU in Safari
 - **Cause.** WebKit ends its GPU process when a command buffer is not finished about three seconds after it was committed, and up to Safari 27.2 the time spent queued counts (WebKit bug 333642). WebLLM reads a prompt in one pass and queues all of it. After that, `navigator.gpu` in the same page or worker answers null for good (bug 331190), which the old Diagnostics reported as "Not available (normal on Safari)". Reproduced in WebKit 27.2 on a Mac: stock WebLLM 0.2.89 lost the device on a 2,427-token prompt; the same prompt read in pieces was answered.

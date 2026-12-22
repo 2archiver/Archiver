@@ -407,13 +407,13 @@ a { color: var(--live); text-underline-offset: 3px; }
       <p class="cl-intro">Newest first. Entries before 7.0 use the old name, Archiver.</p>
         <div class="cl-entry">
           <div class="cl-head"><span class="cl-ver">7.0</span><span class="cl-date">2026-12-23</span></div>
-          <div class="cl-title">Archiver is now Arkven, and the model runs on the GPU in Safari</div>
+          <div class="cl-title">Archiver is now Arkven, with a fix for the GPU in Safari</div>
           <ul class="cl-list">
             <li><b>The GPU in Safari.</b> Safari shuts a page's GPU access down when about three seconds of work are queued at once, and reading a long prompt did exactly that. Prompts are now read in short pieces, and a stopped GPU is started again in a new worker.</li>
             <li><b>The real reason.</b> Diagnostics says why the GPU is not used, in one sentence, and has a test you can run and screenshot.</li>
             <li><b>A new site.</b> Black, one typeface, made for the phone first. The feathers on the start page fill with colour as the model loads.</li>
             <li><b>Works without a server.</b> Settings, reset and the chat backup now work on github.io.</li>
-            <li><b>Kept.</b> Your chats and settings carry over. The GPU model's files are reused; its small runtime file downloads again once.</li>
+            <li><b>Kept.</b> Your chats and settings carry over. A browser that already ran the model on its GPU keeps those files; one that used the CPU downloads the GPU version once.</li>
           </ul>
         </div>
 <div class="cl-entry">

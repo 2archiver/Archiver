@@ -6,7 +6,7 @@ An assistant that runs in your browser. The model downloads once and then answer
 
 ## What it does
 
-- **Runs an open model on your GPU.** Qwen 2.5 0.5B Instruct through WebGPU (WebLLM), on desktop browsers and in Safari on iPhone. Where a browser offers no GPU, the same model runs on the CPU through WebAssembly (wllama).
+- **Runs an open model on your GPU.** Qwen 2.5 0.5B Instruct through WebGPU (WebLLM), on desktop browsers and in Safari 26 or newer. Where a browser offers no GPU, the same model runs on the CPU through WebAssembly (wllama).
 - **Knows 1,561 cards without the model.** History, science, health, technology and everyday questions are answered at once and work offline.
 - **Looks things up when you turn on Web.** Sources are listed under the answer.
 - **Keeps your chats in your browser.** You can save one chat as Markdown or all of them as one JSON file.
