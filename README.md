@@ -7,7 +7,7 @@ An assistant that runs in your browser. The model downloads once and then answer
 ## What it does
 
 - **Runs an open model on your GPU.** Qwen 2.5 0.5B Instruct through WebGPU (WebLLM), on desktop browsers and in Safari 26 or newer. Where a browser offers no GPU, the same model runs on the CPU through WebAssembly (wllama).
-- **Writes every answer with the model.** 1,561 stored cards on history, science, health, technology and everyday questions are its source material and work offline. The cards it used are listed under the answer.
+- **Writes every answer with the model.** Its source material is 1,561 cards on history, science, health, technology and everyday questions, which work offline, and the web. What it used is listed under the answer.
 - **Looks things up.** Web is on until you turn it off. The browser asks each source directly; there is no server or proxy in between.
 - **Works things out exactly.** Sums, percentages, dates, time zones and units are calculated by the page, and the model writes up the result.
 - **Checks what it wrote.** An answer that changes a tool's result, or adds a number its sources do not have, is written again once. What still does not match is named under the answer.

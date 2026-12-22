@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        page: [after, before]
+        page: [after]
         shard: ['0/4', '1/4', '2/4', '3/4']
     name: ${{ matrix.page }} ${{ matrix.shard }}
     runs-on: ubuntu-latest

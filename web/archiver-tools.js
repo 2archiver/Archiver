@@ -105,7 +105,7 @@
     var NUM = '\\$?(-?\\d+(?:\\.\\d+)?)';
     if ((m = t.match(new RegExp('^' + NUM + '\\s*(?:%|percent)\\s+(?:discount\\s+)?(?:off|discount on)\\s+(?:of\\s+)?' + NUM + '$')))) {
       a = +m[1]; b = +m[2];
-      return fact('maths', a + '% off ' + fmt(b) + ' is ' + fmt(b * (1 - a / 100)) + '.', [fmt(b * (1 - a / 100))]);
+      return fact('maths', 'A price of ' + fmt(b) + ' with ' + a + '% off is ' + fmt(b * (1 - a / 100)) + '.', [fmt(b * (1 - a / 100))]);
     }
     if ((m = t.match(new RegExp('^(?:a\\s+)?' + NUM + '\\s*(?:%|percent)\\s+tip\\s+(?:on|for|of)\\s+(?:a\\s+)?' + NUM + '(?:\\s+(?:bill|meal|dinner))?$')))) {
       a = +m[1]; b = +m[2];
@@ -857,7 +857,7 @@
   function stem(w) { return w.length > 4 ? w.replace(/(?:ing|edly|ed|ies|es|s|ly)$/, '') : w; }
   /* The words an article uses for what a question asks. */
   var ALSO = { climb: ['ascent', 'summit'], caus: ['due', 'led', 'result', 'because', 'fail'], won: ['win', 'winner', 'beat', 'defeat', 'victory'], win: ['won', 'beat'], wrote: ['author', 'written', 'novel'], write: ['author', 'novel', 'publish'],
-    invent: ['inventor', 'patent', 'develop'], discover: ['discovery'], work: ['operat', 'proces', 'transfer', 'compress'], die: ['death', 'died'], born: ['birth'], why: ['because', 'due', 'reason', 'caus', 'scatter'], differ: ['whereas', 'unlike', 'while'] };
+    invent: ['inventor', 'patent', 'develop'], discover: ['discovery'], work: ['transfer', 'convert', 'principl', 'mechanism'], die: ['death', 'died'], born: ['birth'], why: ['because', 'due', 'reason', 'caus', 'scatter'], differ: ['whereas', 'unlike', 'while'] };
   /* The parts of a long text that bear on a question: BM25 over short runs of
      sentences, best first, returned in the order they stand in the text. */
   function passages(text, question, max) {
@@ -880,12 +880,16 @@
     want.concat(/\bwhy\b/i.test(question) ? ['why'] : []).forEach(function (w) { (ALSO[w] || []).forEach(function (x) { extra[stem(x)] = 1; }); });
     /* "who first climbed": the sentence about the first ascent, not the many about somebody
        who was the first from one country. */
+    /* "how does a refrigerator work": the opening explains it, and "work" itself finds
+       every factory with Works in its name. */
+    var explains = /\bhow (?:do|does|did)\b.*\bworks?\b/i.test(question);
+    if (explains && want.length > 1) want = want.filter(function (w) { return w !== 'work'; });
     var did = /\bfirst\b/i.test(question) ? want.filter(function (w) { return w !== 'first'; }).concat(Object.keys(extra)) : [];
     var firstTo = did.length ? new RegExp('\\bfirst (?:\\w+ )?(?:' + did.join('|') + ')', 'i') : null;
     var scored = chunks.map(function (c, i) {
       var s = 0; Object.keys(extra).forEach(function (w) { if (bags[i][w]) s += 0.8; });
       if (/^\s*who\b/i.test(question) && /[A-Z][a-z]+ [A-Z][a-z]+/.test(c)) s += 0.5; want.forEach(function (w) { if (bags[i][w]) s += Math.log(1 + (chunks.length - df[w] + 0.5) / (df[w] + 0.5)) * (bags[i][w] * 2.2) / (bags[i][w] + 1.2 * (0.4 + 0.6 * c.length / 300)); });
-      if (i < lead) s += 1.2;                                  // the opening is the article's own summary
+      if (i < lead) s += explains ? 2.4 : 1.2;                                  // the opening is the article's own summary
       if (firstTo && firstTo.test(c)) s += 2;
       return { c: c, i: i, s: s + (i === 0 ? 0.6 : i === 1 ? 0.2 : 0) };
     }).sort(function (a, b) { return b.s - a.s || a.i - b.i; });
