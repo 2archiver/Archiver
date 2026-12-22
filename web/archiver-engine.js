@@ -2768,12 +2768,14 @@ const HELP = [
           : exact ? 'The notes hold the exact answer. State it in one or two full sentences, with the same names and numbers.'
             : found.approach === 'writing' ? 'Write what the message asks for. The notes are background.'
               : shape ? 'Answer from the notes. Keep every name, date and number the same.'
-                : (found.evidence.every((e) => e.kind === 'tool') || isShortNote(notes) ? 'Answer from the notes in one or two full sentences, and stop there. ' : 'Answer from the notes in two to four full sentences, not as a list, with the main dates and numbers. ') + 'Keep every name, date and number the same.') + shape;
+                : (found.evidence.every((e) => e.kind === 'tool') || isShortNote(notes) ? 'Answer from the notes in one or two full sentences, and stop there. ' : 'Answer the question from the notes in the first sentence, then add the main dates and numbers. Write two to four full sentences, not a list. ') + 'Keep every name, date and number the same.') + shape;
     }
     if (gap) return 'Question: ' + t + '\n\nNote: ' + gap + '\n' + (found.missing.some((m) => m.nothing) ? 'Reply that you could not find anything reliable about this and do not know the answer, and suggest checking the spelling or pasting a source.' : 'Tell the reader this in your own words, in one or two sentences.') + ' Do not guess the facts.';
     if (!notes && STORY_SUM_RE.test(t) && found.approach !== 'writing') return t + '\n\n(Work it out in short steps, then give the answer in a full sentence.)';
     if (found.kind === 'talk') return t + (/\b(?:thanks?|thank you|cheers|thx|ty)\b/i.test(t) ? '\n\n(I am thanking you. Reply with “You’re welcome!” and one short friendly sentence.)' : '\n\n(This is small talk. Reply with one short, friendly sentence.)');
     if (found.kind === 'opinion' || (TASTE_RE.test(t) && t.length < 90)) return t + '\n\n(Give your own honest opinion in two sentences: say yes or no first, then why.)';
+    const wanted = !shape && t.match(/^(?:please\s+|can you\s+)?(?:give me|list|name|suggest|think of|come up with)\s+(\d{1,2}|a few|some)\b/i);
+    if (wanted) return t + '\n\n(Write a numbered list of ' + (/\d/.test(wanted[1]) ? wanted[1] : '5') + ' different ones, one on each line.)';
     return t + (shape ? '\n' + shape.trim() : '');
   }
 

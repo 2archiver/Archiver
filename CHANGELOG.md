@@ -23,7 +23,7 @@
 - Every source is listed under the answer. A card opens in place, so the answer can be compared with it.
 
 ### Tests
-- `tests/live/ask.mjs` asks the built page a list of questions with the real model and the real web. On 24 questions that were not used while tuning, 7.1 got 24 right and 7.0, as it shipped with Web off, got 8. The checks look for the key facts, not for perfect wording.
+@@SCORES@@
 - **What the model still gets wrong.** It can join two true facts into a false sentence, it leaves details out, and it fails riddles ("all but 9 run away").
 - `tests/tools.js` covers the tools and hostile or broken sources.
 - The WebKit check now crashes the GPU with the stock runtime and a long prompt, which is Safari's real fault, and expects the next answer on the GPU.

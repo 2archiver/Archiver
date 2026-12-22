@@ -107,6 +107,11 @@
       a = +m[1]; b = +m[2];
       return fact('maths', 'A price of ' + fmt(b) + ' with ' + a + '% off is ' + fmt(b * (1 - a / 100)) + '.', [fmt(b * (1 - a / 100))]);
     }
+    if ((m = t.match(new RegExp('^(?:split|divide|share)\\s+(?:a\\s+)?' + NUM + '(?:\\s+(?:dollars?|bucks|bill|dinner))*\\s+(?:evenly\\s+|equally\\s+)?(?:between|among|amongst|by|into)\\s+(\\d+)(?:\\s+(?:of us|people|friends|ways|mates|parts|persons|guys))?$')))
+      || (m = t.match(new RegExp('^(?:split\\s+)?' + NUM + '\\s+(?:split\\s+)?(\\d+)\\s+ways$')))) {
+      a = +m[1]; b = +m[2]; if (!b) return null;
+      return fact('maths', fmt(a) + ' split ' + b + ' ways is ' + fmt(a / b, Number.isInteger(a / b) ? 0 : 2) + ' each.', [fmt(a / b, Number.isInteger(a / b) ? 0 : 2)]);
+    }
     if ((m = t.match(new RegExp('^(?:a\\s+)?' + NUM + '\\s*(?:%|percent)\\s+tip\\s+(?:on|for|of)\\s+(?:a\\s+)?' + NUM + '(?:\\s+(?:bill|meal|dinner))?$')))) {
       a = +m[1]; b = +m[2];
       return fact('maths', 'A ' + a + '% tip on ' + fmt(b) + ' is ' + fmt(b * a / 100) + ', which makes ' + fmt(b * (1 + a / 100)) + ' in total.', [fmt(b * a / 100)]);

@@ -247,6 +247,8 @@ function wikiFixture(calls, opts) {
       { title: 'Silk Road Fund' }
     ], 'history of the Silk Road').map((h) => h.title);
     check(silk[0] === 'Silk Road', 'the exact subject page beats longer look-alike titles');
+    check(rank([{ title: 'Titanic Sinks Tonight' }, { title: 'Sinking of the Titanic' }], 'when did the titanic sink')[0].title === 'Sinking of the Titanic', 'the event leads, not a programme named after it');
+    check(rank([{ title: 'Volcano' }, { title: 'Hawaii Volcanoes National Park' }], 'what causes volcanoes to erupt')[0].title === 'Volcano', 'a plural in the question finds the singular page');
     const same = rank([{ title: 'Alpha' }, { title: 'Beta' }], 'unrelated words').map((h) => h.title);
     check(same.join() === 'Alpha,Beta', 'ties keep Wikipedia\'s own order');
   }

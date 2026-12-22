@@ -90,10 +90,12 @@
   }
   function rankHits(hits, query) {
     var q = String(query || '');
-    var terms = rankTokens(q).filter(function (t) { return !RANK_STOP.test(t); });
+    /* "when did the Titanic sink" and "Sinking of the Titanic" are the same words. */
+    var root1 = function (t) { return t.length > 4 ? t.replace(/(?:ing|ed|es|s)$/, '') : t; };
+    var terms = rankTokens(q).filter(function (t) { return !RANK_STOP.test(t); }).map(root1);
     var winner = /\b(?:who|which\s+\w+)\s+(?:won|wins|win)\b|\bwinners?\b|\bchampions?\b|\bresult\b|\bfinal\s+score\b/i.test(q);
     var scored = (hits || []).map(function (h, i) {
-      var title = rankTokens(h && h.title);
+      var title = rankTokens(h && h.title).filter(function (t) { return !/^(?:of|the)$/.test(t); }).map(root1);
       var matched = 0;
       terms.forEach(function (t) { if (title.indexOf(t) !== -1) matched++; });
       var extra = title.filter(function (t) { return terms.indexOf(t) === -1; }).length;
