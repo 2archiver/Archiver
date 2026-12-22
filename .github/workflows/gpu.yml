@@ -1,0 +1,41 @@
+# The one check that needs a real GPU: the built site in WebKit on a Mac, with the real
+# model. It runs when something that touches the GPU path changes, or by hand.
+name: GPU in WebKit
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, arkven-lab]
+    paths:
+      - 'web/archiver-gpu*.js'
+      - 'web/archiver-worker.js'
+      - 'web/archiver-engine.js'
+      - 'web/archiver-prep.js'
+      - 'web/vendor/web-llm-*.js'
+      - 'tests/gpu/**'
+      - '.github/workflows/gpu.yml'
+permissions:
+  contents: read
+jobs:
+  webkit:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: desktop
+            ua: ''
+          - name: iphone
+            ua: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1'
+    name: webkit (${{ matrix.name }})
+    runs-on: macos-26
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - run: python3 scripts/build_pages.py --out _site
+      - run: npm install --no-save playwright@1.66.1 && npx playwright install webkit
+      - run: node tests/gpu/page.mjs _site shots
+        env: { GPU_UA: '${{ matrix.ua }}' }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'shots-${{ matrix.name }}', path: shots }

@@ -47,6 +47,10 @@ REQUIRED_PATHS = (
     "static/archiver-browser-search.js",
     "static/archiver-prep.js",
     "static/archiver-worker.js",
+    "static/archiver-gpu.js",
+    "static/archiver-gpu-probe.js",
+    "static/archiver-gpu-pace.js",
+    "static/vendor/web-llm-0.2.89.js",
     "static/vendor/wllama-3.6.1.wasm",
     "static/vendor/wllama-compat-3.6.1.wasm",
 )

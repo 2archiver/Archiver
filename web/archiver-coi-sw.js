@@ -135,6 +135,9 @@ self.addEventListener('install', function (event) {
 
 self.addEventListener('message', function (event) {
   if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
+  /* The page asks which release a waiting worker belongs to before deciding whether
+     the reader needs to hear about it. */
+  if (event.data && event.data.type === 'VERSION' && event.ports && event.ports[0]) event.ports[0].postMessage({ version: CACHE_VERSION });
 });
 
 self.addEventListener('activate', function (event) {

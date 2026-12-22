@@ -27,9 +27,14 @@
     storageBuffersPerStage: 10
   };
 
+  var UA = String((root.navigator || {}).userAgent || '');
+  var SAFARI = /Safari|AppleWebKit/.test(UA) && !/Chrom(e|ium)|CriOS|Edg|Android/.test(UA);
   var REASONS = {
-    'no-api': 'This browser is not offering its GPU to web pages (navigator.gpu is missing). On an iPhone that means Lockdown Mode is on, the WebGPU feature flag is off, or iOS is older than 26.',
-    'no-adapter': 'The browser has WebGPU but handed over no GPU. Safari does this after its GPU process has stopped; closing this tab and opening the site again starts a new one.',
+    'no-api': 'This browser is not offering its GPU to web pages (navigator.gpu is missing). '
+      + (SAFARI ? 'In Safari that means Lockdown Mode is on, the WebGPU feature flag is off, or the version is older than 26.' : 'It may be too old, or WebGPU may be switched off in its settings.'),
+    'no-adapter': SAFARI
+      ? 'Safari has WebGPU but handed over no GPU. It does this after its GPU process has stopped; closing this tab and opening the site again starts a new one.'
+      : 'The browser has WebGPU but found no GPU it can use. Graphics acceleration may be off in its settings, or the graphics driver may be blocked.',
     'fallback': 'WebGPU only offered a software (fallback) adapter, which is slower than the CPU runtime.',
     'lost': 'The GPU stopped while it was being tested.',
     'error': 'The GPU check failed.'

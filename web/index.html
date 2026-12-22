@@ -3,1304 +3,419 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-<meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#F4F1EA">
-<script>
-/* 4.3: apply the saved theme before first paint so dark/OLED mode never
-   flashes paper-white. The full script at the end of body keeps this in sync. */
-try {
-  var __t = localStorage.getItem('archiver-theme') || 'system';
-  if (__t === 'light' || __t === 'dark' || __t === 'oled') document.documentElement.setAttribute('data-theme', __t);
-} catch (e) {}
-</script>
-<meta name="description" content="Archiver — A private research desk. Ask, inspect the evidence, and keep what matters.">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#000000">
+<meta name="description" content="Arkven runs an open language model inside your browser, on your own GPU. No account, and no AI company sees what you ask.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Archiver">
+<meta name="apple-mobile-web-app-title" content="Arkven">
 <meta name="format-detection" content="telephone=no">
 <meta name="mobile-web-app-capable" content="yes">
-<title>Archiver 6 — Your everyday assistant</title>
+<title>Arkven</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
-<link rel="mask-icon" href="favicon.svg" color="#315D4D">
+<link rel="mask-icon" href="favicon.svg" color="#000000">
 <link rel="manifest" href="manifest.json">
+<link rel="preload" href="static/fonts/archivo-var.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-
-/* ========================================================================
-   ARCHIVER — The Living Archive  (v5)
-   A contemporary research desk + field journal, digital.
-   Quiet, precise, tactile through spacing — not decoration.
-   ======================================================================== */
-
-/* ---------- Design tokens ---------- */
+/* Arkven 7. Black, one typeface, and one rule about colour: the raven sheen only
+   appears where the model is alive (the plumage, the runtime chip, the thinking
+   mark). Everything else is ink on black. */
+@font-face {
+  font-family: 'Archivo'; src: url('static/fonts/archivo-var.woff2') format('woff2');
+  font-weight: 100 900; font-stretch: 62% 125%; font-display: swap;
+}
 :root {
-  /* Light is the default — warm paper, ink, archival green */
-  --canvas:        #F4F1EA;
-  --surface:       #FFFCF6;
-  --surface-2:     #ECE9E1;
-  --surface-3:     #E5E2D9;
-  --line:          #DDDCD4;
-  --line-strong:   #C9CEC5;
-  --ink:           #202521;
-  --ink-2:         #626B63;
-  --ink-3:         #657069;
-  --ink-faint:     #B8C0BC;
-  --accent:        #315D4D;   /* archival green */
-  --accent-ink:    #FFFCF6;
-  --accent-2:      #2A4E40;
-  --accent-soft:   #E3EDE7;
-  --brass:         #A67C3D;
-  --brass-soft:    #F6E8C8;
-  --brass-ink:     #3B2A12;
-  --good:          #2E7D5B;
-  --warn:          #8A6D1B;
-  --bad:           #9B3A2E;
-  --focus:         #315D4D;
-
-  --sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-  --serif: 'Newsreader', 'Iowan Old Style', 'Palatino', Georgia, serif;
-  --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-
-  --fs-xs: 11px;
-  --fs-sm: 12.5px;
-  --fs-base: 14.5px;
-  --fs-lg: 16px;
-  --lh: 1.65;
-
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-5: 20px;
-  --space-6: 24px;
-  --space-8: 32px;
-
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
-  --border: 1px solid var(--line);
-  --shadow-1: 0 1px 2px rgba(32,37,33,0.06), 0 2px 8px rgba(32,37,33,0.05);
-  --shadow-2: 0 4px 16px rgba(32,37,33,0.08), 0 1px 3px rgba(32,37,33,0.08);
-  --motion-fast: 140ms;
-  --motion: 200ms;
-  --ease: cubic-bezier(.2,.8,.2,1);
-
-  color-scheme: light;
-}
-
-/* Dark — same ratios, verified contrast */
-@media (prefers-color-scheme: dark) {
-  :root {
-    --canvas:      #141917;
-    --surface:     #1B211E;
-    --surface-2:   #222A25;
-    --surface-3:   #2A332D;
-    --line:        #262626;
-    --line-strong: #333333;
-    --ink:         #ECEDE5;
-    --ink-2:       #AAB6AC;
-    --ink-3:       #7E8C86;
-    --ink-faint:   #4E5C58;
-    --accent:      #9DC3AB;
-    --accent-ink:  #0F1A15;
-    --accent-2:    #B8D8C4;
-    --accent-soft: #1D2D26;
-    --brass:       #D9B26A;
-    --brass-soft:  #2A2212;
-    --brass-ink:   #F6E8C8;
-    --good:        #4CAF7D;
-    --warn:        #C9A227;
-    --bad:         #D4695C;
-    --focus:       #9DC3AB;
-    color-scheme: dark;
-  }
-}
-
-/* Manual override via data-theme */
-:root[data-theme="light"] {
-  --canvas:        #F4F1EA;
-  --surface:       #FFFCF6;
-  --surface-2:     #ECE9E1;
-  --surface-3:     #E5E2D9;
-  --line:          #DDDCD4;
-  --line-strong:   #C9CEC5;
-  --ink:           #202521;
-  --ink-2:         #626B63;
-  --ink-3:         #657069;
-  --ink-faint:     #B8C0BC;
-  --accent:        #315D4D;   /* archival green */
-  --accent-ink:    #FFFCF6;
-  --accent-2:      #2A4E40;
-  --accent-soft:   #E3EDE7;
-  --brass:         #A67C3D;
-  --brass-soft:    #F6E8C8;
-  --brass-ink:     #3B2A12;
-  --good:          #2E7D5B;
-  --warn:          #8A6D1B;
-  --bad:           #9B3A2E;
-  --focus:         #315D4D;
-
-  color-scheme: light;
-}
-:root[data-theme="dark"] {
-    --canvas:      #141917;
-    --surface:     #1B211E;
-    --surface-2:   #222A25;
-    --surface-3:   #2A332D;
-    --line:        #262626;
-    --line-strong: #333333;
-    --ink:         #ECEDE5;
-    --ink-2:       #AAB6AC;
-    --ink-3:       #7E8C86;
-    --ink-faint:   #4E5C58;
-    --accent:      #9DC3AB;
-    --accent-ink:  #0F1A15;
-    --accent-2:    #B8D8C4;
-    --accent-soft: #1D2D26;
-    --brass:       #D9B26A;
-    --brass-soft:  #2A2212;
-    --brass-ink:   #F6E8C8;
-    --good:        #4CAF7D;
-    --warn:        #C9A227;
-    --bad:         #D4695C;
-    --focus:       #9DC3AB;
+  --black: #000; --raise-1: #0B0C10; --raise-2: #14161D; --raise-3: #1D2029;
+  --line: #1B1D25; --line-2: #2B2E3A;
+  --ink: #F1F2F6; --ink-2: #A3A7B5; --ink-3: #7E8394;
+  --teal: #3EC6D6; --blue: #5B6CFF; --violet: #8E7BFF; --live: #9FB2FF;
+  --warn: #F0B45B; --bad: #FF7A6B; --good: #57D9A3;
+  --sans: 'Archivo', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --col: 736px; --pad: 20px; --top: 56px;
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  /* The software keyboard, set by archiver-viewport.js; 0 when there is none. */
+  --viewport-height: 100vh; --kb-height: 0px;
   color-scheme: dark;
 }
-/* OLED — true black. Every large surface is #000 so self-emissive pixels turn
-   fully off (Safari on iPhone, Edge/Chrome on OLED laptops). Accent and text
-   are lifted one step so contrast holds on pure black. */
-:root[data-theme="oled"] {
-    --canvas:      #000000;
-    --surface:     #0A0A0A;
-    --surface-2:   #111111;
-    --surface-3:   #1A1A1A;
-    --line:        #1F1F1F;
-    --line-strong: #2E2E2E;
-    --ink:         #F2F2F2;
-    --ink-2:       #B5B5B5;
-    --ink-3:       #8A8A8A;
-    --ink-faint:   #555555;
-    --accent:      #8FD0A4;
-    --accent-ink:  #04120A;
-    --accent-2:    #A8DDB8;
-    --accent-soft: #0E1F16;
-    --brass:       #D9B26A;
-    --brass-soft:  #241D0E;
-    --brass-ink:   #F6E8C8;
-    --good:        #4CAF7D;
-    --warn:        #C9A227;
-    --bad:         #D4695C;
-    --focus:       #8FD0A4;
-    --shadow-1: 0 1px 2px rgba(0,0,0,0.6), 0 2px 8px rgba(0,0,0,0.5);
-    --shadow-2: 0 4px 16px rgba(0,0,0,0.6), 0 1px 3px rgba(0,0,0,0.5);
-  color-scheme: dark;
-}
-@media (prefers-color-scheme: dark) { :root[data-theme="oled"] .side-clear-btn:hover { background: #241D0E; } }
+@supports (height: -webkit-fill-available) { :root { --viewport-height: -webkit-fill-available; } }
+@supports (height: 100dvh) { :root { --viewport-height: 100dvh; } }
 
-/* ---------- Base ---------- */
-* { box-sizing: border-box; }
-html, body {
-  margin: 0; padding: 0;
-  background: var(--canvas); color: var(--ink);
-  font-family: var(--sans); font-size: var(--fs-base); line-height: var(--lh);
-  overflow: hidden;
-  -webkit-font-smoothing: antialiased;
-  -webkit-text-size-adjust: 100%;
-  text-rendering: optimizeLegibility;
-}
-::selection { background: var(--accent); color: var(--accent-ink); }
-::-webkit-scrollbar { width: 6px; height: 6px; }
-::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 999px; }
-button, input, textarea, select { font: inherit; color: inherit; }
-button { background: none; border: 0; padding: 0; cursor: pointer; }
-a { color: var(--ink); text-underline-offset: 3px; text-decoration-color: var(--line-strong); }
-a:hover { text-decoration-color: var(--ink); }
-.hidden { display: none !important; }
-:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-
-/* ---------- Shell ---------- */
-.app-shell { display: flex; height: 100vh; height: 100dvh; background: var(--canvas); position: relative; }
-.main-area {
-  flex: 1; min-width: 0; display: flex; flex-direction: column;
-  background: var(--canvas); position: relative; z-index: 1;
-}
-
-/* ---------- Sidebar — index tabs ---------- */
-.sidebar {
-  width: 60px; flex-shrink: 0; background: var(--surface);
-  border-right: var(--border); display: flex; flex-direction: column;
-  transition: width var(--motion) var(--ease); overflow: hidden; z-index: 40;
-}
-.sidebar.expanded { width: 272px; box-shadow: var(--shadow-2); }
-.side-row {
-  display: flex; align-items: center; width: 272px; min-width: 272px;
-  color: var(--ink-2); text-align: left; border-left: 2px solid transparent;
-  transition: color var(--motion-fast), background var(--motion-fast), border-color var(--motion-fast);
-}
-.side-slot { width: 60px; min-width: 60px; height: 100%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-.side-label { flex: 1; min-width: 0; display: flex; align-items: center; opacity: 0; transition: opacity var(--motion-fast); white-space: nowrap; font-size: 13px; }
-.sidebar.expanded .side-label { opacity: 1; }
-.side-head { height: 56px; cursor: pointer; color: var(--ink); border-bottom: var(--border); }
-.side-head .side-label { font-family: var(--serif); font-weight: 700; font-size: 15.5px; letter-spacing: -.015em; }
-.side-head:hover { background: var(--surface-2); }
-.side-sq {
-  width: 28px; height: 28px; display: grid; place-items: center;
-  border: var(--border); border-radius: var(--radius-sm); background: var(--surface);
-  color: var(--ink); font-size: 16px; transition: all var(--motion-fast);
-}
-.side-new { height: 52px; border-bottom: var(--border); }
-.side-new:hover { background: var(--surface-2); color: var(--ink); }
-.side-new:hover .side-sq { border-color: var(--line-strong); background: var(--surface); }
-.side-mid { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
-.side-searchrow { height: 44px; border-bottom: var(--border); display: flex; align-items: center; }
-.side-searchrow input { width: 100%; background: transparent; border: 0; outline: 0; font-size: 13px; color: var(--ink); padding: 0; }
-.side-searchrow input::placeholder { color: var(--ink-3); }
-.side-list { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; overflow-x: hidden; padding: 8px 6px; display: flex; flex-direction: column; gap: 2px; }
-.side-item {
-  display: flex; align-items: center; gap: 8px; padding: 9px 10px 9px 12px; border-radius: var(--radius-sm);
-  cursor: pointer; color: var(--ink-2); border: 1px solid transparent; transition: all var(--motion-fast);
-}
-.side-item:hover { background: var(--surface-2); color: var(--ink); border-color: var(--line); }
-.side-item.active { background: var(--surface); color: var(--ink); border-color: var(--line-strong); box-shadow: var(--shadow-1); }
-.side-item .t { flex: 1; min-width: 0; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.side-item .d { font-size: 11px; color: var(--ink-3); }
-.side-clear-wrap { padding: 10px; border-top: var(--border); }
-.side-clear-btn { width: 100%; padding: 8px 12px; border-radius: var(--radius-sm); border: var(--border); background: var(--surface); font-size: 12px; color: var(--ink-2); transition: all var(--motion-fast); }
-.side-clear-btn:hover { color: var(--bad); border-color: rgba(155,58,46,0.25); background: #FDF2F0; }
-@media (prefers-color-scheme: dark) { .side-clear-btn:hover { background: #2A1D1B; } }
-.side-foot { border-top: var(--border); padding: 10px 0 14px; display: flex; flex-direction: column; gap: 10px; }
-/* 6.1: on desktop the collapsed sidebar is a 60px rail. The session list, the
-   Clear history button and the INDEX meter have no icon form, so in the rail
-   they rendered squashed and clipped ("01", "Clear / history", "INDEX15").
-   Hide them until the rail expands; the phone drawer (<=900px) always shows
-   its full width and is unaffected. visibility keeps the layout steady. */
-@media (min-width: 901px) {
-  .sidebar:not(.expanded) .side-list,
-  .sidebar:not(.expanded) .side-clear-wrap,
-  .sidebar:not(.expanded) .side-meter { visibility: hidden; opacity: 0; pointer-events: none; }
-  .sidebar .side-list, .sidebar .side-clear-wrap, .sidebar .side-meter { transition: opacity var(--motion-fast); }
-}
-/* 6.1.1: the rows are 272px wide inside the 60px rail. overflow: hidden still
-   lets the browser scroll the box sideways to show a focused control, so a click
-   on New chat (or focus returning to Settings after a dialog) slid every icon out
-   of the rail and left it blank. clip cannot be scrolled; older Safari without
-   clip keeps hidden and the scroll guard in the page script. */
-.sidebar, .side-mid { overflow: clip; }
-.side-settings { height: 40px; border-radius: var(--radius-sm); margin: 0 8px; }
-.side-settings:hover { background: var(--surface-2); color: var(--ink); }
-.side-healthrow { display: flex; align-items: center; gap: 8px; padding: 0 16px; font-size: 11.5px; color: var(--ink-3); }
-.side-healthrow .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--good); }
-.side-meter { padding: 0 16px; display: flex; flex-direction: column; gap: 8px; }
-.meter-row { display: flex; justify-content: space-between; font-size: 10px; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-3); font-weight: 600; }
-.meter-bar { height: 4px; background: var(--surface-3); border-radius: 999px; overflow: hidden; }
-.meter-fill { display: block; height: 100%; background: var(--accent); border-radius: 999px; transition: width var(--motion); }
-.version-tag { font-size: 10px; font-weight: 600; letter-spacing: .06em; color: var(--ink-3); background: var(--surface-2); border: var(--border); padding: 1px 6px; border-radius: 999px; margin-left: 6px; vertical-align: middle; font-family: var(--mono); }
-
-/* ---------- Topbar ---------- */
-.topbar {
-  height: 56px; flex-shrink: 0; display: flex; align-items: center; justify-content: space-between;
-  padding: 0 16px; border-bottom: var(--border); background: var(--surface);
-  position: -webkit-sticky; position: sticky; top: 0; z-index: 10;
-}
-.tb-left, .tb-right { display: flex; align-items: center; gap: 10px; }
-.model-badge-wrap { display: flex; align-items: center; gap: 10px; }
-.model-name { font-family: var(--serif); font-weight: 700; font-size: 13.5px; letter-spacing: -.015em; color: var(--ink); display: flex; align-items: center; }
-.status-pill {
-  display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 500; color: var(--ink-2);
-  background: var(--surface-2); border: var(--border); padding: 4px 10px; border-radius: 999px;
-}
-.status-pill .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--good); }
-.tool-btn {
-  display: inline-flex; align-items: center; gap: 7px; font-size: 11.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase;
-  color: var(--ink-2); background: var(--surface); border: var(--border); padding: 7px 13px; border-radius: 999px; transition: all var(--motion-fast);
-  font-family: var(--mono);
-}
-.tool-btn:hover { color: var(--ink); border-color: var(--line-strong); background: var(--surface-2); }
-.tool-btn.on { color: var(--accent-ink); background: var(--accent); border-color: var(--accent); }
-.tool-btn.on .led { background: var(--accent-ink); }
-.tool-btn .led { width: 6px; height: 6px; border-radius: 50%; background: var(--ink-3); }
-.art-icon-btn {
-  width: 36px; height: 36px; display: grid; place-items: center; border: var(--border); background: var(--surface); border-radius: var(--radius-sm);
-  color: var(--ink-2); transition: all var(--motion-fast);
-}
-.art-icon-btn:hover { color: var(--ink); border-color: var(--line-strong); background: var(--surface-2); }
-
-/* ---------- Chat container — paper ---------- */
-.chat-container { flex: 1; overflow-y: auto; overflow-x: hidden; background: var(--canvas); touch-action: pan-y; -webkit-overflow-scrolling: touch; }
-.chat-container.grid-bg {
-  background-image: none; /* remove tech grid — paper doesn't need it */
-}
-
-/* ---------- Start / First visit ---------- */
-.start-page {
-  min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center;
-  padding: 48px 24px 40px; max-width: 820px; margin: 0 auto; text-align: left;
-}
-.start-badge {
-  align-self: flex-start; display: inline-flex; align-items: center; gap: 8px;
-  font-family: var(--mono); font-size: 11px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase;
-  color: var(--ink-2); background: var(--surface); border: var(--border); padding: 6px 10px; border-radius: 999px;
-}
-.start-badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
-.start-greeting {
-  font-family: var(--serif); font-size: clamp(2.4rem, 5vw, 3.2rem); font-weight: 800; letter-spacing: -.03em; line-height: 1.0; color: var(--ink); margin-top: 14px;
-}
-.start-greeting em { font-style: normal; color: var(--accent); }
-.start-sub { font-size: 15.5px; color: var(--ink-2); margin-top: 12px; max-width: 560px; line-height: 1.6; text-align: left; }
-.start-features { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; align-self: flex-start; }
-.feat-pill {
-  display: inline-flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 11px; color: var(--ink-2);
-  background: var(--surface); border: var(--border); padding: 6px 10px; border-radius: 999px;
-}
-.ob-chips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 28px; width: 100%; max-width: 720px; }
-@media (max-width: 780px) { .ob-chips { grid-template-columns: 1fr; } }
-.prompt-card {
-  text-align: left; background: var(--surface); border: var(--border); border-radius: var(--radius-md);
-  padding: 14px 14px 13px; cursor: pointer; transition: all var(--motion-fast);
-  display: flex; flex-direction: column; gap: 6px; position: relative;
-  box-shadow: var(--shadow-1);
-}
-.prompt-card:hover { border-color: var(--line-strong); background: var(--surface); box-shadow: var(--shadow-2); transform: translateY(-1px); }
-.prompt-card:active { transform: none; box-shadow: var(--shadow-1); }
-.pc-top { display: flex; align-items: center; justify-content: space-between; }
-.pc-lbl { font-family: var(--mono); font-size: 10px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--accent); }
-.pc-arrow { width: 22px; height: 22px; display: grid; place-items: center; border-radius: 999px; background: var(--surface-2); border: var(--border); font-size: 11px; color: var(--ink-3); transition: all var(--motion-fast); }
-.prompt-card:hover .pc-arrow { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
-.pc-q { font-size: 13.5px; font-weight: 600; line-height: 1.35; color: var(--ink); font-family: var(--sans); }
-.pc-desc { font-size: 12.5px; line-height: 1.45; color: var(--ink-2); }
-
-/* ---------- Messages — answer first ---------- */
-#chatThread { max-width: 720px; margin: 0 auto; padding: 24px 18px 20px; }
-.msg-row { display: flex; flex-direction: column; margin-bottom: 22px; animation: fadeUp 180ms var(--ease); }
-@keyframes fadeUp { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
-.msg-row .meta {
-  display: flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 11px; letter-spacing: .04em;
-  color: var(--ink-3); margin-bottom: 8px; font-weight: 500;
-}
-.msg-row .meta .who { color: var(--ink); font-weight: 650; font-size: 12px; letter-spacing: -.01em; font-family: var(--sans); }
-.msg-row .meta .avatar {
-  width: 22px; height: 22px; border-radius: 999px; display: grid; place-items: center; font-size: 11px; font-weight: 700; flex-shrink: 0;
-  font-family: var(--mono);
-}
-.msg-row.user .meta { justify-content: flex-end; }
-.msg-row.user .avatar { background: var(--ink); color: var(--surface); }
-.msg-row.ai .avatar { background: var(--surface); border: var(--border); color: var(--ink); }
-.msg-row .msg-body { font-size: 14.5px; line-height: 1.68; color: var(--ink); overflow-wrap: anywhere; }
-.msg-row.user { align-items: flex-end; }
-.msg-row.user .msg-body {
-  background: var(--surface); border: var(--border); border-color: var(--line-strong);
-  border-radius: 14px 14px 4px 14px; padding: 11px 15px; max-width: 78%;
-  box-shadow: var(--shadow-1); font-weight: 450;
-}
-.msg-row.ai .msg-body { max-width: 100%; }
-.msg-row.system .msg-body { border: var(--border); background: var(--surface); border-radius: var(--radius-sm); padding: 12px 14px; font-size: 13px; color: var(--ink-2); }
-.msg-actions { display: flex; gap: 6px; margin-top: 10px; opacity: 0; transition: opacity var(--motion-fast); }
-.msg-row:hover .msg-actions, .msg-row:focus-within .msg-actions { opacity: 1; }
-.mini-btn {
-  font-family: var(--mono); font-size: 11px; font-weight: 500; color: var(--ink-3);
-  background: var(--surface); border: var(--border); border-radius: 999px; padding: 4px 10px; transition: all var(--motion-fast);
-}
-.mini-btn:hover { color: var(--ink); border-color: var(--line-strong); background: var(--surface-2); }
-
-/* Markdown */
-.msg-body > *:first-child { margin-top: 0; }
-.msg-body p { margin: 0 0 12px; }
-.msg-body h1, .msg-body h2, .msg-body h3 {
-  font-family: var(--serif); margin: 18px 0 8px; line-height: 1.3; font-weight: 750; color: var(--ink); letter-spacing: -.02em;
-}
-.msg-body h1 { font-size: 19px; } .msg-body h2 { font-size: 16.5px; } .msg-body h3 { font-size: 15px; }
-.msg-body ul, .msg-body ol { margin: 0 0 12px; padding-left: 20px; }
-.msg-body li::marker { color: var(--ink-3); }
-.msg-body code.inline { font-family: var(--mono); background: var(--surface-2); border: var(--border); padding: 2px 6px; border-radius: 4px; font-size: 12.5px; }
-.msg-body blockquote { border-left: 2px solid var(--accent); padding: 6px 14px; color: var(--ink-2); margin: 0 0 12px; background: var(--surface); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
-.msg-body hr { border: 0; border-top: var(--border); margin: 16px 0; }
-.msg-body table { border-collapse: collapse; width: 100%; margin: 0 0 12px; font-size: 13px; }
-.msg-body th, .msg-body td { border: var(--border); padding: 8px 10px; text-align: left; }
-.msg-body th { background: var(--surface-2); font-weight: 600; }
-
-/* Code block — paper, not terminal */
-.code-block { border: var(--border); border-radius: var(--radius-md); background: var(--surface); margin: 0 0 14px; overflow: hidden; box-shadow: var(--shadow-1); }
-.code-header {
-  display: flex; align-items: center; justify-content: space-between; border-bottom: var(--border); padding: 8px 12px;
-  font-family: var(--mono); font-size: 11px; color: var(--ink-3); letter-spacing: .06em; text-transform: uppercase; font-weight: 600; background: var(--surface-2);
-}
-.code-body { padding: 14px; overflow-x: auto; font-size: 13px; line-height: 1.6; font-family: var(--mono); }
-
-/* ---------- Interpretation / Answer card — distinct ---------- */
-.interp-card {
-  border: var(--border); border-radius: var(--radius-md); background: var(--surface);
-  padding: 16px 16px 14px; margin: 0 0 12px; box-shadow: var(--shadow-1); position: relative;
-}
-.interp-card::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--accent); border-radius: var(--radius-md) 0 0 var(--radius-md); }
-.interp-kicker {
-  display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-family: var(--mono);
-  font-size: 10px; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-3); font-weight: 600; margin-bottom: 10px;
-}
-.interp-kicker .badge-live { background: var(--accent); color: var(--accent-ink); padding: 3px 8px; border-radius: 999px; font-weight: 700; letter-spacing: .06em; }
-.interp-kicker .badge-conf { border: var(--border); border-radius: 999px; padding: 3px 8px; color: var(--ink-2); background: var(--surface-2); }
-.interp-kicker .badge-conf.well { border-color: rgba(49,93,77,0.25); color: var(--good); background: #EFF6F1; }
-@media (prefers-color-scheme: dark) { .interp-kicker .badge-conf.well { background: #1B2A22; } }
-.interp-reading { font-family: var(--mono); font-size: 11px; letter-spacing: .05em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 6px; font-weight: 600; }
-.interp-reading b { color: var(--ink); }
-.interp-headline { font-family: var(--serif); font-size: 16.5px; font-weight: 750; line-height: 1.35; color: var(--ink); margin: 0 0 8px; letter-spacing: -.015em; }
-.interp-voice { font-size: 13.5px; line-height: 1.6; color: var(--ink-2); margin: 0; }
-
-/* ---------- Transparent answer path ------------------------------------- */
-/* This is a concise, user-facing audit trail, not a verbatim private chain of
-   thought. It tells the reader which tools, sources, memories, and runtime were
-   actually used so an answer can be checked without exposing hidden reasoning. */
-.answer-trace {
-  margin-top: 12px; border-top: var(--border); padding-top: 10px; color: var(--ink-2);
-}
-.answer-trace summary {
-  cursor: pointer; list-style: none; display: flex; align-items: center; gap: 7px;
-  font-family: var(--mono); font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase;
-  font-weight: 700; color: var(--ink-3); min-height: 28px;
-}
-.answer-trace summary::-webkit-details-marker { display: none; }
-.answer-trace summary::before { content: '›'; display: inline-grid; place-items: center; width: 18px; height: 18px; border: var(--border); border-radius: 50%; font-size: 16px; line-height: 1; transition: transform var(--motion-fast); }
-.answer-trace[open] summary::before { transform: rotate(90deg); }
-.answer-trace summary:hover { color: var(--ink); }
-.answer-trace-body { padding: 8px 12px 3px 25px; font-size: 12px; line-height: 1.55; }
-.answer-trace-body ul { margin: 0; padding-left: 17px; }
-.answer-trace-body li { margin: 3px 0; }
-.answer-trace-body li::marker { color: var(--accent); }
-.answer-trace-note { margin: 8px 0 0; color: var(--ink-3); font-size: 11px; }
-.answer-trace-tag { display: inline-flex; margin-left: auto; padding: 2px 7px; border: var(--border); border-radius: 999px; color: var(--accent); background: var(--accent-soft); font-size: 9.5px; letter-spacing: .04em; flex-shrink: 0; }
-.answer-trace-summary { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-/* The model's own one-line plan, lifted out of the answer stream. Shown inside
-   the disclosure because it is reasoning, not part of the reply. */
-.answer-trace-think {
-  margin: 2px 0 9px; padding: 8px 10px; border-left: 2px solid var(--accent);
-  background: var(--accent-soft); border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
-}
-.answer-trace-think span {
-  display: block; font-family: var(--mono); font-size: 9.5px; letter-spacing: .07em;
-  text-transform: uppercase; font-weight: 700; color: var(--accent); margin-bottom: 3px;
-}
-.answer-trace-think p { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--ink); }
-.answer-trace-facts {
-  display: flex; flex-wrap: wrap; gap: 5px 10px; margin: 9px 0 0; padding-top: 8px;
-  border-top: var(--border); font-family: var(--mono); font-size: 10px; color: var(--ink-3);
-}
-.answer-trace-facts b { color: var(--ink-2); font-weight: 700; }
-
-/* Live "thinking" line: what the pipeline is doing right now, in the row that
-   is about to be answered. Replaced by the disclosure above when it finishes. */
-.think-live {
-  display: flex; align-items: center; gap: 7px; margin-bottom: 7px;
-  font-family: var(--mono); font-size: 10px; letter-spacing: .05em; text-transform: uppercase;
-  color: var(--ink-3); min-height: 16px;
-}
-.think-live .spark {
-  width: 7px; height: 7px; border-radius: 50%; background: var(--accent); flex: 0 0 7px;
-  animation: thinkPulse 1.1s var(--ease) infinite;
-}
-.think-live .txt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-@keyframes thinkPulse { 0%, 100% { opacity: .25; transform: scale(.8); } 50% { opacity: 1; transform: scale(1); } }
-@media (prefers-reduced-motion: reduce) { .think-live .spark { animation: none; opacity: .8; } }
-
-/* ---------- Evidence — index markers ---------- */
-.src-pills { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 10px; padding-top: 10px; border-top: var(--border); }
-.src-pills-label { font-family: var(--mono); color: var(--ink-3); font-size: 10px; text-transform: uppercase; letter-spacing: .07em; font-weight: 700; }
-.src-pill {
-  display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; background: var(--surface-2); border: var(--border); border-radius: 999px;
-  color: var(--ink-2); text-decoration: none; font-family: var(--mono); font-size: 11px; line-height: 1.3; transition: all var(--motion-fast); max-width: 280px;
-}
-.src-pill:hover { color: var(--ink); border-color: var(--line-strong); background: var(--surface); }
-.src-pill .n { color: var(--accent); font-weight: 700; font-size: 10px; }
-.src-pill .title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--sans); }
-.src-pill .host { color: var(--ink-3); font-size: 10px; }
-.src-compact, .recall { margin-top: 12px; border-top: var(--border); padding-top: 10px; }
-.src-compact summary, .recall summary {
-  cursor: pointer; font-family: var(--mono); font-size: 11px; color: var(--ink-3); letter-spacing: .06em; text-transform: uppercase; font-weight: 600;
-  display: flex; align-items: center; gap: 7px; list-style: none;
-}
-.src-compact summary::-webkit-details-marker, .recall summary::-webkit-details-marker { display: none; }
-
-/* ---------- Composer — desk, not glass ---------- */
-.input-dock { padding: 14px 16px 16px; background: var(--canvas); border-top: var(--border); flex-shrink: 0; }
-.input-wrap { max-width: 720px; margin: 0 auto; width: 100%; }
-.input-box {
-  background: var(--surface); border: 1px solid var(--line-strong); border-radius: 14px;
-  box-shadow: var(--shadow-1); transition: border-color var(--motion-fast), box-shadow var(--motion-fast); overflow: hidden;
-}
-.input-box:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft), var(--shadow-1); }
-.input-textarea {
-  width: 100%; min-height: 24px; max-height: 160px; resize: none; background: transparent; border: 0; outline: 0;
-  padding: 14px 16px 8px; font-family: var(--sans); font-size: 14.5px; line-height: 1.5; color: var(--ink);
-}
-.input-textarea::placeholder { color: var(--ink-3); }
-.composer-tools { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px 10px; gap: 8px; }
-.composer-tools .left { display: flex; align-items: center; gap: 7px; }
-.ghost-btn {
-  display: inline-flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase;
-  color: var(--ink-2); background: var(--surface-2); border: var(--border); padding: 6px 11px; border-radius: 999px; transition: all var(--motion-fast);
-}
-.ghost-btn:hover { color: var(--ink); border-color: var(--line-strong); background: var(--surface); }
-.ghost-btn.on { color: var(--accent-ink); background: var(--accent); border-color: var(--accent); }
-.ghost-btn .led { width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: 0.5; }
-.ghost-btn.on .led { opacity: 1; background: var(--accent-ink); }
-.send-btn {
-  width: 36px; height: 36px; border-radius: 999px; display: grid; place-items: center;
-  background: var(--ink); color: var(--surface); border: 1px solid var(--ink); transition: all var(--motion-fast); flex-shrink: 0;
-}
-.send-btn:hover { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
-.send-btn:disabled { opacity: 0.4; pointer-events: none; }
-.send-btn svg { width: 16px; height: 16px; }
-.composer-hint { display: flex; justify-content: flex-end; font-family: var(--mono); font-size: 11px; color: var(--ink-3); padding: 7px 4px 0; }
-.composer-hint kbd {
-  font-family: var(--mono); font-size: 10.5px; background: var(--surface); border: var(--border); border-bottom-width: 2px; padding: 1px 5px; border-radius: 4px; color: var(--ink-2);
-}
-
-.mem-head { height: 56px; flex-shrink: 0; display: flex; align-items: center; gap: 10px; padding: 0 14px; border-bottom: var(--border); background: var(--surface-2); }
-.mem-head h3 { font-family: var(--serif); font-size: 13.5px; font-weight: 700; letter-spacing: -.01em; margin: 0; flex: 1; color: var(--ink); }
-.mem-head .count {
-  font-family: var(--mono); font-size: 11px; font-weight: 700; color: var(--accent); background: var(--accent-soft); border: 1px solid rgba(49,93,77,0.18);
-  padding: 2px 8px; border-radius: 999px;
-}
-.mem-add { padding: 14px; border-bottom: var(--border); display: flex; flex-direction: column; gap: 10px; background: var(--surface); }
-.mem-add textarea {
-  width: 100%; min-height: 68px; resize: vertical; background: var(--surface-2); border: var(--border); border-radius: var(--radius-sm);
-  padding: 10px 11px; font-size: 13px; color: var(--ink); outline: 0; transition: border-color var(--motion-fast);
-}
-.mem-add textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
-.mem-add-row { display: flex; gap: 8px; align-items: center; }
-.sel { flex: 1; background: var(--surface-2); border: var(--border); border-radius: var(--radius-sm); padding: 7px 10px; font-size: 12.5px; color: var(--ink); outline: 0; }
-.btn-primary {
-  background: var(--accent); color: var(--accent-ink); border: 1px solid var(--accent); border-radius: var(--radius-sm);
-  padding: 7px 14px; font-size: 12.5px; font-weight: 600; transition: all var(--motion-fast);
-}
-.btn-primary:hover { background: var(--accent-2); border-color: var(--accent-2); }
-.mem-list { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 10px; display: flex; flex-direction: column; gap: 8px; background: var(--canvas); }
-.mem-item { background: var(--surface); border: var(--border); border-radius: var(--radius-md); padding: 11px 12px; transition: border-color var(--motion-fast); box-shadow: var(--shadow-1); }
-.mem-item:hover { border-color: var(--line-strong); }
-.mem-item .m-head { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
-.mem-item .m-kind {
-  font-family: var(--mono); font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
-  color: var(--accent); background: var(--accent-soft); border: 1px solid rgba(49,93,77,0.12); padding: 2px 6px; border-radius: 999px;
-}
-.mem-item .m-time { font-family: var(--mono); font-size: 11px; color: var(--ink-3); margin-left: auto; }
-.mem-item .m-text { font-size: 13px; line-height: 1.5; color: var(--ink); }
-.mem-item .m-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 7px; }
-.mem-item .m-tag { font-family: var(--mono); font-size: 11px; color: var(--ink-2); background: var(--surface-2); border: var(--border); padding: 2px 7px; border-radius: 999px; }
-
-/* Brass for saved-to-archive */
-.toast.saved {
-  border-color: var(--brass); color: var(--brass-ink); background: var(--brass-soft);
-}
-
-/* ---------- Settings ---------- */
-.settings-overlay {
-  position: fixed; inset: 0; z-index: 60; display: none; align-items: center; justify-content: center;
-  background: rgba(32,37,33,0.38); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); padding: 20px;
-}
-.settings-overlay.on { display: flex; animation: fadeIn 140ms var(--ease); }
-.settings-overlay { overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
-.settings-body { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
-.settings-modal button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; cursor: pointer; }
-@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-.settings-modal {
-  width: 100%; max-width: 560px; max-height: 86vh; overflow: auto; background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-2);
-}
-.settings-head { display: flex; align-items: center; justify-content: space-between; padding: 18px 20px; border-bottom: var(--border); background: var(--surface-2); }
-.settings-head h2 { font-family: var(--serif); font-size: 15px; font-weight: 750; margin: 0; letter-spacing: -.015em; }
-.settings-modal > header { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: var(--border); background: var(--surface-2); }
-.settings-modal > header h2 { font-family: var(--serif); font-size: 17px; font-weight: 750; margin: 0; letter-spacing: -.015em; }
-.settings-body { padding: 18px 20px; display: flex; flex-direction: column; gap: 16px; }
-.settings-body fieldset { margin: 0; min-width: 0; padding: 14px; border: var(--border); border-radius: var(--radius-md); background: var(--surface); }
-.settings-body legend { padding: 0 6px; font-family: var(--mono); font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
-.settings-modal > footer { display: flex; align-items: center; gap: 10px; padding: 14px 20px max(14px, env(safe-area-inset-bottom)); border-top: var(--border); background: var(--surface-2); -webkit-overflow-scrolling: touch; }
-.engine-box { display: grid; gap: 10px; }
-.engine-line { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.engine-line b { font-size: 13px; line-height: 1.35; }
-.engine-line .mtag { margin-left: auto; color: var(--ink-3); font: 10px var(--mono); white-space: nowrap; }
-.engine-box p { margin: 0; font-size: 12.5px; line-height: 1.55; color: var(--ink-2); }
-.engine-box .desc, .desc { font-size: 11.5px; line-height: 1.55; color: var(--ink-3); }
-.toggle { display: flex; align-items: flex-start; gap: 9px; font-size: 12.5px; line-height: 1.45; color: var(--ink); cursor: pointer; }
-.toggle input { width: 18px; height: 18px; flex: 0 0 18px; margin: 0; accent-color: var(--accent); }
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 8px 13px; border-radius: var(--radius-sm); border: var(--border); background: var(--surface); color: var(--ink-2); font-size: 12.5px; font-weight: 600; transition: all var(--motion-fast); }
-.btn:hover { color: var(--ink); border-color: var(--line-strong); background: var(--surface-2); }
-.btn.primary { color: var(--accent-ink); border-color: var(--accent); background: var(--accent); }
-.btn.primary:hover { color: var(--accent-ink); border-color: var(--accent-2); background: var(--accent-2); }
-.btn.sm { min-height: 32px; padding: 6px 10px; font-size: 11.5px; }
-
-.field label { font-size: 12px; font-weight: 600; color: var(--ink); display: block; margin-bottom: 6px; }
-.field input, .field textarea, .field select {
-  width: 100%; background: var(--surface-2); border: var(--border); border-radius: var(--radius-sm);
-  padding: 10px 12px; font-size: 13.5px; color: var(--ink); outline: 0; transition: border-color var(--motion-fast);
-}
-.field input:focus, .field textarea:focus, .field select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
-.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-.settings-foot { display: flex; justify-content: flex-end; gap: 10px; padding: 14px 20px; border-top: var(--border); background: var(--surface-2); border-radius: 0 0 var(--radius-lg) var(--radius-lg); }
-.btn-ghost { padding: 8px 14px; border-radius: 999px; border: var(--border); background: var(--surface); font-size: 13px; font-weight: 500; color: var(--ink-2); transition: all var(--motion-fast); }
-.btn-ghost:hover { color: var(--ink); border-color: var(--line-strong); background: var(--surface-2); }
-#toastBox { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); z-index: 70; display: flex; flex-direction: column; gap: 8px; align-items: center; pointer-events: none; }
-.toast {
-  pointer-events: auto; display: inline-flex; align-items: center; gap: 8px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: 999px;
-  padding: 9px 14px; font-size: 12.5px; font-weight: 500; color: var(--ink); box-shadow: var(--shadow-2); animation: slideToast 180ms var(--ease);
-}
-@keyframes slideToast { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
-.scrim { display: none; position: fixed; inset: 0; background: rgba(32,37,33,0.32); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); z-index: 35; }
-.side-x { margin-left: auto; width: 32px; height: 32px; display: none; align-items: center; justify-content: center; flex-shrink: 0; background: var(--surface); border: var(--border); border-radius: var(--radius-sm); color: var(--ink-3); }
-.side-x:hover { color: var(--ink); border-color: var(--line-strong); }
-
-#engineBar { height: 3px; background: var(--surface-3); border-radius: 999px; overflow: hidden; margin: 0 16px; display: none; }
-#engineBarFill { height: 100%; background: var(--accent); width: 0%; transition: width var(--motion); }
-#engineProgress { font-family: var(--mono); font-size: 11px; color: var(--ink-3); text-align: center; padding: 6px; display: none; }
-.engine-bar { height: 3px; background: var(--surface-3); border-radius: 999px; overflow: hidden; margin: 0 16px; }
-.engine-bar span { display: block; height: 100%; background: var(--accent); width: 0%; transition: width var(--motion); }
-.engine-progress { font-family: var(--mono); font-size: 11px; color: var(--ink-3); text-align: center; padding: 6px; }
-
-/* 4.3: classes the scripts emit that previously had no styles. Without these
-   the engine dot was invisible, the typing indicator was an empty bubble, and
-   the memory cards, changelog and session rows rendered unstyled. (The bubble
-   spinner itself is gone in 5.2 — one status line replaces both.) */
-.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ink-faint); flex: 0 0 7px; }
-.dot.on { background: var(--good); box-shadow: 0 0 0 3px rgba(46,125,91,.18); }
-.dot.warn { background: var(--warn); box-shadow: 0 0 0 3px rgba(138,109,27,.18); }
-.cursor-blink { display: inline-block; width: 8px; height: 1em; margin-left: 2px; vertical-align: text-bottom; background: var(--accent); animation: cursorBlink 1s steps(2, start) infinite; }
-@keyframes cursorBlink { to { visibility: hidden; } }
-@media (prefers-reduced-motion: reduce) { .cursor-blink { animation: none; } }
-
-.side-empty { padding: 14px 12px; font-size: 12.5px; color: var(--ink-3); text-align: center; }
-.side-item .title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; }
-.del-btn { flex: 0 0 auto; border: 0; background: transparent; color: var(--ink-faint); font-size: 11px; line-height: 1; padding: 4px 6px; border-radius: var(--radius-sm); cursor: pointer; opacity: 0; transition: opacity var(--motion-fast), color var(--motion-fast); }
-.side-item:hover .del-btn, .side-item:focus-within .del-btn { opacity: 1; }
-.del-btn:hover { color: var(--bad); }
-.idx { font-family: var(--mono); font-size: 10px; color: var(--ink-faint); }
-
-.mem-search { margin-bottom: 10px; }
-.mem-search input { width: 100%; background: var(--surface-2); border: var(--border); border-radius: var(--radius-sm); padding: 9px 12px; font-size: 13px; color: var(--ink); outline: 0; }
-.mem-search input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
-.mem-card { background: var(--surface); border: var(--border); border-radius: var(--radius-md); padding: 11px 12px; box-shadow: var(--shadow-1); transition: border-color var(--motion-fast); }
-.mem-card:hover { border-color: var(--line-strong); }
-.mem-card .top { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; margin-bottom: 7px; }
-.mem-card .txt { font-size: 13px; line-height: 1.55; color: var(--ink); }
-.mem-card .meta { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 7px; font-family: var(--mono); font-size: 10.5px; color: var(--ink-3); }
-.mem-card .row { display: flex; gap: 6px; margin-top: 9px; }
-.mem-card.superseded { opacity: .62; }
-.badge { display: inline-flex; align-items: center; font-family: var(--mono); font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-2); background: var(--surface-2); border: var(--border); padding: 2px 7px; border-radius: 999px; }
-.badge.hi { color: var(--brass-ink); background: var(--brass-soft); border-color: var(--brass); }
-.badge.pin { color: var(--accent-ink); background: var(--accent); border-color: var(--accent); }
-.badge.tag { text-transform: none; letter-spacing: 0; font-weight: 500; }
-
-.recall-item { display: flex; gap: 8px; align-items: baseline; padding: 7px 0; border-bottom: var(--border); font-size: 12.5px; }
-.recall-item:last-child { border-bottom: 0; }
-.recall-item .kind { flex: 0 0 auto; font-family: var(--mono); font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--accent); }
-.recall-item .txt { flex: 1; min-width: 0; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.recall-item .sc { flex: 0 0 auto; font-family: var(--mono); font-size: 10.5px; color: var(--ink-3); }
-
-.toast.err { border-color: var(--bad); color: var(--ink); background: var(--surface); box-shadow: var(--shadow-2), inset 3px 0 0 var(--bad); }
-.toast.ok { border-color: var(--good); color: var(--ink); background: var(--surface); box-shadow: var(--shadow-2), inset 3px 0 0 var(--good); }
-.toast.mem { border-color: var(--accent); color: var(--ink); background: var(--accent-soft); }
-
-.cl-entry { border: var(--border); border-left-width: 3px; border-radius: var(--radius-md); padding: 12px 14px; margin-bottom: 10px; background: var(--surface); }
-.cl-head { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
-.cl-ver { font-family: var(--mono); font-size: 11px; font-weight: 700; color: var(--accent); }
-.cl-tag { font-family: var(--mono); font-size: 9.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--accent-ink); background: var(--accent); padding: 2px 7px; border-radius: 999px; }
-.cl-date { margin-left: auto; font-family: var(--mono); font-size: 10.5px; color: var(--ink-3); }
-.cl-title { font-size: 13px; font-weight: 700; color: var(--ink); margin-bottom: 6px; }
-.cl-body { font-size: 12.5px; line-height: 1.6; color: var(--ink-2); }
-.cl-body ul { margin: 0; padding-left: 18px; }
-.cl-body li { margin-bottom: 4px; }
-.cl-body b { color: var(--ink); }
-.cl-body code { font-family: var(--mono); font-size: 11.5px; background: var(--surface-2); padding: 1px 5px; border-radius: 4px; }
-.cl-foot { margin-top: 6px; font-size: 11.5px; color: var(--ink-3); }
-
-@media (max-width: 900px) {
-  .sidebar { position: fixed; top: 0; bottom: 0; left: 0; width: 272px !important; transform: translateX(-100%); transition: transform var(--motion) var(--ease); z-index: 50; }
-  .sidebar .side-label { opacity: 1 !important; }
-  .app-shell.side-open .sidebar { transform: translateX(0); box-shadow: var(--shadow-2); }
-  .side-x { display: flex; }
-  .app-shell.side-open .scrim { display: block; }
-  .grid2 { grid-template-columns: 1fr; }
-}
-@media (max-width: 560px) {
-  .topbar { padding: 0 12px; height: 52px; }
-  #chatThread { padding: 20px 14px; }
-  .start-page { padding: 28px 16px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  * { animation: none !important; transition: none !important; }
-}
-
-
-/* ---------- Updates row + Changelog overlay ---------- */
-.update-row{
-  display:flex; align-items:center; justify-content:space-between; gap:14px;
-  background:var(--surface-2); border:1px solid var(--line); border-radius:12px;
-  padding:12px 14px;
-}
-.update-meta b{ font-family:var(--serif); font-size:13.5px; font-weight:800; color:var(--ink); letter-spacing:-.02em; }
-.update-meta span{ font-family:var(--mono); font-size:11px; color:var(--ink-3); margin-left:6px; }
-.update-meta p{ margin:4px 0 0; font-size:12.5px; line-height:1.5; color:var(--ink-2); }
-.changelog-overlay{
-  position:fixed; inset:0; z-index:72; display:none; align-items:center; justify-content:center;
-  background:rgba(20,24,22,0.42); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
-  padding:18px;
-}
-.changelog-overlay.on{ display:flex; animation: fadeIn 160ms var(--ease); }
-.changelog-modal{
-  width:100%; max-width:640px; max-height:88vh; display:flex; flex-direction:column;
-  background:var(--surface); border:1px solid var(--line-strong); border-radius:16px;
-  box-shadow: var(--shadow-2); overflow:hidden;
-}
-.changelog-header{
-  flex-shrink:0; display:flex; align-items:center; justify-content:space-between;
-  padding:14px 16px 12px; border-bottom:1px solid var(--line); background:var(--surface-2);
-  position:-webkit-sticky; position:sticky; top:0; z-index:1;
-}
-.changelog-header h2{ font-family:var(--serif); font-size:16px; font-weight:800; letter-spacing:-.02em; margin:0; color:var(--ink); }
-.changelog-header p{ margin:2px 0 0; font-family:var(--mono); font-size:11px; color:var(--ink-3); }
-.changelog-body{ overflow:auto; padding:14px; background:var(--canvas); }
-.changelog-timeline{ display:flex; flex-direction:column; gap:10px; }
-.changelog-body::-webkit-scrollbar{ width:6px; }
-.changelog-body::-webkit-scrollbar-thumb{ background:var(--line-strong); border-radius:999px; }
-@media(max-width:560px){
-  .settings-overlay { align-items:flex-start; padding: max(8px, env(safe-area-inset-top)) 10px max(8px, env(safe-area-inset-bottom)); }
-  .changelog-modal{ max-height:92vh; max-height:92dvh; border-radius:14px; }
-  .settings-modal{ max-height:92vh; max-height:92dvh; border-radius:14px; }
-  .settings-modal > footer{ flex-wrap:wrap; }
-  .settings-modal > footer .btn{ min-height:42px; }
-  .settings-modal > footer > span{ display:none; }
-  .settings-modal > footer #restoreDefaults{ margin-right:auto; }
-  .settings-modal > footer .set-saved{ display:none; font-size:11.5px; color:var(--good); font-family:var(--mono); letter-spacing:.04em; }
-  .settings-modal > footer .set-saved.on{ display:inline-block; }
-  .update-row{ flex-direction:column; align-items:stretch; }
-}
-
-
-
-
-/* iPhone 14 Add to Home Screen — safe area & standalone */
-@supports (padding: max(0px)) {
-  /* Apply each safe-area inset once. Padding the shell and top bar together
-     double-counts the notch in iOS standalone mode. */
-  .topbar{ padding-top: max(0px, env(safe-area-inset-top)); }
-  .input-dock{ padding-bottom: max(16px, env(safe-area-inset-bottom)); }
-  .settings-overlay, .changelog-overlay {
-    padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
-      max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
-  }
-}
-@media (display-mode: standalone) {
-  .topbar{ height: calc(56px + env(safe-area-inset-top)); }
-  .topbar, .sidebar, .composer-tools, button, .btn{ -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
-}
-
-
-/* 3.1 — compact conversation UI, touch-first without disabling browser zoom.
-   3.2 adds the keyboard-aware rules below; both keep browser zoom working. */
-.app-shell { height: var(--viewport-height, 100dvh); min-height: 0; }
-.main, .chat-container, #chatThread, .msg-row { min-width: 0; min-height: 0; }
-.chat-container { -webkit-overscroll-behavior: contain; overscroll-behavior: contain; scroll-padding-bottom: 24px; }
-.assistant-orb { width: 64px; height: 64px; margin: 24px 0; border-radius: 50%; background: conic-gradient(from 40deg, #4d8dff, #9873e8, #d1acfa, #63c6df, #4d8dff); box-shadow: inset 0 0 0 11px var(--canvas), 0 0 34px #8b7bd51f; }
-.start-greeting { font-size: clamp(30px, 5vw, 52px); letter-spacing: -.045em; text-align: center; }
-.start-sub { max-width: 510px; line-height: 1.7; }
-.start-badge { letter-spacing: .12em; font-size: 10px; }
-.prompt-card { border-radius: 18px; text-align: left; }
-.input-wrap { max-width: 760px; }
-.input-box { border-radius: 24px; box-shadow: 0 4px 24px #00000006; }
-.input-textarea { font-size: 16px; max-height: min(200px, 30dvh); }
-.msg-row.user .msg-body { background: var(--accent-soft); border-color: transparent; border-radius: 22px 22px 6px 22px; }
-.msg-row.ai .msg-body { font-size: 15px; }
-.msg-actions { opacity: 1; }
-.msg-body pre, .code-block { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
-.msg-body table { display: block; max-width: 100%; overflow-x: auto; }
-.composer-hint { min-height: 0; gap: 0; padding: 0; line-height: 0; }
-#composerStatus { text-align: right; }
-#composerStatus:not(:empty) { padding: 7px 4px 0; line-height: 1.4; }
-#sendBtn { border-radius: 50%; width: 44px; height: 44px; }
-#sendBtn[data-stopping="true"] svg { display: none; }
-#sendBtn[data-stopping="true"]::after { content: ''; width: 13px; height: 13px; background: currentColor; border-radius: 3px; }
-button, a, input, textarea, select { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
-@media (pointer: coarse), (max-width: 600px) {
-  .art-icon-btn, .tool-btn, .ghost-btn, .mini-btn { min-width: 44px; min-height: 44px; }
-  .topbar { min-height: 60px; height: auto; gap: 8px; }
-  .tb-left, .tb-right { gap: 6px; }
-  .start-page { padding: 20px 16px; justify-content: flex-start; }
-  .assistant-orb { width: 52px; height: 52px; margin: 18px 0; }
-  .start-features { gap: 6px; }
-  .feat-pill { font-size: 10px; }
-  .ob-chips { grid-template-columns: 1fr; width: 100%; }
-  .prompt-card { padding: 14px; }
-  .pc-desc { display: none; }
-  .input-dock { padding: 8px 10px max(8px, env(safe-area-inset-bottom)); }
-  .input-textarea { padding: 14px 14px 6px; }
-  .composer-tools { padding: 4px 8px 8px; }
-  .composer-tools .left { gap: 2px; }
-  .ghost-btn { padding: 6px 8px; font-size: 10px; }
-  .composer-hint { justify-content: flex-end; font-size: 10px; }
-  .msg-row.user .msg-body { max-width: 90%; }
-  #chatThread { padding: 18px 16px; }
-}
-@media (max-height: 500px) {
-  .start-features, .start-badge, .assistant-orb { display: none; }
-  .start-page { padding-top: 16px; }
-}
-
-.ai-disclosure { max-width: 520px; font-size: 12px; color: var(--ink-2); margin: 12px 0 0; line-height: 1.6; }
-.ai-runtime-status { font: 10px var(--mono); color: var(--ink-3); padding: 7px 4px 0; }
-.ai-confirmation {
-  display: flex; align-items: flex-start; gap: 9px; margin-top: 12px; padding: 10px 11px;
-  border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-2);
-  color: var(--ink-2); font-size: 12px; line-height: 1.45;
-}
-.ai-confirmation .mark { width: 18px; height: 18px; flex: 0 0 18px; display: grid; place-items: center; border-radius: 50%; background: var(--ink-3); color: var(--surface); font-weight: 800; font-size: 11px; }
-.ai-confirmation.active { border-color: rgba(46,125,91,.35); background: var(--accent-soft); color: var(--ink); }
-.ai-confirmation.active .mark { background: var(--good); }
-.ai-confirmation.warn .mark { background: var(--warn); }
-.ai-confirmation strong { display: block; color: var(--ink); font-size: 12.5px; }
-.ai-confirmation small { display: block; margin-top: 2px; color: var(--ink-3); font-size: 11px; }
-#composerStatus { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
-#engineBarFill { display: block; }
-
-/* iOS Safari gives fixed overlays their own scrolling context. */
-.settings-modal, .changelog-modal { -webkit-overflow-scrolling: touch; }
-@supports (-webkit-touch-callout: none) {
-  .app-shell { height: var(--viewport-height, -webkit-fill-available); min-height: -webkit-fill-available; }
-  .settings-overlay, .changelog-overlay { min-height: -webkit-fill-available; }
-
-  /* Three things WebKit still does that other engines stopped doing years ago.
-     All three are silent, all three only affect touch builds. */
-  /* 1. WebKit auto-sizes text in fields, which reflows the composer mid-word
-        and then makes the next viewport measurement wrong. */
-  input, textarea, select { -webkit-text-size-adjust: 100%; }
-  /* 2. Without this, scrolling a sidebar or memory list to its end drags the
-        whole shell with it — the rubber band that swallows a tap. */
-  .side-list, .mem-list { overscroll-behavior: contain; }
-  /* 3. Safari's scroll anchoring adjusts the thread by a few pixels whenever a
-        row grows, which fights the "keep the newest line in view" logic during
-        a streamed reply. The thread is pinned, not free-scrolled. */
-  #chatThread { overflow-anchor: none; }
-}
-
-/* ---------- 3.2 — keyboard-aware layout ----------
-   --viewport-height is the LAYOUT viewport, written by archiver-viewport.js.
-   --kb-height is the software keyboard, and is 0 whenever there is no keyboard
-   (a collapsing toolbar does not count). Sizing the shell from the visual
-   viewport instead is what used to squeeze the thread while typing and leave a
-   blank gutter under the composer afterwards. Keep a 100vh fallback for older
-   iOS Safari versions that do not understand dynamic viewport units. */
-:root { --viewport-height: 100vh; --kb-height: 0px; }
-@supports (-webkit-touch-callout: none) {
-  :root { --viewport-height: -webkit-fill-available; }
-}
-@supports (height: 100dvh) {
-  :root { --viewport-height: 100dvh; }
-}
-.app-shell { height: var(--viewport-height, 100vh); }
-
-/* A fixed overlay does not move when iOS scrolls the document to reveal a
-   caret, so its bottom edge ends up behind the keyboard. Give the keyboard the
-   space back instead of letting it cover the field. */
-.kb-open .settings-overlay,
-.kb-open .changelog-overlay { padding-bottom: calc(var(--kb-height, 0px) + 10px); }
-.kb-open .settings-modal,
-.kb-open .changelog-modal {
-  max-height: calc(var(--viewport-height, 100dvh) - var(--kb-height, 0px) - 20px);
-}
-.kb-open .sidebar { height: var(--viewport-height, 100dvh); max-height: var(--viewport-height, 100dvh); overflow-y: auto; -webkit-overflow-scrolling: touch; }
-
-/* With the keyboard up on a phone there is very little left. Spend it on the
-   conversation: the runtime line and the shortcut hint lose first. */
-.kb-open .ai-runtime-status { display: none; }
-.kb-cramped .composer-hint { display: none; }
-.kb-cramped .input-textarea { max-height: min(120px, 22dvh); }
-.kb-cramped .composer-tools { padding-bottom: 4px; }
-.kb-cramped .start-features, .kb-cramped .start-badge, .kb-cramped .ai-disclosure { display: none; }
-
-/* iOS Safari zooms the page on focus for any field whose computed font size is
-   under 16px — and then leaves it zoomed, which also makes every viewport
-   measurement wrong. Raising the text is the accessible fix; clamping the
-   viewport scale would be a regression for low-vision readers, so the meta tag
-   deliberately leaves zoom available and this rule does the work instead. */
-@media (pointer: coarse) {
-  input, textarea, select { font-size: 16px; }
-  .side-searchrow input { font-size: 16px; }
-  .settings-modal input[type="text"], .settings-modal input[type="number"],
-  .settings-modal textarea, .settings-modal select { font-size: 16px; }
-  /* A 44px target is the documented minimum; the send button is round, so it
-     also needs the width to be tappable with a thumb. */
-  .send-btn { width: 44px; height: 44px; }
-  .ghost-btn { min-height: 40px; }
-}
-
-/* Respect a user who asked the OS to reduce motion: the keyboard inset is
-   applied instantly rather than eased. */
-@media (prefers-reduced-motion: reduce) {
-  .input-dock, .settings-modal, .changelog-modal { transition: none; }
-}
-
-
-/* 4.5 — Research desk: flat surfaces, readable hierarchy, no composited glass. */
-:root { --canvas:#F5F4F0; --surface:#FFFFFF; --surface-2:#ECEFE9; --accent:#265847; --accent-soft:#E1EDE5; --line:#D8DED7; --line-strong:#B8C5BA; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme]) { --canvas:#141917; --surface:#1B211E; --surface-2:#222A25; --accent:#9DC3AB; --accent-soft:#1D2D26; --line:#303A33; --line-strong:#465249; } }
-:root[data-theme="dark"] { --line:#303A33; --line-strong:#465249; }
-.main-area, .chat-container.grid-bg { background: var(--canvas); }
-.sidebar { background: var(--surface); }
-.sidebar.expanded { width: 272px; }
-.side-head { border-bottom: 0; }
-.side-head .side-label, .model-name { font-family: var(--sans); font-weight: 750; letter-spacing: -.035em; }
-.side-new { margin: 8px; width: calc(100% - 16px); border: 0; border-radius: 10px; background: var(--accent-soft); color: var(--accent); }
-.side-new .side-sq { border: 0; background: var(--accent); color: var(--accent-ink); }
-.side-item.active { background: var(--accent-soft); border-color: transparent; box-shadow: none; }
-.topbar { margin: 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; box-shadow: none; background: var(--surface); backdrop-filter: none; -webkit-backdrop-filter: none; }
-.topbar .art-icon-btn { border-radius: 9px; }
-.start-page { align-items: flex-start; max-width: 780px; }
-.start-badge { border: 0; padding: 0; background: transparent; color: var(--accent); }
-.start-greeting { font-family: var(--serif); font-weight: 600; color: var(--ink); font-size: clamp(2.6rem, 6vw, 4.5rem); line-height: 1.1; margin-top: 20px; }
-.start-sub { font-family: var(--sans); color: var(--ink-2); font-size: 16px; }
-.ai-disclosure { display: block; max-width: 620px; margin-top: 14px; }
-.start-features { margin-top: 22px; }
-.ob-chips { max-width: 100%; margin-top: 32px; }
-.prompt-card { border-radius: 12px; padding: 20px; box-shadow: none; min-height: 145px; }
-.prompt-card:hover { box-shadow: var(--shadow-1); }
-.pc-q { font-size: 15px; }
-.input-dock { background: var(--canvas); }
-.input-box { border-radius: 14px; background: var(--surface); box-shadow: var(--shadow-1); }
-.input-textarea, .input-textarea::placeholder { font-family: var(--sans); }
-.ghost-btn { border-radius: 8px; }
-.send-btn { border-radius: 10px; }
-.ai-runtime-status { text-align: left; }
-.settings-modal, .changelog-modal { border-radius: 16px; }
-/* Avoid GPU compositing a full viewport behind dialogs on WebKit. */
-.settings-overlay, .changelog-overlay, .scrim { backdrop-filter: none; -webkit-backdrop-filter: none; }
-@media (max-width: 780px) {
-  .start-page { padding: 34px 20px; }
-  .ob-chips { grid-template-columns: 1fr; gap: 8px; margin-top: 24px; }
-  .prompt-card { min-height: 0; padding: 14px 16px; }
-  .ai-disclosure { font-size: 12px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
-}
-.brand-mark {
-  display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 10px;
-  background: linear-gradient(135deg, #0D1B15 0%, #1C3A2E 100%);
-  border: 1px solid rgba(110, 218, 168, 0.38);
-  color: #8FF0C4;
-  box-shadow: 0 2px 10px rgba(15, 38, 28, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.12);
-  transition: transform 180ms var(--ease), box-shadow 180ms var(--ease), border-color 180ms var(--ease);
-  position: relative; overflow: hidden;
-}
-.side-head:hover .brand-mark {
-  transform: translateY(-1px) scale(1.03);
-  border-color: rgba(138, 244, 196, 0.65);
-  box-shadow: 0 4px 14px rgba(38, 88, 71, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.2);
-}
-.brand-mark svg, .topbar-mark svg { display: block; }
-.topbar-mark {
-  display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 8px;
-  background: linear-gradient(135deg, #0D1B15 0%, #1C3A2E 100%);
-  border: 1px solid rgba(110, 218, 168, 0.34); color: #8FF0C4; flex-shrink: 0;
-}
-.start-hero-row {
-  display: flex; align-items: center; gap: 12px; align-self: flex-start;
-}
-.composer-count { font-family: var(--mono); font-size: 10.5px; color: var(--ink-3); margin-left: auto; margin-right: 8px; }
-.composer-count.warn { color: var(--warn); font-weight: 600; }
-.engine-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-.engine-facts { margin: 8px 0 0; display: grid; gap: 4px; font-size: 12px; }
-.engine-facts div { display: grid; grid-template-columns: 72px 1fr; gap: 8px; }
-.engine-facts dt { color: var(--ink-3); }
-.engine-facts dd { margin: 0; color: var(--ink-2); min-width: 0; overflow-wrap: anywhere; }
-.engine-toggle { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--ink-2); margin-top: 8px; }
-.engine-hint { font-size: 11.5px; color: var(--ink-3); }
-.update-banner { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; padding: 8px 10px; border-radius: 8px; background: var(--surface-3); font-size: 12.5px; }
-.update-banner[hidden] { display: none; }
-/* 6.1.2: author rules such as .btn { display: inline-flex } beat the browser's own
-   [hidden] rule, so Pause, Cancel and Retry showed at all times, also when they had
-   nothing to do, and Prepare now stayed visible next to a ready model. */
+*, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
-.ai-confirmation.warn { border-color: var(--warn, var(--accent)); }
+html { height: 100%; background: var(--black); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { margin: 0; height: 100%; overflow: hidden; background: var(--black); color: var(--ink);
+  font: 400 16px/1.6 var(--sans); -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
+button, input, textarea, select { font: inherit; color: inherit; }
+button { background: none; border: 0; padding: 0; cursor: pointer; touch-action: manipulation; }
+a { color: var(--live); text-underline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--live); outline-offset: 2px; }
+::selection { background: rgba(91, 108, 255, .45); }
+.hidden { display: none !important; }
+
+/* ---- frame ---- */
+.app-shell { position: relative; display: flex; height: var(--viewport-height, 100dvh); min-height: 0; background: var(--black); overflow: hidden; }
+.main-area { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.icon-btn { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; color: var(--ink-2); flex: none; }
+.icon-btn svg { width: 20px; height: 20px; }
+
+.topbar { position: relative; z-index: 5; flex: none; display: flex; align-items: center; gap: 2px;
+  height: calc(var(--top) + env(safe-area-inset-top)); padding: env(safe-area-inset-top) max(8px, env(safe-area-inset-right)) 0 max(8px, env(safe-area-inset-left)); }
+.wordmark { display: flex; align-items: center; gap: 9px; font-size: 17px; font-weight: 640; font-stretch: 116%; letter-spacing: -.01em; padding: 0 6px; }
+.wordmark svg { width: 20px; height: 20px; display: block; }
+.topbar .gap { flex: 1; }
+.chip { display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 12px 0 10px; border-radius: 16px; border: 1px solid var(--line-2);
+  font-size: 13px; font-weight: 560; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ink-3); flex: none; }
+.dot.on { background: var(--good); }
+.dot.gpu { background: linear-gradient(120deg, var(--teal), var(--blue) 55%, var(--violet)); box-shadow: 0 0 10px rgba(110, 124, 255, .8); }
+.dot.busy { background: var(--live); animation: breathe 1.4s ease-in-out infinite; }
+.dot.warn { background: var(--warn); }
+@keyframes breathe { 50% { opacity: .25; } }
+
+/* ---- sidebar ---- */
+.sidebar { width: 268px; flex: none; display: flex; flex-direction: column; background: var(--black); border-right: 1px solid var(--line);
+  padding: calc(env(safe-area-inset-top) + 6px) 10px calc(env(safe-area-inset-bottom) + 10px) calc(env(safe-area-inset-left) + 10px); }
+.sidebar, .side-mid { overflow: clip; }
+.side-head { display: flex; align-items: center; justify-content: space-between; height: 48px; padding-left: 6px; }
+.side-new { display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 12px; margin: 6px 0 10px; border-radius: 12px; background: var(--raise-2); font-weight: 560; font-size: 15px; width: 100%; }
+.side-new svg, .side-settings svg { width: 18px; height: 18px; color: var(--ink-2); }
+.side-search { display: flex; align-items: center; gap: 10px; padding: 0 12px; height: 40px; color: var(--ink-3); }
+.side-search svg { width: 16px; height: 16px; flex: none; }
+.side-search input { flex: 1; min-width: 0; background: none; border: 0; outline: 0; font-size: 14px; }
+.side-search input::placeholder { color: var(--ink-3); }
+.side-search:focus-within { color: var(--ink); }
+.side-mid { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.side-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 6px 0; }
+.side-item { display: flex; align-items: center; border-radius: 10px; }
+.side-item .open { flex: 1; min-width: 0; text-align: left; padding: 9px 4px 9px 12px; font-size: 14.5px; line-height: 1.35; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.side-item.active { background: var(--raise-2); }
+.side-item.active .open { color: var(--ink); }
+.side-item .del-btn { width: 36px; height: 36px; display: grid; place-items: center; color: var(--ink-3); border-radius: 10px; flex: none; }
+.side-item .del-btn svg { width: 15px; height: 15px; }
+.side-empty { padding: 10px 12px; font-size: 14px; color: var(--ink-3); }
+.side-settings { display: flex; align-items: center; gap: 10px; width: 100%; height: 44px; padding: 0 12px; border-radius: 12px; font-size: 15px; color: var(--ink-2); }
+.scrim { position: absolute; inset: 0; z-index: 19; background: rgba(0, 0, 0, .7); opacity: 0; pointer-events: none; transition: opacity .22s; }
+@media (hover: hover) {
+  .icon-btn:hover, .side-settings:hover, .side-item:hover { background: var(--raise-1); color: var(--ink); }
+  .side-item.active:hover { background: var(--raise-2); }
+  .side-item .del-btn { opacity: 0; } .side-item:hover .del-btn, .side-item .del-btn:focus-visible { opacity: 1; }
+  .side-new:hover { background: var(--raise-3); } .chip:hover { border-color: var(--ink-3); color: var(--ink); }
+  .side-item .del-btn:hover { color: var(--bad); }
+}
+@media (min-width: 901px) {
+  .app-shell.side-shut .sidebar { display: none; }
+  .app-shell:not(.side-shut) #sideToggle, .app-shell:not(.side-shut) .topbar .wordmark { display: none; }
+  .topbar { padding-left: 14px; padding-right: 14px; } #sideClose .ph { display: none; }
+}
+@media (max-width: 900px) {
+  #sideClose .dt { display: none; }
+  .sidebar { position: absolute; z-index: 20; inset: 0 auto 0 0; width: min(320px, 86vw); transform: translateX(-102%); visibility: hidden; transition: transform .26s var(--ease), visibility 0s .26s; border-right-color: var(--line-2); }
+  .side-open .sidebar { transform: none; visibility: visible; transition: transform .26s var(--ease); }
+  .side-open .scrim { opacity: 1; pointer-events: auto; }
+  .side-search input { font-size: 16px; }
+}
+
+/* ---- start ---- */
+.chat-container { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.start-page { position: relative; min-height: 100%; display: flex; flex-direction: column; justify-content: flex-end; padding: 64px var(--pad) 10px; max-width: calc(var(--col) + 2 * var(--pad)); margin: 0 auto; }
+#plumage { position: absolute; z-index: 0; top: 0; left: 0; width: 100%; height: 58%; pointer-events: none;
+  -webkit-mask-image: linear-gradient(#000 42%, transparent); mask-image: linear-gradient(#000 42%, transparent); }
+.in-chat #plumage { display: none; }
+.start-page > * { position: relative; }
+.start-page h1 { margin: 0; font-size: clamp(38px, 11.2vw, 64px); line-height: .98; font-weight: 660; font-stretch: 112%; letter-spacing: -.035em; text-wrap: balance; }
+.start-page .lede { margin: 18px 0 0; max-width: 46ch; color: var(--ink-2); font-size: 16.5px; line-height: 1.5; text-wrap: pretty; }
+.ready-line { display: flex; align-items: center; gap: 10px; margin: 20px 0 0; min-height: 38px; font-size: 14.5px; color: var(--ink-2); }
+.ready-line .say { flex: 1; min-width: 0; line-height: 1.4; }
+.asks { margin-top: 10px; border-top: 1px solid var(--line); }
+.asks button { display: flex; align-items: baseline; gap: 14px; width: 100%; text-align: left; padding: 13px 0; border-bottom: 1px solid var(--line); font-size: 16px; line-height: 1.35; color: var(--ink); }
+.asks button:last-child { border-bottom-color: transparent; }
+.asks .kind { flex: none; width: 52px; font-size: 13px; color: var(--ink-3); }
+@media (hover: hover) { .asks button:hover { border-bottom-color: var(--ink-3); } .asks button:hover .kind { color: var(--live); } }
+@media (min-width: 901px) {
+  .start-page { justify-content: center; padding-top: 40px; padding-bottom: 40px; }
+  #plumage { left: auto; right: 0; width: 66%; height: 100%;
+    -webkit-mask-image: linear-gradient(to left, #000 30%, transparent 92%); mask-image: linear-gradient(to left, #000 30%, transparent 92%); }
+  .start-page h1 { max-width: 11ch; } .start-page .lede { max-width: 40ch; }
+  .ready-line .say { flex: 0 1 auto; } .asks { max-width: 520px; margin-top: 22px; }
+}
+@media (max-height: 620px) and (max-width: 900px) { .start-page { padding-top: 24px; } #plumage { opacity: .45; } }
+
+/* ---- conversation ---- */
+#chatThread { max-width: calc(var(--col) + 2 * var(--pad)); margin: 0 auto; padding: 12px var(--pad) 28px; }
+.msg-row { margin: 0 0 26px; }
+.msg-row.user { display: flex; justify-content: flex-end; margin-bottom: 18px; }
+.msg-row.user .msg-body { max-width: min(86%, 560px); background: var(--raise-2); border-radius: 20px 20px 6px 20px; padding: 10px 16px; white-space: normal; overflow-wrap: anywhere; }
+.msg-body { overflow-wrap: break-word; }
+.msg-row.ai .msg-body { font-size: 16.5px; line-height: 1.62; white-space: normal; }
+.msg-row.ai .msg-body.streaming { white-space: pre-wrap; }
+.msg-body > :first-child { margin-top: 0; } .msg-body > :last-child { margin-bottom: 0; }
+.msg-body p { margin: 0 0 .85em; } .msg-body ul, .msg-body ol { margin: 0 0 .85em; padding-left: 1.3em; } .msg-body li { margin: .25em 0; }
+.msg-body h1, .msg-body h2, .msg-body h3, .msg-body h4, .msg-body h5, .msg-body h6 { font-size: 1.08em; font-weight: 660; line-height: 1.3; margin: 1.3em 0 .45em; }
+.msg-body h1 { font-size: 1.25em; } .msg-body b { font-weight: 660; }
+.msg-body blockquote { margin: 0 0 .85em; padding-left: 14px; border-left: 2px solid var(--line-2); color: var(--ink-2); }
+.msg-body hr { border: 0; border-top: 1px solid var(--line); margin: 1.2em 0; }
+.msg-body code.inline { font: 14px var(--mono); background: var(--raise-2); padding: 2px 6px; border-radius: 6px; }
+.code-block { margin: 0 0 1em; border: 1px solid var(--line-2); border-radius: 12px; overflow: hidden; background: var(--raise-1); }
+.code-header { display: flex; justify-content: space-between; align-items: center; padding: 4px 6px 4px 14px; font-size: 13px; color: var(--ink-3); border-bottom: 1px solid var(--line); }
+.code-header button { padding: 6px 10px; border-radius: 8px; color: var(--ink-2); }
+.code-body { margin: 0; padding: 14px; overflow-x: auto; font: 13.5px/1.55 var(--mono); }
+.msg-row .stopped { color: var(--ink-3); font-size: 14px; } .msg-row .failed { color: var(--bad); }
+.cursor-blink { display: inline-block; width: 9px; height: 1.05em; margin-left: 3px; vertical-align: -.16em; border-radius: 2px; background: linear-gradient(var(--teal), var(--blue), var(--violet)); animation: breathe 1.1s ease-in-out infinite; }
+.think-live { display: flex; align-items: center; gap: 11px; color: var(--ink-2); font-size: 15px; font-variant-numeric: tabular-nums; min-height: 28px; }
+.quill { display: inline-flex; gap: 3px; } .quill i { width: 5px; height: 16px; transform: skewX(-18deg); border-radius: 1px 1px 3px 1px; background: var(--teal); opacity: .25; animation: quill 1.2s ease-in-out infinite; }
+.quill i:nth-child(2) { background: var(--blue); animation-delay: .16s; } .quill i:nth-child(3) { background: var(--violet); animation-delay: .32s; }
+@keyframes quill { 35% { opacity: 1; } 75% { opacity: .25; } }
+.msg-row.working .msg-foot { display: none; }
+.msg-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0 2px; margin: 0 0 0 -9px; }
+.mini-btn { height: 36px; padding: 0 9px; border-radius: 9px; color: var(--ink-3); font-size: 13.5px; }
+@media (hover: hover) { .mini-btn:hover, .code-header button:hover { color: var(--ink); background: var(--raise-1); } }
+.src-pills { margin-top: 14px; border-top: 1px solid var(--line); }
+.src-pill { display: flex; align-items: baseline; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); text-decoration: none; color: var(--ink); font-size: 14.5px; line-height: 1.35; }
+.src-pill .n { color: var(--ink-3); font-variant-numeric: tabular-nums; } .src-pill .title { flex: 1; min-width: 0; } .src-pill .host { color: var(--ink-3); font-size: 13px; }
+.answer-trace, .recall { margin-top: 2px; font-size: 14px; color: var(--ink-2); }
+.answer-trace > summary, .recall > summary { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; cursor: pointer; list-style: none; color: var(--ink-3); font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.answer-trace > summary::-webkit-details-marker, .recall > summary::-webkit-details-marker { display: none; }
+.answer-trace > summary::after { content: ''; width: 6px; height: 6px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg) translate(-2px, -1px); transition: transform .18s; }
+.answer-trace[open] > summary::after { transform: rotate(-135deg) translate(-3px, -2px); }
+.answer-trace-body { border-left: 1px solid var(--line-2); padding: 2px 0 2px 16px; margin: 4px 0 6px; line-height: 1.5; }
+.answer-trace-body p { margin: 0 0 10px; } .answer-trace-body ul { margin: 0 0 10px; padding-left: 16px; } .answer-trace-body li { margin: 5px 0; }
+.answer-trace-facts { display: flex; flex-wrap: wrap; gap: 2px 14px; color: var(--ink-3); font-size: 13px; margin-bottom: 10px; }
+.answer-trace-note { color: var(--ink-3); font-size: 13px; }
+.recall-item { display: flex; gap: 10px; padding: 4px 0; } .recall-item .kind, .recall-item .sc { color: var(--ink-3); }
+
+/* ---- composer ---- */
+.input-dock { position: relative; z-index: 4; flex: none; padding: 6px max(12px, env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 10px) max(12px, env(safe-area-inset-left)); }
+.input-wrap { max-width: calc(var(--col) + 16px); margin: 0 auto; }
+.input-box { background: var(--raise-1); border: 1px solid var(--line-2); border-radius: 24px; padding: 4px 6px 6px; transition: border-color .15s; }
+.input-box:focus-within { border-color: #454A5C; }
+.input-textarea { display: block; width: 100%; min-height: 44px; max-height: 200px; resize: none; background: none; border: 0; outline: 0; padding: 11px 12px 4px; font-size: 16.5px; line-height: 1.45; }
+.input-textarea::placeholder { color: var(--ink-3); }
+.composer-tools { display: flex; align-items: center; gap: 8px; }
+.web-btn { display: inline-flex; align-items: center; gap: 7px; height: 40px; padding: 0 13px 0 11px; border-radius: 20px; color: var(--ink-3); font-size: 14.5px; font-weight: 540; }
+.web-btn svg { width: 17px; height: 17px; }
+.web-btn.on { color: var(--black); background: var(--ink); }
+.web-btn.searching svg { animation: turn 1.6s linear infinite; }
+@keyframes turn { to { transform: rotate(360deg); } }
+.composer-status { flex: 1; min-width: 0; text-align: right; font-size: 13px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.composer-status.warn { color: var(--warn); }
+.send-btn { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--ink); color: var(--black); flex: none; }
+.send-btn:disabled { background: var(--raise-3); color: var(--ink-3); cursor: default; }
+.send-btn svg { width: 19px; height: 19px; } .send-btn .stop { display: none; }
+.send-btn[data-stopping="true"] .go { display: none; } .send-btn[data-stopping="true"] .stop { display: block; }
+.update-banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 4px 4px 16px; margin: 0 0 8px; border: 1px solid var(--line-2); border-radius: 22px; font-size: 14.5px; }
+.kb-cramped .input-textarea { max-height: min(120px, 22dvh); }
+
+/* ---- buttons ---- */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: 22px; border: 1px solid var(--line-2); font-size: 15px; font-weight: 560; color: var(--ink); white-space: nowrap; }
+.btn.primary { background: var(--ink); border-color: var(--ink); color: var(--black); }
+.btn.sm { min-height: 38px; padding: 0 15px; font-size: 14.5px; }
+.btn.danger { color: var(--bad); }
+.btn:disabled { opacity: .45; cursor: default; }
+@media (hover: hover) { .btn:not(.primary):not(:disabled):hover { border-color: var(--ink-3); } .btn.primary:not(:disabled):hover { background: #fff; } }
+
+/* ---- sheets: settings, changelog, diagnostics ---- */
+.sheet { position: fixed; inset: 0; z-index: 40; display: none; background: rgba(0, 0, 0, .72); }
+.sheet.on { display: flex; justify-content: flex-end; }
+.sheet-in { display: flex; flex-direction: column; width: min(520px, 100%); height: 100%; background: var(--black); border-left: 1px solid var(--line-2); animation: slide .24s var(--ease); }
+@keyframes slide { from { transform: translateX(28px); opacity: 0; } }
+.sheet-head { flex: none; display: flex; align-items: center; justify-content: space-between; padding: calc(env(safe-area-inset-top) + 8px) 10px 8px 22px; }
+.sheet-head h2 { margin: 0; font-size: 22px; font-weight: 660; font-stretch: 112%; letter-spacing: -.02em; }
+.sheet-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 0 22px calc(env(safe-area-inset-bottom) + 28px); }
+.kb-open .sheet-body { padding-bottom: calc(var(--kb-height, 0px) + 28px); }
+.sec { padding: 20px 0 22px; border-top: 1px solid var(--line); } .sec:first-child { border-top: 0; padding-top: 8px; }
+.sec h3 { margin: 0 0 4px; font-size: 16px; font-weight: 640; }
+.sec p { margin: 0 0 12px; font-size: 14.5px; line-height: 1.5; color: var(--ink-2); }
+.sec label.field-label { display: block; font-size: 14.5px; margin: 14px 0 6px; }
+.sec textarea, .sec input[type=number] { width: 100%; background: var(--raise-1); border: 1px solid var(--line-2); border-radius: 12px; padding: 11px 13px; font-size: 16px; outline: 0; }
+.sec textarea { min-height: 96px; resize: vertical; line-height: 1.45; } .sec input[type=number] { width: 84px; }
+.sec textarea:focus, .sec input[type=number]:focus { border-color: var(--ink-3); }
+.row-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.engine-line { display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 620; }
+.engine-facts { margin: 14px 0 0; } .engine-facts div { display: flex; gap: 16px; padding: 7px 0; font-size: 14.5px; }
+.engine-facts dt { width: 74px; flex: none; color: var(--ink-3); } .engine-facts dd { margin: 0; color: var(--ink-2); }
+.engine-bar { height: 3px; border-radius: 2px; background: var(--raise-3); margin: 14px 0 0; overflow: hidden; }
+.engine-bar span { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--teal), var(--blue), var(--violet)); transition: width .3s; }
+.toggle { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 11px 0; font-size: 15px; line-height: 1.4; cursor: pointer; }
+.toggle small { display: block; color: var(--ink-3); font-size: 13.5px; }
+.toggle input { appearance: none; -webkit-appearance: none; flex: none; width: 46px; height: 28px; margin: 0; border-radius: 14px; background: var(--raise-3); position: relative; cursor: pointer; transition: background .18s; }
+.toggle input::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: var(--ink-2); transition: transform .18s var(--ease), background .18s; }
+.toggle input:checked { background: var(--ink); } .toggle input:checked::after { transform: translateX(18px); background: var(--black); }
+.set-saved { font-size: 14px; color: var(--good); }
+
+.cl-intro { color: var(--ink-2); font-size: 14.5px; margin: 0 0 8px; }
+.cl-entry { padding: 18px 0; border-top: 1px solid var(--line); font-size: 14.5px; line-height: 1.55; color: var(--ink-2); }
+.cl-head { display: flex; align-items: baseline; gap: 10px; } .cl-ver { font-size: 20px; font-weight: 660; font-stretch: 112%; color: var(--ink); } .cl-date { color: var(--ink-3); font-size: 13.5px; }
+.cl-title { color: var(--ink); font-weight: 560; margin: 2px 0 8px; } .cl-entry ul { margin: 0; padding-left: 18px; } .cl-entry li { margin: 5px 0; } .cl-entry b { color: var(--ink); font-weight: 600; }
+
+/* diagnostics: the GPU part is sized so one phone screenshot holds all of it */
+.gpu-card { padding: 4px 0 20px; }
+.gpu-card .verdict { font-size: 25px; line-height: 1.12; font-weight: 660; font-stretch: 108%; letter-spacing: -.02em; margin: 6px 0 8px; text-wrap: balance; }
+.gpu-card .why { margin: 0; color: var(--ink-2); font-size: 15px; line-height: 1.45; }
+.gpu-card .chipline { margin: 8px 0 0; color: var(--ink-3); font-size: 13.5px; }
+.gpu-test { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+.gpu-test b.head { display: block; font-size: 17px; font-weight: 640; } .gpu-test b.head.bad { color: var(--bad); } .gpu-test b.head.good { color: var(--good); }
+.gpu-test ul { list-style: none; margin: 8px 0 0; padding: 0; font-size: 14.5px; color: var(--ink-2); } .gpu-test li { padding: 3px 0; }
+.gpu-test .stamp { margin: 8px 0 0; font-size: 13px; color: var(--ink-3); }
+.diag-list { border-top: 1px solid var(--line); }
+.diag-row { display: grid; grid-template-columns: 16px 104px 1fr; gap: 8px; align-items: baseline; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px; line-height: 1.4; }
+.diag-row b { font-weight: 560; } .diag-row span:last-child { color: var(--ink-2); overflow-wrap: anywhere; } .diag-row .dot { align-self: center; }
+.diag-raw { margin: 16px 0 0; font-size: 14.5px; } .diag-raw summary { cursor: pointer; min-height: 36px; color: var(--ink-2); }
+.diag-raw pre { font: 12px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; background: var(--raise-1); border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin: 6px 0 0; color: var(--ink-2); }
+
+#toasts { position: fixed; z-index: 60; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 128px); display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; padding: 0 16px; }
+.toast { max-width: 460px; background: var(--ink); color: var(--black); font-size: 14.5px; line-height: 1.35; padding: 10px 16px; border-radius: 20px; }
+.toast.err { background: var(--bad); }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }
 </style>
 </head>
 <body>
-
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-mark" viewBox="0 0 64 64"><path fill="currentColor" d="M32 8C22.5 21 14 37.5 8.5 56H19c3.4-12.5 9.5-22.4 19.2-29.8C36.6 20 34.6 13.9 32 8Zm7.8 23.2C33.6 36 29.2 41.4 26.4 47.6h15.2l2.2 8.4h11.7C51.6 47.2 45.4 39 39.8 31.2Z"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 8h16M4 16h10"/></symbol>
+  <symbol id="i-new" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12.5V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h5.5M10 14l1-3.5L18.5 3 21 5.5 13.5 13 10 14Z"/></symbol>
+  <symbol id="i-side" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="M9.5 5v14"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0 4-4m-4 4-4-4M5 19.5h14"/></symbol>
+  <symbol id="i-find" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.3-4.3"/></symbol>
+  <symbol id="i-set" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 8h8M18 8h2M4 16h2M12 16h8"/><circle cx="15" cy="8" r="2.5"/><circle cx="9" cy="16" r="2.5"/></symbol>
+  <symbol id="i-web" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.5 3.6 5.3 3.6 8.5s-1.1 6-3.6 8.5c-2.5-2.5-3.6-5.3-3.6-8.5S9.5 6 12 3.5Z"/></symbol>
+</svg>
 
 <div class="app-shell" id="shell">
 
-  <!-- ============ SIDEBAR ============ -->
-  <aside class="sidebar" id="sidebar">
-    <div class="side-row side-head" id="logoBtn" title="Toggle sidebar" role="button" tabindex="0">
-      <span class="side-slot">
-        <span class="brand-mark" id="brandMark" aria-hidden="true">
-          <svg class="logo-svg logo-tesseract" viewBox="0 0 64 64" width="22" height="22" fill="none">
-            <polygon points="32,8 52,19.5 52,44.5 32,56 12,44.5 12,19.5" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
-            <g stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity="0.72">
-              <line x1="32" y1="8" x2="32" y2="19"/>
-              <line x1="52" y1="19.5" x2="42" y2="25.5"/>
-              <line x1="52" y1="44.5" x2="42" y2="38.5"/>
-              <line x1="32" y1="56" x2="32" y2="45"/>
-              <line x1="12" y1="44.5" x2="22" y2="38.5"/>
-              <line x1="12" y1="19.5" x2="22" y2="25.5"/>
-            </g>
-            <polygon points="32,19 42,25.5 42,38.5 32,45 22,38.5 22,25.5" fill="currentColor" fill-opacity="0.2" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/>
-            <polygon points="32,19 42,32 32,45 22,32" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" opacity="0.9"/>
-            <circle cx="32" cy="32" r="3.4" fill="#FFFFFF"/>
-          </svg>
-        </span>
-      </span>
-      <span class="side-label">Archiver <span class="version-tag">6</span></span>
-      <button class="side-x" id="sideClose" aria-label="Close menu" title="Close">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
-      </button>
+  <aside class="sidebar" id="sidebar" aria-label="Chats">
+    <div class="side-head">
+      <span class="wordmark"><span id="brandMark" aria-hidden="true"><svg><use href="#i-mark"/></svg></span>Arkven</span>
+      <button class="icon-btn" id="sideClose" aria-label="Hide the chat list"><svg class="ph" aria-hidden="true"><use href="#i-x"/></svg><svg class="dt" aria-hidden="true"><use href="#i-side"/></svg></button>
     </div>
-
-    <button class="side-row side-new" id="newChatBtn" title="New chat">
-      <span class="side-slot"><span class="side-sq">+</span></span>
-      <span class="side-label">New chat</span>
-    </button>
-
+    <button class="side-new" id="newChatBtn"><svg aria-hidden="true"><use href="#i-new"/></svg>New chat</button>
     <div class="side-mid">
-      <div class="side-row side-searchrow">
-        <span class="side-slot">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-        </span>
-        <span class="side-label"><input id="searchSessions" placeholder="Search sessions" aria-label="Search sessions"></span>
-      </div>
+      <label class="side-search"><svg aria-hidden="true"><use href="#i-find"/></svg><input id="searchSessions" placeholder="Search chats" aria-label="Search chats" autocomplete="off"></label>
       <div class="side-list" id="historyList"></div>
-      <div class="side-clear-wrap" id="clearHistoryWrap" style="display:none">
-        <button class="side-clear-btn" id="clearAllHistoryBtn" title="Clear all chat history">Clear history</button>
-      </div>
     </div>
-
-    <div class="side-foot">
-      <button class="side-row side-settings" id="settingsBtn" title="Settings">
-        <span class="side-slot">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7 1.1V21a2 2 0 1 1-4 0v-.1A1.6 1.6 0 0 0 7 19.4a1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.6 1.6 0 0 0 1.3 14H1a2 2 0 1 1 0-4h.3a1.6 1.6 0 0 0 1.1-2.7l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.6 1.6 0 0 0 7 3.6a1.6 1.6 0 0 0 1-1.5V2a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 2.7 1.1l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0 1.1 2.7H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/></svg>
-        </span>
-        <span class="side-label">Settings</span>
-      </button>
-      <div class="side-row side-healthrow">
-        <span class="side-slot"><span class="dot on" id="healthDot"></span></span>
-        <span class="side-label" id="healthText">ready</span>
-      </div>
-      <div class="side-meter">
-        <div class="meter-row"><span>INDEX</span><span id="idxMeter">71</span></div>
-        <div class="meter-bar"><span class="meter-fill" id="idxFill" style="width:100%"></span></div>
-      </div>
-    </div>
+    <button class="side-settings" id="settingsBtn"><svg aria-hidden="true"><use href="#i-set"/></svg>Settings</button>
   </aside>
 
-  <!-- ============ MAIN ============ -->
   <main class="main-area">
+    <canvas id="plumage" aria-hidden="true"></canvas>
     <div class="topbar">
-      <div class="tb-left">
-        <button class="art-icon-btn" id="sideToggle" title="Sessions" aria-label="Toggle sessions" style="display:none">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
-        </button>
-        <div class="model-badge-wrap">
-          <span class="topbar-mark" aria-hidden="true">
-            <svg class="logo-svg logo-tesseract" viewBox="0 0 64 64" width="16" height="16" fill="none">
-              <polygon points="32,8 52,19.5 52,44.5 32,56 12,44.5 12,19.5" stroke="currentColor" stroke-width="3.4" stroke-linejoin="round"/>
-              <polygon points="32,19 42,25.5 42,38.5 32,45 22,38.5 22,25.5" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="2.8" stroke-linejoin="round"/>
-              <circle cx="32" cy="32" r="4" fill="#FFFFFF"/>
-            </svg>
-          </span>
-          <span class="model-name" id="modelLabel">Archiver <span class="version-tag">6</span></span>
-          <div class="status-pill" id="topStatusPill" style="display:none !important;"><span class="dot"></span><span id="modelText">ready</span></div>
-        </div>
-      </div>
-      <div class="tb-right">
-        <button class="tool-btn" id="toggleSearch" aria-pressed="false" title="Ground answers with live web search">
-          <span class="led"></span>WEB
-        </button>
-        <button class="art-icon-btn" id="exportBtn" aria-label="Download this conversation" title="Download this session">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
-        </button>
-      </div>
+      <button class="icon-btn" id="sideToggle" aria-label="Chats and settings"><svg aria-hidden="true"><use href="#i-menu"/></svg></button>
+      <span class="wordmark"><span class="topbar-mark" aria-hidden="true"><svg><use href="#i-mark"/></svg></span>Arkven</span>
+      <span class="gap"></span>
+      <button class="chip" id="runtimeChip" title="What the model is running on"><span class="dot" id="chipDot"></span><span id="chipText">Off</span></button>
+      <button class="icon-btn" id="exportBtn" aria-label="Save this chat as a file" title="Save this chat as a file" hidden><svg aria-hidden="true"><use href="#i-save"/></svg></button>
+      <button class="icon-btn" id="topNew" aria-label="New chat" title="New chat" hidden><svg aria-hidden="true"><use href="#i-new"/></svg></button>
     </div>
 
-    <div class="chat-container grid-bg" id="chatContainer">
-      <div id="startState" class="start-page">
-        <div class="start-hero-row">
-          <div class="start-badge">AN OPEN MODEL. IN YOUR BROWSER.</div>
-        </div>
-        <div class="start-greeting">Make sense of anything.</div>
-        <div class="start-sub">A quiet place to ask, explore, and keep what matters.</div>
-        <p class="ai-disclosure">Private answers from a model running in this browser. On GitHub Pages, web search runs from this browser. No third-party AI provider receives your prompts. Runs on WebGPU, or on the CPU through WebAssembly.</p>
-        <div class="start-features">
-          <span class="feat-pill"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> No model-provider key</span>
-          <span class="feat-pill"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="12 2 21 7 21 17 12 22 3 17 3 7"/></svg> Open model, in your browser</span>
-          <span class="feat-pill"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg> Live web when you want it</span>
-          <span class="feat-pill"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg> Optimised for Safari</span>
-        </div>
-        <div class="ob-chips" id="chips"></div>
-      </div>
+    <div class="chat-container" id="chatContainer">
+      <section id="startState" class="start-page">
+        <h1>This one runs on your <span id="heroDevice">computer</span>.</h1>
+        <p class="lede">An open model that downloads once and answers from this browser. No account, and no AI company sees what you ask.</p>
+        <div class="ready-line"><span class="dot" id="readyDot"></span><span class="say" id="readyText" role="status">Checking this device…</span><button class="btn sm" id="readyBtn" hidden>Load it now</button></div>
+        <div class="asks" id="chips"></div>
+      </section>
       <div id="chatThread" class="hidden" role="log" aria-label="Conversation" aria-live="polite" aria-relevant="additions"></div>
     </div>
 
     <div class="input-dock">
       <div class="input-wrap">
+        <div class="update-banner" id="updateBanner" role="status" hidden><span>A newer Arkven is ready.</span><button class="btn sm primary" id="updateNow">Update</button></div>
         <div class="input-box">
-          <textarea id="chatInput" class="input-textarea" rows="1" aria-label="Message Archiver" placeholder="Ask a question or paste something to explore…"
+          <textarea id="chatInput" class="input-textarea" rows="1" aria-label="Message Arkven" placeholder="Ask anything"
             enterkeyhint="send" autocapitalize="sentences" autocomplete="off" spellcheck="true" maxlength="8000"></textarea>
           <div class="composer-tools">
-            <div class="left">
-              <button class="ghost-btn" id="cbSearch" aria-pressed="false"><span class="led"></span>SEARCH</button>
-              <button class="ghost-btn" id="cbStop" style="display:none">STOP</button>
-            </div>
-            <span id="composerCount" class="composer-count" aria-hidden="true"></span>
-            <button class="send-btn" id="sendBtn" aria-label="Send">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            <button class="web-btn" id="toggleSearch" aria-pressed="false" title="Look things up on the web and cite the sources"><svg aria-hidden="true"><use href="#i-web"/></svg>Web</button>
+            <span class="composer-status" id="composerStatus" role="status" aria-live="polite"></span>
+            <button class="send-btn" id="sendBtn" aria-label="Send message" disabled>
+              <svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg>
+              <svg class="stop" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2.5"/></svg>
             </button>
           </div>
-        </div>
-        <div class="ai-runtime-status" id="aiRuntimeStatus" role="status" aria-live="polite">Browser model loads when needed</div>
-        <div class="composer-hint">
-          <span id="composerStatus" role="status" aria-live="polite"></span>
         </div>
       </div>
     </div>
   </main>
 
-
   <div class="scrim" id="scrim"></div>
 </div>
 
 <!-- ============ SETTINGS ============ -->
-<div class="settings-overlay" id="settingsOverlay">
-  <div class="settings-modal" role="dialog" aria-modal="true" aria-labelledby="setTitle">
-    <header>
-      <h2 id="setTitle">Settings</h2>
-      <button class="art-icon-btn" id="closeSettings" aria-label="Close" style="width:30px;height:30px">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
-      </button>
-    </header>
-    <div class="settings-body">
-      <fieldset>
-        <legend>On-device model</legend>
-        <div class="engine-box">
-          <div class="engine-line">
-            <span class="dot on" id="engineDot"></span>
-            <b id="engineMode">Prepares after the page opens</b>
-            <span class="mtag" id="engineModel"></span>
-          </div>
-          <p id="engineBlurb">An open model published by Qwen. Archiver did not train it.</p>
-          <div class="ai-confirmation" id="aiConfirmation" role="status" aria-live="polite">
-            <span class="mark" aria-hidden="true">✓</span>
-            <span><strong id="aiConfirmationTitle">On-device model</strong><small id="aiConfirmationDetail">It prepares in the background when your connection and settings allow.</small></span>
-          </div>
-          <dl class="engine-facts">
-            <div><dt>Size</dt><dd id="engineSize">Shown when the download starts</dd></div>
-            <div><dt>Storage</dt><dd id="engineStorage">Checking…</dd></div>
-            <div><dt>Runtime</dt><dd id="engineRuntime">—</dd></div>
-          </dl>
-          <div class="engine-actions">
-            <button class="btn" id="warmModelBtn" type="button">Prepare now</button>
-            <button class="btn" id="pauseModelBtn" type="button" hidden>Pause</button>
-            <button class="btn" id="cancelModelBtn" type="button" hidden>Cancel</button>
-            <button class="btn" id="retryModel" type="button" hidden>Retry</button>
-          </div>
-          <label class="engine-toggle"><input type="checkbox" id="autoPrepToggle" checked> Prepare automatically after the page opens</label>
-          <label class="engine-toggle"><input type="checkbox" id="ecoToggle" checked> Lower CPU priority while the model is loaded <span class="engine-hint">(keeps the rest of the page responsive)</span></label>
-          <div class="engine-bar" id="engineBar" style="display:none" role="progressbar" aria-label="Model preparation"><span id="engineBarFill"></span></div>
-          <div class="engine-progress" id="engineProgress" aria-live="polite" style="display:none"></div>
-          <div class="update-banner" id="updateBanner" role="status" hidden>
-            <span>A newer Archiver is available.</span>
-            <button class="btn" id="updateNow" type="button">Update now</button>
-          </div>
+<div class="sheet" id="settingsOverlay">
+  <div class="sheet-in" role="dialog" aria-modal="true" aria-labelledby="setTitle">
+    <header class="sheet-head"><h2 id="setTitle">Settings</h2><span class="set-saved" id="setSaved" role="status" aria-live="polite"></span><button class="icon-btn" id="closeSettings" aria-label="Close settings"><svg aria-hidden="true"><use href="#i-x"/></svg></button></header>
+    <div class="sheet-body">
+      <section class="sec">
+        <div class="engine-line"><span class="dot" id="engineDot"></span><span id="engineMode">Not started</span></div>
+        <p id="engineProgress" style="margin:8px 0 0"></p>
+        <div class="engine-bar" id="engineBar" role="progressbar" aria-label="Model preparation" aria-valuemin="0" aria-valuemax="100" hidden><span id="engineBarFill"></span></div>
+        <dl class="engine-facts">
+          <div><dt>Model</dt><dd id="engineModel">None loaded</dd></div>
+          <div><dt>Runs on</dt><dd id="engineRuntime">Nothing yet</dd></div>
+          <div><dt>Size</dt><dd id="engineSize">Shown when the download starts</dd></div>
+          <div><dt>Storage</dt><dd id="engineStorage">Checking</dd></div>
+        </dl>
+        <div class="row-btns">
+          <button class="btn sm primary" id="warmModelBtn" type="button">Load the model</button>
+          <button class="btn sm" id="pauseModelBtn" type="button" hidden>Pause</button>
+          <button class="btn sm" id="cancelModelBtn" type="button" hidden>Cancel</button>
+          <button class="btn sm" id="retryModel" type="button" hidden>Try again</button>
+          <button class="btn sm" id="tryGpuBtn" type="button" hidden>Try the GPU again</button>
+          <button class="btn sm" id="openDiagnostics" type="button">Diagnostics and GPU test</button>
         </div>
-      </fieldset>
-
-      <fieldset>
-        <legend>Live Web Search</legend>
-        <div class="field">
-          <label for="setSearchCount">Sources per lookup (max 3)</label>
-          <input id="setSearchCount" type="number" min="1" max="3" value="3">
-          <div class="desc">Up to 3 compact source links retrieved for grounding.</div>
+      </section>
+      <section class="sec">
+        <label class="toggle"><span>Load the model when the page opens<small>Skipped on Data Saver and slow connections</small></span><input type="checkbox" id="autoPrepToggle" checked></label>
+        <label class="toggle"><span>Go easy on this device<small>Fewer CPU cores, and the model is let go when idle</small></span><input type="checkbox" id="ecoToggle" checked></label>
+      </section>
+      <section class="sec">
+        <h3>How it should answer</h3>
+        <p>Added to every open-ended question. Leave it empty for the usual manner.</p>
+        <textarea id="setPersona" spellcheck="true" aria-label="Instructions for the model" placeholder="For example: keep answers under five sentences."></textarea>
+        <label class="field-label" for="setSearchCount">Web sources per question, 1 to 3</label>
+        <input id="setSearchCount" type="number" inputmode="numeric" min="1" max="3" value="3">
+      </section>
+      <section class="sec">
+        <h3>Your chats</h3>
+        <p>They are saved in this browser. The backup is one JSON file with every chat.</p>
+        <div class="row-btns">
+          <button class="btn sm" id="exportArchive" type="button">Download a backup</button>
+          <button class="btn sm danger" id="clearAllHistoryModalBtn" type="button">Delete all chats</button>
         </div>
-      </fieldset>
-
-
-
-      <fieldset>
-        <legend>Persona & Prompt</legend>
-        <div class="field">
-          <textarea id="setPersona" spellcheck="false" placeholder="Custom instructions for Archiver..."></textarea>
-          <div class="desc">Applies to open-ended answers.</div>
+      </section>
+      <section class="sec">
+        <h3>Arkven <span id="aboutVersion">7.0</span></h3>
+        <p>Called Archiver before version 7. The model is an open one published by Qwen; Arkven did not train it.</p>
+        <div class="row-btns">
+          <button class="btn sm" id="openChangelog" type="button">What changed</button>
+          <button class="btn sm" id="restoreDefaults" type="button">Reset settings</button>
+          <a class="btn sm" style="text-decoration:none" href="https://github.com/2archiver/Archiver" target="_blank" rel="noopener">Source code</a>
         </div>
-      </fieldset>
-
-      <fieldset>
-        <legend>Appearance</legend>
-        <div class="field" style="display:flex; gap:8px; align-items:center;">
-          <label for="themeSelect" style="margin:0; flex:1;">Theme</label>
-          <select id="themeSelect" style="max-width:160px;">
-            <option value="system">System (paper / ink)</option>
-            <option value="light">Light — warm paper</option>
-            <option value="dark">Dark — ink archive</option>
-            <option value="oled">OLED — true black</option>
-          </select>
-        </div>
-        <div class="desc" style="margin-top:6px;">OLED is true black — best on iPhone.</div>
-      </fieldset>
-
-      <fieldset>
-        <legend>Data & Backup</legend>
-        <div class="mem-add-row" style="margin-top:0">
-          <button class="btn sm" id="exportArchive">Export archive (JSON)</button>
-          <span style="font-size:11px;color:var(--ink-3);margin-left:8px;">Download your archive for backup</span>
-        </div>
-        <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border)">
-          <button class="btn sm" id="clearAllHistoryModalBtn" style="color:var(--bad);border-color:rgba(239,68,68,0.3)">Delete all chat history</button>
-        </div>
-      </fieldset>
-
-      <fieldset>
-        <legend>Diagnostics</legend>
-        <div class="desc">A plain-English health check with a copyable report. Shortcut: Ctrl/⌘+Shift+D.</div>
-        <button class="btn sm" id="openDiagnostics" type="button" style="margin-top:8px;">Open diagnostics</button>
-      </fieldset>
-
-      <fieldset>
-        <legend>Updates</legend>
-        <div class="update-row">
-          <div class="update-meta">
-            <b>6.2</b><span>2026-12-11 · latest</span>
-            <p>Archiver 6.2 — the model panel shows only buttons that do something, a stuck WebGPU restart falls back to the CPU in 45 seconds, one-word questions no longer get an unrelated card, and the collapsed sidebar no longer goes blank.</p>
-          </div>
-          <button class="btn sm" id="openChangelog" style="white-space:nowrap; flex-shrink:0;">View changelog →</button>
-        </div>
-        <div class="desc" style="margin-top:8px;">Newest first, from first commit. Also on <a href="https://github.com/2archiver/Archiver/commits/main" target="_blank" rel="noopener" style="color:var(--accent);">GitHub</a> · <span id="changelogCount" style="color:var(--ink-3);">release history</span></div>
-      </fieldset>
+      </section>
     </div>
-    <footer>
-      <button class="btn" id="restoreDefaults" type="button">Restore defaults</button>
-      <span style="flex:1"></span>
-      <span class="set-saved" id="setSaved" role="status" aria-live="polite"></span>
-      <button class="btn primary" id="cancelSettings" type="button">Done</button>
-    </footer>
   </div>
 </div>
 
-
-
-
-
-
-<!-- Changelog — full history (from first commit) -->
-<div class="changelog-overlay" id="changelogOverlay" aria-hidden="true">
-  <div class="changelog-modal" role="dialog" aria-modal="true" aria-labelledby="clTitle">
-    <div class="changelog-header">
-      <div>
-        <h2 id="clTitle">Changelog</h2>
-        <p>Archiver — from first commit to today · release history</p>
-      </div>
-      <button class="art-icon-btn" id="closeChangelog" aria-label="Close changelog" style="width:30px;height:30px">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
-      </button>
-    </div>
-    <div class="changelog-body">
-      <div class="changelog-timeline">
-        <div class="cl-entry" style="border-color:var(--accent);">
+<!-- ============ CHANGELOG ============ -->
+<div class="sheet" id="changelogOverlay" aria-hidden="true">
+  <div class="sheet-in" role="dialog" aria-modal="true" aria-labelledby="clTitle">
+    <header class="sheet-head"><h2 id="clTitle">What changed</h2><button class="icon-btn" id="closeChangelog" aria-label="Close"><svg aria-hidden="true"><use href="#i-x"/></svg></button></header>
+    <div class="sheet-body">
+      <p class="cl-intro">Newest first. Entries before 7.0 use the old name, Archiver.</p>
+        <div class="cl-entry">
+          <div class="cl-head"><span class="cl-ver">7.0</span><span class="cl-date">2026-12-23</span></div>
+          <div class="cl-title">Archiver is now Arkven, and the model runs on the GPU in Safari</div>
+          <ul class="cl-list">
+            <li><b>The GPU in Safari.</b> Safari shuts a page's GPU access down when about three seconds of work are queued at once, and reading a long prompt did exactly that. Prompts are now read in short pieces, and a stopped GPU is started again in a new worker.</li>
+            <li><b>The real reason.</b> Diagnostics says why the GPU is not used, in one sentence, and has a test you can run and screenshot.</li>
+            <li><b>A new site.</b> Black, one typeface, made for the phone first. The feathers on the start page fill with colour as the model loads.</li>
+            <li><b>Works without a server.</b> Settings, reset and the chat backup now work on github.io.</li>
+            <li><b>Kept.</b> Your chats and settings carry over. The GPU model's files are reused; its small runtime file downloads again once.</li>
+          </ul>
+        </div>
+<div class="cl-entry">
           <div class="cl-head"><span class="cl-ver">6.2</span><span class="cl-date">2026-12-11</span></div>
           <div class="cl-title">6.2 — iPhone model panel, stuck restarts and sidebar rail</div>
           <ul class="cl-list">
@@ -1491,21 +606,15 @@ button, a, input, textarea, select { touch-action: manipulation; -webkit-tap-hig
           <div class="cl-head"><span class="cl-ver">1.x–2.0</span><span class="cl-date">2026-09-23</span></div>
           <div class="cl-title">Early releases — chat that saves memory</div>
           <div class="cl-body">
-            <p style="margin:0; font-size:12.5px; line-height:1.55; color:var(--ink-2);">First code, memory extraction, SQLite, local-first storage. From first commit to on-device model.</p>
+            <p>First code, memory extraction, SQLite, local-first storage. From first commit to on-device model.</p>
           </div>
         </div>
-      </div>
-      <div style="margin-top:14px; padding:12px; background:var(--surface-2); border:1px solid var(--line); border-radius:10px; font-size:12px; line-height:1.6; color:var(--ink-2);">
-        Full commit history: <a href="https://github.com/2archiver/Archiver/commits/main" target="_blank" rel="noopener" style="color:var(--accent); font-weight:600;">github.com/2archiver/Archiver/commits/main</a><br>
-        Tip: ask in chat “what’s new?” for a friendly summary.
-      </div>
+      <p class="cl-intro" style="margin-top:18px">Every commit: <a href="https://github.com/2archiver/Archiver/commits/main" target="_blank" rel="noopener">github.com/2archiver/Archiver</a></p>
     </div>
   </div>
 </div>
 
-
-
-<div id="toasts"></div>
+<div id="toasts" role="status" aria-live="polite"></div>
 
 <script src="static/archiver-knowledge.js" defer></script>
 <script src="static/archiver-comprehension.js" defer></script>
@@ -1513,15 +622,14 @@ button, a, input, textarea, select { touch-action: manipulation; -webkit-tap-hig
 <script src="static/archiver-sha256.js" defer></script>
 <script src="static/archiver-quiet.js" defer></script>
 <script src="static/archiver-prep.js" defer></script>
+<script src="static/archiver-gpu.js" defer></script>
 <script src="static/archiver-engine.js" defer></script>
 <script src="static/archiver-browser-search.js" defer></script>
 <script src="static/archiver-download.js" defer></script>
+<script src="static/archiver-plumage.js" defer></script>
 <script src="static/archiver-diag.js" defer></script>
 
-
 <script>
-
-
 "use strict";
 (function(){
   const $  = (s, r) => (r || document).querySelector(s);
@@ -1619,8 +727,16 @@ button, a, input, textarea, select { touch-action: manipulation; -webkit-tap-hig
     }
   };
 
+  /* Settings live in this browser, so they also work where there is no server
+     (github.io). With a server they are sent there too, as before. */
+  const SETTINGS_KEY = 'archiver.settings.v1';
+  const localSettings = () => { try { return JSON.parse(storageGet(SETTINGS_KEY, 'null')); } catch (_) { return null; } };
+
+  const APP_VERSION = '7.0';
+  const icon = (name) => '<svg aria-hidden="true"><use href="#i-' + name + '"/></svg>';
+
   const state = {
-    sessionId: null, sessions: [], settings: null,
+    sessionId: null, sessions: [], settings: localSettings(),
     streaming: false, abort: null, search: false,
   };
 
@@ -1718,7 +834,7 @@ button, a, input, textarea, select { touch-action: manipulation; -webkit-tap-hig
     out = out.replace(/```([\w+-]*)\n?([\s\S]*?)```/g, (_m, lang, code) => {
       const i = blocks.length;
       blocks.push('<div class="code-block"><div class="code-header"><span>' + esc(lang || 'text')
-        + '</span><button data-copy="' + i + '">copy</button></div><pre class="code-body"><code>'
+        + '</span><button data-copy="' + i + '">Copy</button></div><pre class="code-body"><code>'
         + code.replace(/\n$/, '') + '</code></pre></div>');
       return '\u0000B' + i + '\u0000';
     });
@@ -1726,7 +842,7 @@ button, a, input, textarea, select { touch-action: manipulation; -webkit-tap-hig
     out = out.replace(/^######\s+(.*)$/gm,'<h6>$1</h6>').replace(/^#####\s+(.*)$/gm,'<h5>$1</h5>')
              .replace(/^####\s+(.*)$/gm,'<h4>$1</h4>').replace(/^###\s+(.*)$/gm,'<h3>$1</h3>')
              .replace(/^##\s+(.*)$/gm,'<h2>$1</h2>').replace(/^#\s+(.*)$/gm,'<h1>$1</h1>');
-    out = out.replace(/^\s*&gt;\s?(.*)$/gm, '<blockquote>$1</blockquote>');
+    out = out.replace(/^[ \t]*&gt;[ \t]?(.*)$/gm, '<blockquote>$1</blockquote>');
     out = out.replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/__([^_]+)__/g,'<b>$1</b>');
     out = out.replace(/(^|[\s(])\*([^*\n]+)\*/g,'$1<i>$2</i>');
     out = out.replace(/(^|[\s(])_([^_\n]+)_/g,'$1<i>$2</i>');
@@ -1744,9 +860,9 @@ button, a, input, textarea, select { touch-action: manipulation; -webkit-tap-hig
     });
 
     out = out.replace(/^\s*(?:---|\*\*\*|___)\s*$/gm, '<hr>');
-    out = out.replace(/(?:^\s*[-*+]\s+.*(?:\n|$))+/gm, m =>
+    out = out.replace(/(?:^[ \t]*[-*+][ \t]+.*(?:\n|$))+/gm, m =>
       '<ul>' + m.trimEnd().split('\n').map(l => '<li>' + l.replace(/^\s*[-*+]\s+/, '') + '</li>').join('') + '</ul>');
-    out = out.replace(/(?:^\s*\d+\.\s+.*(?:\n|$))+/gm, m =>
+    out = out.replace(/(?:^[ \t]*\d+\.[ \t]+.*(?:\n|$))+/gm, m =>
       '<ol>' + m.trimEnd().split('\n').map(l => '<li>' + l.replace(/^\s*\d+\.\s+/, '') + '</li>').join('') + '</ol>');
     out = out.split(/\n{2,}/).map(chunk => {
       const t = chunk.trim();
@@ -1795,29 +911,29 @@ button, a, input, textarea, select { touch-action: manipulation; -webkit-tap-hig
     const q = ($('#searchSessions').value || '').toLowerCase();
     const list = state.sessions.filter(s => !q || (s.title || '').toLowerCase().includes(q));
     const box = $('#historyList');
-    const clearWrap = $('#clearHistoryWrap');
-    if (clearWrap) {
-      clearWrap.style.display = state.sessions.length > 0 ? 'block' : 'none';
-    }
     if (!list.length) {
-      box.innerHTML = '<div class="side-empty">' + (q ? 'No match.' : 'No sessions yet.') + '</div>';
+      box.innerHTML = '<div class="side-empty">' + (q ? 'No chat with that in its title.' : 'Chats you start are listed here.') + '</div>';
       return;
     }
-    box.innerHTML = list.map((s, i) =>
-      '<div class="side-row side-item' + (s.id === state.sessionId ? ' active' : '') + '" data-id="' + esc(s.id) + '">'
-      + '<span class="side-slot"><span class="idx">' + String(i + 1).padStart(2, '0') + '</span></span>'
-      + '<span class="side-label"><span class="title">' + esc(s.title || 'New chat') + '</span>'
-      + '<button class="del-btn" data-del="' + esc(s.id) + '" aria-label="Delete">✕</button></span></div>'
+    box.innerHTML = list.map((s) =>
+      '<div class="side-item' + (s.id === state.sessionId ? ' active' : '') + '" data-id="' + esc(s.id) + '">'
+      + '<button class="open"' + (s.id === state.sessionId ? ' aria-current="true"' : '') + '>' + esc(s.title || 'New chat') + '</button>'
+      + '<button class="del-btn" data-del="' + esc(s.id) + '" aria-label="Delete ' + esc(s.title || 'this chat') + '">' + icon('x') + '</button></div>'
     ).join('');
   }
 
+  let plumage = null;
   function showStart(show) {
     $('#startState').classList.toggle('hidden', !show);
     $('#chatThread').classList.toggle('hidden', show);
+    $('#shell').classList.toggle('in-chat', !show);
+    $('#exportBtn').hidden = show;
+    $('#topNew').hidden = show;
+    if (show && plumage) plumage.refresh();
   }
 
   async function openSession(id) {
-    if (state.streaming) { toast('Stop the response before switching chats'); return; }
+    if (state.streaming) { toast('Stop the answer before switching chats'); return; }
     if (window.Archiver && window.Archiver.reset) window.Archiver.reset();
     state.sessionId = id;
     LocalStore.setActiveSessionId(id);
@@ -1877,28 +993,35 @@ button, a, input, textarea, select { touch-action: manipulation; -webkit-tap-hig
     const pathMarkup = !isUser && !isSys ? answerPathBox(path) : '';
 
     el.innerHTML =
-      '<div class="meta"><span class="who">' + (isUser ? 'you' : isSys ? 'summary' : 'archiver') + '</span>'
-      + '<span>' + relTime(m.created_at) + '</span></div>'
-      + '<div class="msg-body">' + (isUser ? esc(m.content).replace(/\n/g, '<br>') : md(m.content)) + '</div>'
+      '<div class="msg-body">' + (isUser ? esc(m.content).replace(/\n/g, '<br>') : md(tidyStored(m.content))) + '</div>'
+      + (m.sources ? sourcesBox(m.sources) : '')
       + pathMarkup + extra;
+    el.setAttribute('aria-label', isUser ? 'You' : 'Arkven');
     if (!isUser && !isSys) el.appendChild(actionsFor());
     thread.appendChild(el);
     return el;
   }
 
+  /* A stored answer keeps its source list and its reading line as text; on screen the
+     sources are their own list, so both are taken off here as they are for a new answer. */
+  function tidyStored(text) {
+    const t = String(text || '');
+    const cutAt = t.indexOf('**Sources**');
+    return (cutAt >= 0 ? t.slice(0, cutAt) : t).replace(/^\*\*(?:Archiver|Arkven) reads this as[^\n]*\*\*\n+/i, '').trim();
+  }
+
   function actionsFor() {
     const d = document.createElement('div');
-    d.className = 'msg-actions';
-    d.innerHTML = '<button class="mini-btn" data-act="copy-msg" aria-label="Copy response">copy</button>'
-      + '<button class="mini-btn" data-act="retry" aria-label="Retry latest response" title="Retry the latest response">retry</button>';
+    d.className = 'msg-foot';
+    d.innerHTML = '<button class="mini-btn" data-act="copy-msg" aria-label="Copy response">Copy</button>'
+      + '<button class="mini-btn" data-act="retry" aria-label="Retry latest response" title="Ask this again">Ask again</button>';
     return d;
   }
 
   function recallBox(items, open) {
     if (!items || !items.length) return '';
     return '<details class="recall"' + (open ? ' open' : '') + '><summary>'
-      + '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></svg>'
-      + items.length + (items.length === 1 ? ' memory' : ' memories') + ' \u00b7 recalled'
+      + items.length + (items.length === 1 ? ' memory' : ' memories') + ' used'
       + '</summary>' + items.map(m =>
         '<div class="recall-item"><span class="kind">' + esc(m.kind || 'fact') + '</span>'
         + '<span class="txt">' + esc(m.content) + '</span>'
@@ -1906,30 +1029,23 @@ button, a, input, textarea, select { touch-action: manipulation; -webkit-tap-hig
       + '</details>';
   }
 
-  /* Runtime names a reader can act on. "on-device cpu" alone does not tell a
-     Safari user anything useful; the label says what it is and why. */
+  /* What produced an answer, in the fewest words: on the GPU, on the CPU, or no model. */
   const RUNTIME_LABELS = {
-    'instant local': 'instant · local tools',
-    'web + local': 'web + local',
-    'on-device gpu': 'on-device · GPU',
-    'on-device cpu': 'on-device · CPU',
-    'error': 'failed · local fallback'
+    'instant local': 'Answered from stored knowledge',
+    'web + local': 'Read from the web',
+    'on-device gpu': 'GPU',
+    'on-device cpu': 'CPU',
+    'on-device cache': 'Answered before, kept in this browser',
+    'local card · no model': 'Answered from stored knowledge',
+    'error': 'Failed'
   };
 
   function answerPathBox(path) {
     if (!path) return '';
     const steps = (Array.isArray(path.steps) ? path.steps : []).filter(Boolean).slice(0, 14);
     if (!steps.length && !path.thinking) return '';
-    const tag = path.runtime
-      ? '<span class="answer-trace-tag">' + esc(RUNTIME_LABELS[path.runtime] || path.runtime) + '</span>'
-      : '';
-    /* Generated answers are the interesting case, so the panel opens itself and
-       shows the model's own plan. Instant answers stay one tap away. */
-    /* Every prompt has a plan now — the model's own line when it wrote one,
-       the pipeline's otherwise — so the panel opens on every answer. */
-    const open = path.thinking ? ' open' : '';
     const think = path.thinking
-      ? '<div class="answer-trace-think"><span>' + (path.planBy === 'model' ? 'The model’s plan for this prompt' : 'Archiver’s plan for this prompt') + '</span><p>' + esc(path.thinking) + '</p></div>'
+      ? '<p>' + (path.planBy === 'model' ? 'The model’s plan: ' : 'Plan: ') + esc(path.thinking) + '</p>'
       : '';
     const ev = path.evidence || {};
     const out = path.output || {};
@@ -1947,8 +1063,11 @@ button, a, input, textarea, select { touch-action: manipulation; -webkit-tap-hig
     if (ev.sources) facts.push(ev.sources + ' live source' + (ev.sources === 1 ? '' : 's'));
     if (ev.memories) facts.push(ev.memories + ' saved memor' + (ev.memories === 1 ? 'y' : 'ies'));
     const factLine = facts.length ? '<div class="answer-trace-facts">' + facts.map(f => '<span>' + f + '</span>').join('') + '</div>' : '';
-    return '<details class="answer-trace"' + open + '>'
-      + '<summary><span class="answer-trace-summary">Thought process · answer path</span>' + tag + '</summary>'
+    const label = [RUNTIME_LABELS[path.runtime] || path.runtime || 'How this was answered'];
+    if (out.rate && /^on-device [gc]pu$/.test(path.runtime)) label.push(out.rate + ' tokens a second');
+    if (out.firstMs && /^on-device [gc]pu$/.test(path.runtime)) label.push('first word after ' + (out.firstMs / 1000).toFixed(1) + ' s');
+    return '<details class="answer-trace">'
+      + '<summary>' + esc(label.join(' · ')) + '</summary>'
       + '<div class="answer-trace-body">'
       + think
       + '<ul>' + steps.map(step => '<li>' + esc(step) + '</li>').join('') + '</ul>'
@@ -1968,7 +1087,7 @@ button, a, input, textarea, select { touch-action: manipulation; -webkit-tap-hig
       return {
         runtime: usedModel ? 'on-device gpu' : 'instant local',
         steps: ['This answer was produced before the audit trail was recorded, so only the runtime is known.'],
-        note: 'Thought process records start with Archiver 3.2.'
+        note: 'The record starts with version 3.2.'
       };
     }
     const steps = trace.steps.slice();
@@ -1992,37 +1111,12 @@ button, a, input, textarea, select { touch-action: manipulation; -webkit-tap-hig
     };
   }
 
-  function interpretationCard(interp, sources) {
-    if (!interp || (!interp.headline && !interp.voice)) return '';
-    const confClass = interp.confidence && interp.confidence.includes('well') ? 'well' : (interp.confidence.includes('one source') || interp.confidence.includes('uncorroborated') ? 'single' : '');
-    const consensus = (interp.consensus && interp.consensus.length)
-      ? '<div class="interp-consensus">Agrees on ' + interp.consensus.slice(0,3).map(c => '<b>' + esc(c) + '</b>').join(' ') + '</div>'
-      : '';
-    const corrected = interp.corrected ? '<div class="interp-corrected">Searched for corrected spelling: \u201c' + esc(interp.corrected) + '\u201d</div>' : '';
-    const readingExtra = (interp.reading && interp.reading.includes('you typed')) ? '' : corrected;
-    return '<div class="interp-card">'
-      + '<div class="interp-kicker"><span class="badge-live">ARCHIVER READ</span>'
-      + '<span class="badge-conf ' + confClass + '">' + esc(interp.confidence || (sources.length + ' sources')) + ' \u00b7 ' + sources.length + (sources.length===1?' source':' sources') + '</span>'
-      + '<button class="mini-btn" data-act="copy-interp" style="margin-left:auto;font-size:9.5px;padding:2px 7px;" title="Copy interpretation">copy</button>'
-      + '</div>'
-      + (interp.reading ? '<div class="interp-reading">I read that as \u2014 <b>' + esc(interp.reading) + '</b></div>' : '')
-      + (interp.headline ? '<div class="interp-headline">' + esc(interp.headline).replace(/^\*\*|\*\*$/g,'') + '</div>' : '')
-      + (interp.voice ? '<div class="interp-voice">' + esc(interp.voice) + '</div>' : '')
-      + consensus
-      + readingExtra
-      + '</div>';
-  }
-
   function sourcesBox(list) {
     if (!list || !list.length) return '';
     return '<div class="src-pills">'
-      + '<span class="src-pills-label">'
-      + '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>'
-      + 'Sources:</span>'
       + list.map((s, i) =>
-        '<a class="src-pill" href="' + esc(s.url) + '" target="_blank" rel="noopener noreferrer" title="' + esc(s.title) + '">'
-        + '<span class="n">[' + (i+1) + ']</span> <span class="title">' + esc(s.title) + '</span> <span class="host">(' + esc(s.source) + ')</span>'
-        + '</a>'
+        '<a class="src-pill" href="' + esc(s.url) + '" target="_blank" rel="noopener noreferrer">'
+        + '<span class="n">' + (i + 1) + '</span><span class="title">' + esc(s.title) + '</span><span class="host">' + esc(s.source) + '</span></a>'
       ).join('')
       + '</div>';
   }
@@ -2035,7 +1129,7 @@ button, a, input, textarea, select { touch-action: manipulation; -webkit-tap-hig
       if (!LocalStore.getSessions().some(s => s.id === sid)) return;
       await api('/api/chat/prepare', { method: 'POST', body: JSON.stringify({ session_id: sid, message }) });
       await api('/api/chat/commit', { method: 'POST', body: JSON.stringify({ session_id: sid, message, answer, process }) });
-    }).catch(() => { toast('Saved in this browser. Server sync is unavailable.'); }).finally(() => {
+    }).catch(() => { toast('Saved in this browser. The server could not be reached.'); }).finally(() => {
       if (syncQueues.get(sid) === next) syncQueues.delete(sid);
     });
     syncQueues.set(sid, next);
@@ -2086,7 +1180,8 @@ button, a, input, textarea, select { touch-action: manipulation; -webkit-tap-hig
     const thinkEl = document.createElement('div');
     thinkEl.className = 'think-live';
     thinkEl.setAttribute('aria-live', 'polite');
-    thinkEl.innerHTML = '<span class="spark" aria-hidden="true"></span><span class="txt">Thinking\u2026</span>';
+    thinkEl.innerHTML = '<span class="quill" aria-hidden="true"><i></i><i></i><i></i></span><span class="txt">Thinking\u2026</span>';
+    aEl.classList.add('working');
     aEl.insertBefore(thinkEl, body);
     const setThinking = txt => { const t = $('.txt', thinkEl); if (t && txt) t.textContent = txt; };
     const dropThinking = () => { if (thinkEl.parentNode) thinkEl.parentNode.removeChild(thinkEl); };
@@ -2094,8 +1189,8 @@ button, a, input, textarea, select { touch-action: manipulation; -webkit-tap-hig
     state.streaming = true; updateSend();
     state.abort = new AbortController();
     const signal = state.abort.signal;
-    $('#composerStatus').textContent = state.search ? 'Searching…' : 'Working locally…';
-    setThinking(state.search ? 'Searching the web and reading the request…' : 'Reading the request…');
+    $('#composerStatus').textContent = '';
+    setThinking(state.search ? 'Searching the web…' : 'Reading your question…');
     const A = window.Archiver;
     let acc = '', frame = null, usedModel = false, answerPath = null;
     /* 5.7 — stream without re-rendering the whole answer every frame.
@@ -2116,6 +1211,7 @@ button, a, input, textarea, select { touch-action: manipulation; -webkit-tap-hig
          again on every paint instead of being remembered — keeping a reference
          to a node that textContent has already removed is how the first paint
          ended up as the only one with a cursor. */
+      body.classList.add('streaming');
       body.textContent = acc;
       streamCursor = document.createElement('span');
       streamCursor.className = 'cursor-blink';
@@ -2144,7 +1240,7 @@ button, a, input, textarea, select { touch-action: manipulation; -webkit-tap-hig
       if (signal.aborted) throw new DOMException('Stopped', 'AbortError');
 
       if (!state.search && /\b(weather|forecast|price|stock|score|news today|today's|cost of|how much is|who won.*20(2[4-9]|3[0-9])|current|tonight|live |2026|2025)\b/i.test(text)) {
-        setTimeout(() => toast('Tip: turn on WEB for live answers — tap WEB above', 'mem'), 350);
+        setTimeout(() => toast('This may need today’s facts. Turn on Web to look it up.'), 350);
       }
 
       const searchLimit = Math.min(parseInt(storageGet('archiver.searchCount', '3'), 10) || 3, 3);
@@ -2154,14 +1250,9 @@ button, a, input, textarea, select { touch-action: manipulation; -webkit-tap-hig
         onDelta,
         onGeneration: () => { usedModel = true; },
         onStatus: (s) => {
-          $('#composerStatus').textContent = s;
           setThinking(s);
-          paintEngine();
-          if (s && s.toLowerCase().includes('search')) {
-            $('#toggleSearch').classList.add('searching'); $('#cbSearch').classList.add('searching');
-          } else {
-            $('#toggleSearch').classList.remove('searching'); $('#cbSearch').classList.remove('searching');
-          }
+          schedulePaint();
+          $('#toggleSearch').classList.toggle('searching', /search/i.test(s || ''));
         }
       });
 
@@ -2174,15 +1265,11 @@ button, a, input, textarea, select { touch-action: manipulation; -webkit-tap-hig
         searchRequested: state.search || /^(?:search|lookup|look up|google|find out about|find me|browse)\b/i.test(text)
       });
 
-      let cleanAnswer = answer;
-      const iSrc = cleanAnswer.indexOf('**Sources**');
-      if (iSrc >= 0) {
-        cleanAnswer = cleanAnswer.slice(0, iSrc).trim();
-      }
-      cleanAnswer = cleanAnswer.replace(/^\*\*Archiver reads this as[^\n]*\*\*\n+/i, '').trim();
+      const cleanAnswer = tidyStored(answer);
 
       dropThinking();
       streamCursor = null;
+      body.classList.remove('streaming');
       if (!(answer || '').trim()) {
         /* An empty completion (the model streamed nothing usable): the last
            plain-text paint is no answer at all, so clear it rather than leave a
@@ -2193,32 +1280,17 @@ button, a, input, textarea, select { touch-action: manipulation; -webkit-tap-hig
         body.innerHTML = md(cleanAnswer);
       }
 
-      if (sources.length) {
-        $('#composerStatus').textContent = sources.length + ' source' + (sources.length === 1 ? '' : 's');
-        setTimeout(() => { if (!state.streaming) $('#composerStatus').textContent = ''; }, 2600);
-      } else {
-        $('#composerStatus').textContent = '';
-      }
-      $('#toggleSearch').classList.remove('searching'); $('#cbSearch').classList.remove('searching');
-
-      if (answerPath) {
-        const d = document.createElement('div'); d.innerHTML = answerPathBox(answerPath);
-        if (d.firstChild) aEl.appendChild(d.firstChild);
-      }
-      if (sources.length) {
-        const sb = sourcesBox(sources);
-        if (sb) {
-          const d = document.createElement('div'); d.innerHTML = sb;
-          aEl.appendChild(d.firstChild);
-        }
-      }
+      const foot = $('.msg-foot', aEl);
+      if (sources.length) foot.insertAdjacentHTML('beforebegin', sourcesBox(sources));
+      if (answerPath) foot.insertAdjacentHTML('beforebegin', answerPathBox(answerPath));
 
       // Save assistant turn to LocalStore immediately
       const aiMsg = {
         role: 'archiver',
         content: answer,
         created_at: Date.now() / 1000,
-        process: answerPath
+        process: answerPath,
+        sources: sources.length ? sources.map(x => ({ url: x.url, title: x.title, source: x.source })) : undefined
       };
       LocalStore.addMessage(sid, aiMsg);
 
@@ -2227,27 +1299,29 @@ button, a, input, textarea, select { touch-action: manipulation; -webkit-tap-hig
 
     } catch (err) {
       dropThinking();
+      body.classList.remove('streaming');
       if (err.name === 'AbortError') {
-        body.innerHTML = (acc ? md(acc) : '') + '<p style="color:var(--ink-3);font-size:12px">— stopped —</p>';
+        body.innerHTML = (acc ? md(acc) : '') + '<p class="stopped">Stopped</p>';
         LocalStore.addMessage(sid, { role: 'archiver', content: (acc || '') + '\n\n— stopped —', created_at: Date.now() / 1000 });
       } else {
-        body.innerHTML = '<p style="color:var(--bad)">' + esc(err.message) + '</p>';
-        toast(err.message, 'err');
+        /* Text that did arrive stays on the screen, with what went wrong under it. */
+        body.innerHTML = (acc ? '<p>' + esc(acc).replace(/\n/g, '<br>') + '</p>' : '') + '<p class="failed">' + esc(err.message) + '</p>';
       }
     } finally {
+      aEl.classList.remove('working');
       dropThinking();
       if (frame !== null) cancelAnimationFrame(frame);
-      $('#toggleSearch').classList.remove('searching'); $('#cbSearch').classList.remove('searching');
-      $('#composerStatus').textContent = signal.aborted ? 'Stopped' : '';
+      $('#toggleSearch').classList.remove('searching');
+      $('#composerStatus').textContent = '';
       state.streaming = false; state.abort = null; updateSend(); paintEngine(); scrollDown();
     }
   }
 
   async function retryMessage(row) {
-    if (state.streaming) { toast('Stop the current response before retrying'); return; }
+    if (state.streaming) { toast('Stop the answer first'); return; }
     const aiRows = $$('.msg-row.ai', $('#chatThread'));
     if (!aiRows.length || aiRows[aiRows.length - 1] !== row) {
-      toast('Retry is available for the latest response');
+      toast('Only the latest answer can be asked again');
       return;
     }
     let userRow = row.previousElementSibling;
@@ -2280,7 +1354,6 @@ button, a, input, textarea, select { touch-action: manipulation; -webkit-tap-hig
     b.dataset.stopping = String(state.streaming);
     b.setAttribute('aria-label', state.streaming ? 'Stop response' : 'Send message');
     $('#chatThread').setAttribute('aria-busy', String(state.streaming));
-    $('#cbStop').style.display = state.streaming ? '' : 'none';
   }
 
   function grow() {
@@ -2295,17 +1368,11 @@ button, a, input, textarea, select { touch-action: manipulation; -webkit-tap-hig
       if (px > 40) cap = px;
     } catch (_) {}
     ta.style.height = Math.min(ta.scrollHeight, cap) + 'px';
-    const counter = $('#composerCount');
-    if (counter) {
-      const len = (ta.value || '').length;
-      if (len === 0) {
-        counter.textContent = '';
-        counter.classList.remove('warn');
-      } else {
-        const estTok = Math.max(1, Math.ceil(len / 3.6));
-        counter.textContent = len > 80 ? (len.toLocaleString() + ' chars · ~' + estTok + ' tok') : (len + ' chars');
-        counter.classList.toggle('warn', len > 6500);
-      }
+    /* Only worth saying when the end is near. */
+    const len = (ta.value || '').length;
+    if (!state.streaming) {
+      $('#composerStatus').textContent = len > 6000 ? len.toLocaleString() + ' of 8,000 characters' : '';
+      $('#composerStatus').classList.toggle('warn', len > 7500);
     }
     updateSend();
   }
@@ -2338,88 +1405,60 @@ button, a, input, textarea, select { touch-action: manipulation; -webkit-tap-hig
     const phase = p.phase || 'idle';
     const ready = st.aiState === 'ready';
     const busy = ['checking', 'downloading', 'verifying', 'initializing'].includes(phase);
-    const backendWord = st.backend === 'wasm' ? 'CPU runtime' : st.backend === 'webgpu' ? 'GPU runtime' : '';
-    const chip = ready ? 'Ready'
-      : phase === 'downloading' ? 'Download' + (p.pct ? ' · ' + p.pct + '%' : '')
-        : phase === 'verifying' ? 'Verifying'
-          : phase === 'cached' ? 'Cached'
-            : phase === 'initializing' ? 'Starting'
-              : phase === 'checking' ? 'Checking'
-                : phase === 'paused' ? 'Paused'
-                  : phase === 'failed' ? 'Needs attention'
-                    : 'Not started';
-    const isolation = window.__archiverIsolation || {};
-    const confirm = $('#aiConfirmation');
-    const warn = phase === 'failed' || phase === 'paused';
-    $('#idxMeter').textContent = st.cards;
-    $('#engineDot').className = 'dot ' + (warn ? 'warn' : (ready || phase === 'cached') ? 'on' : 'on');
-    $('#engineMode').textContent = chip;
-    $('#engineModel').textContent = st.modelPretty
-      ? st.modelPretty + (backendWord ? ' · ' + backendWord : '')
-      : (st.identity && st.identity.selectedModelLabel ? 'Preparing ' + st.identity.selectedModelLabel : 'No model loaded');
-    $('#aiRuntimeStatus').textContent = chip + (backendWord && ready ? ' · ' + backendWord : '');
-    $('#aiRuntimeStatus').title = st.aiReason || 'Archiver answers open-ended questions with an on-device open model; instant tools cover the rest.';
-    if (confirm) {
-      confirm.className = 'ai-confirmation ' + (warn ? 'warn' : (ready || phase === 'cached') ? 'active' : '');
-      $('#aiConfirmationTitle').textContent = ready
-        ? 'On-device model is ready'
-        : phase === 'cached' ? 'Stored on this device'
-          : busy ? 'Preparing the on-device model'
-            : phase === 'failed' ? 'The on-device model needs attention'
-              : phase === 'paused' ? 'Preparation is paused'
-                : 'On-device model';
-      $('#aiConfirmationDetail').textContent = st.aiReason
-        || (ready ? (st.backend === 'wasm'
-          ? 'Running on this device’s CPU through WebAssembly. Answers are slower than a GPU browser; lookup and note tools stay instant.'
-          : 'Running on this device’s GPU through WebGPU. Lookup and note tools stay instant.')
-          : 'It prepares in the background when your connection and settings allow, and starts with your first question.');
-    }
-    /* Keep model details in Settings; the main screen only identifies the app. */
-    const idn = st.identity || {};
-    const named = idn.active ? idn.activeModelLabel : (idn.selectedModelLabel || '');
-    const disclose = named ? named + ' — an open model published by Qwen' : 'An open model published by Qwen';
-    $('#engineBlurb').textContent = disclose + '. Archiver did not train it; it runs privately in this browser and no third-party AI provider sees your prompts.';
-    if ($('#modelLabel')) {
-      const plain = (x) => String(x == null ? '' : x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-      $('#modelLabel').innerHTML = 'Archiver <span class="version-tag">' + plain(st.appVersion || '6') + '</span>';
-    }
+    const onGPU = ready && st.backend === 'webgpu';
+    const pct = p.pct || 0;
+    const reloading = (window.__archiverIsolation || {}).state === 'reloading' && !ready;
+    const why = reloading ? 'One-time setup. The page reloads once, then the model starts.' : (st.aiReason || p.reason || '');
+    const place = $('#heroDevice').textContent || 'device';
 
-    const size = p.bytesTotal ? (p.bytesTotal >= 1073741824 ? (p.bytesTotal / 1073741824).toFixed(1) + ' GB' : Math.round(p.bytesTotal / 1048576) + ' MB') : 'Shown when the download starts';
-    if ($('#engineSize')) $('#engineSize').textContent = size;
-    if ($('#engineStorage')) {
-      $('#engineStorage').textContent = p.durable === false
-        ? 'This session only: this browser would not keep it'
-        : p.persist === 'granted' ? 'Kept by the browser until you clear it'
-          : p.persist === 'denied' ? 'Browser may clear it when space is low'
-            : p.persist === 'unsupported' ? 'Stored in this browser (no persistence control here)'
-              : 'Stored in this browser';
-    }
-    if ($('#engineRuntime')) {
-      $('#engineRuntime').textContent = st.backend
-        ? (st.backend === 'wasm' ? 'CPU (WebAssembly) · wllama 3.6.1' : 'GPU (WebGPU) · WebLLM 0.2.80')
-        : (st.backendCandidates || []).indexOf('webgpu') === 0 ? 'GPU (WebGPU) when started'
-          : (st.backendCandidates || []).length ? 'CPU (WebAssembly) when started' : 'No runtime available here';
-    }
-    const prepareBtn = $('#warmModelBtn');
-    prepareBtn.hidden = ready;
-    prepareBtn.disabled = busy || st.loading;
-    prepareBtn.textContent = phase === 'cached' ? 'Start model now' : 'Prepare now';
+    /* The chip: one word for what the model runs on right now. */
+    const dot = onGPU ? 'gpu' : ready ? 'on' : busy ? 'busy' : phase === 'failed' ? 'warn' : '';
+    $('#chipDot').className = $('#readyDot').className = $('#engineDot').className = 'dot ' + dot;
+    $('#chipText').textContent = ready ? (onGPU ? 'GPU' : 'CPU') : busy ? (pct && pct < 100 ? pct + '%' : 'Starting') : phase === 'failed' ? 'Problem' : 'Off';
+
+    /* The start page: the same state in one sentence, and the one useful action. */
+    const what = phase === 'cached' ? 'The model is on this ' + place + ' and starts with your first question.'
+      : phase === 'failed' ? why || 'The model could not start.'
+        : phase === 'paused' ? why
+          : 'The model loads when you ask something.';
+    $('#readyText').textContent = onGPU ? 'Ready on this ' + place + '’s GPU.'
+      : ready ? 'Ready on this ' + place + '’s CPU, which is slower than its GPU.'
+        : reloading ? why
+          : busy ? (phase === 'checking' ? 'Checking this ' + place + '…'
+            : pct && pct < 100 ? 'Loading the model, ' + pct + '%' : 'Starting the model…')
+            : what;
+    $('#readyBtn').hidden = ready || busy || reloading;
+    $('#readyBtn').textContent = phase === 'failed' ? 'Try again' : phase === 'cached' ? 'Start it now' : 'Load it now';
+    if (plumage) plumage.set(ready ? 1 : busy ? 0.08 + 0.8 * (phase === 'checking' ? 0 : pct / 100) : phase === 'cached' ? 0.35 : 0);
+
+    /* Settings */
+    $('#engineMode').textContent = onGPU ? 'Running on the GPU' : ready ? 'Running on the CPU'
+      : phase === 'downloading' ? 'Downloading' + (pct ? ', ' + pct + '%' : '')
+        : phase === 'verifying' ? 'Checking the download' : phase === 'initializing' ? 'Starting' + (pct && pct < 100 ? ', ' + pct + '%' : '')
+          : phase === 'checking' ? 'Checking this ' + place : phase === 'cached' ? 'Stored, not running'
+            : phase === 'paused' ? 'Paused' : phase === 'failed' ? 'Could not start' : 'Not loaded';
+    const gpuWhy = p.gpuReason && !onGPU ? 'The GPU is not used: ' + p.gpuReason : '';
+    $('#engineProgress').textContent = ready ? gpuWhy : why || gpuWhy;
+    $('#engineProgress').hidden = !$('#engineProgress').textContent;
+    $('#engineBar').hidden = !busy;
+    $('#engineBar').setAttribute('aria-valuenow', String(pct));
+    $('#engineBarFill').style.width = pct + '%';
+    const idn = st.identity || {};
+    $('#engineModel').textContent = st.modelPretty || (idn.selectedModelLabel ? idn.selectedModelLabel + (busy ? ', loading' : '') : 'None loaded');
+    $('#engineRuntime').textContent = st.backend === 'wasm' ? 'CPU, through wllama 3.6.1' : st.backend === 'webgpu' ? 'GPU, through WebLLM 0.2.89' : 'Nothing yet';
+    $('#engineSize').textContent = p.bytesTotal
+      ? (st.backend === 'webgpu' || p.backend === 'webgpu' ? 'About ' : '') + (p.bytesTotal >= 1073741824 ? (p.bytesTotal / 1073741824).toFixed(1) + ' GB' : Math.round(p.bytesTotal / 1048576) + ' MB') + (p.backend === 'webgpu' ? ' of memory' : '')
+      : 'Shown when it loads';
+    $('#engineStorage').textContent = p.durable === false ? 'This visit only; the browser will not keep it'
+      : p.persist === 'granted' ? 'Kept until you clear it' : 'Kept in this browser, which may clear it when space runs low';
+    $('#warmModelBtn').hidden = ready || busy || phase === 'failed';
+    $('#warmModelBtn').textContent = phase === 'cached' ? 'Start the model' : 'Load the model';
     $('#cancelModelBtn').hidden = !busy;
     $('#pauseModelBtn').hidden = phase !== 'downloading';
-    const retry = $('#retryModel');
-    retry.hidden = !(phase === 'failed');
-    retry.disabled = busy;
-    if ($('#autoPrepToggle')) $('#autoPrepToggle').checked = p.auto !== false;
-    if ($('#ecoToggle')) $('#ecoToggle').checked = p.quiet !== false;
-    $('#engineProgress').style.display = (busy || phase === 'paused' || phase === 'failed') ? 'block' : 'none';
-    $('#engineProgress').textContent = isolation.state === 'reloading' && !ready
-      ? 'Finishing the one-time setup for this site; the model starts after it reloads.'
-      : (st.aiReason || p.reason || st.progressText || '');
-    $('#engineBar').style.display = busy ? 'block' : 'none';
-    $('#engineBarFill').style.width = (p.pct || 0) + '%';
-    $('#healthDot').className = 'dot ' + (warn ? 'warn' : 'on');
-    $('#healthText').textContent = st.engine === 'neural' ? 'generation active' : 'instant tools';
-    $('#modelText').textContent = st.engine === 'neural' ? 'generation active' : 'instant tools';
+    $('#retryModel').hidden = phase !== 'failed';
+    $('#tryGpuBtn').hidden = !(p.gpuReason && !onGPU && !busy);
+    $('#autoPrepToggle').checked = p.auto !== false;
+    $('#ecoToggle').checked = p.quiet !== false;
   }
 
   function fillSettings(s) {
@@ -2435,22 +1474,19 @@ button, a, input, textarea, select { touch-action: manipulation; -webkit-tap-hig
       toast('Finish the current response and sync before restoring settings');
       return;
     }
-    if (!window.confirm('Restore Archiver settings to their defaults? Your custom persona will be replaced. Chats will stay.')) return;
-    try {
-      const restored = await api('/api/settings/restore', { method: 'POST' });
-      state.settings = restored;
-      if (window.Archiver) window.Archiver.setAIEnabled(true);
-      storageRemove('archiver.searchCount');
-      storageRemove('archiver-theme');
-      fillSettings(restored);
-      document.documentElement.removeAttribute('data-theme');
-      if ($('#themeSelect')) $('#themeSelect').value = 'system';
-      $('#settingsOverlay').classList.remove('on');
-      paintEngine();
-      toast('Defaults restored. Chats were kept.', 'ok');
-    } catch (e) {
-      toast('Could not restore defaults: ' + e.message, 'err');
+    if (!window.confirm('Reset the settings? Your instructions for the model are cleared. Chats stay.')) return;
+    storageRemove(SETTINGS_KEY);
+    storageRemove('archiver.searchCount');
+    let next = null;
+    if (SERVER.online) {
+      try { next = await api('/api/settings/restore', { method: 'POST' }); }
+      catch (e) { toast('The server kept its own copy: ' + e.message, 'err'); }
     }
+    state.settings = next || { persona: '' };
+    if (window.Archiver) { window.Archiver.setAIEnabled(true); window.Archiver.setQuietMode(true); window.Archiver.setAutoPreparation(true); }
+    fillSettings(state.settings);
+    paintEngine();
+    toast('Settings are back to the defaults. Your chats were kept.');
   }
 
   /* Settings apply as they are changed. There used to be an explicit save
@@ -2486,13 +1522,12 @@ button, a, input, textarea, select { touch-action: manipulation; -webkit-tap-hig
     const body = collectSettings();
     if ($('#setSearchCount')) storageSet('archiver.searchCount', $('#setSearchCount').value);
     setSaveChain = setSaveChain.then(async () => {
-      try {
-        await api('/api/settings', { method: 'PUT', body: JSON.stringify(body) });
-        state.settings = { ...(state.settings || {}), ...body };
-        if (!quiet) flashSaved('Saved');
-      } catch (e) {
-        toast('Could not save settings: ' + e.message, 'err');
-      }
+      state.settings = { ...(state.settings || {}), ...body };
+      storageSet(SETTINGS_KEY, JSON.stringify({ persona: body.persona }));
+      if (!quiet) flashSaved('Saved');
+      if (!SERVER.online) return;
+      try { await api('/api/settings', { method: 'PUT', body: JSON.stringify(body) }); }
+      catch (e) { toast('Saved in this browser. The server did not take it: ' + e.message, 'err'); }
     }).catch(() => {});
     return setSaveChain;
   }
@@ -2586,7 +1621,7 @@ button, a, input, textarea, select { touch-action: manipulation; -webkit-tap-hig
     if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) {
       const small = V.auditFieldSizes(document);
       if (small.length && window.console) {
-        console.warn('[archiver] fields under 16px will make iOS zoom on focus:', small.map(f => f.id || f.name).join(', '));
+        console.warn('[arkven] fields under 16px will make iOS zoom on focus:', small.map(f => f.id || f.name).join(', '));
       }
     }
   }
@@ -2595,31 +1630,23 @@ button, a, input, textarea, select { touch-action: manipulation; -webkit-tap-hig
   function bind() {
     const shell = $('#shell');
 
-    $('#retryModel').onclick = async () => {
-      if (state.streaming) return;
-      $('#retryModel').disabled = true;
-      paintEngine();
+    const run = (start) => async () => {
+      if (state.streaming) { toast('Wait for the answer to finish first'); return; }
       try {
-        await window.Archiver.retryAI();
-        toast('The on-device model is ready', 'ok');
-      } catch (err) {
-        toast(err.message || 'The on-device model could not start', 'err');
-      } finally {
+        const going = start();
         paintEngine();
-      }
-    };
-    $('#warmModelBtn').onclick = async () => {
-      if (state.streaming) return;
-      paintEngine();
-      try {
-        await window.Archiver.load();
-        toast('The on-device model is ready', 'ok');
+        await going;
       } catch (err) {
-        toast(err.message || 'The on-device model could not start', 'err');
-      } finally {
-        paintEngine();
-      }
+        if (!/stopped/i.test(err.message || '')) toast(err.message || 'The model could not start', 'err');
+      } finally { paintEngine(); }
     };
+    const load = run(() => window.Archiver.load());
+    $('#retryModel').onclick = run(() => window.Archiver.retryAI());
+    $('#warmModelBtn').onclick = load;
+    $('#readyBtn').onclick = load;
+    $('#tryGpuBtn').onclick = run(() => window.Archiver.gpu.retry());
+    $('#runtimeChip').onclick = () => { if (window.ArchiverDiag) window.ArchiverDiag.open(); };
+    $('#topNew').onclick = () => $('#newChatBtn').click();
     $('#pauseModelBtn').onclick = () => { window.Archiver.pausePreparation(); paintEngine(); };
     $('#cancelModelBtn').onclick = () => { window.Archiver.cancelLoad(); paintEngine(); };
     $('#autoPrepToggle').onchange = (e) => { window.Archiver.setAutoPreparation(e.target.checked); paintEngine(); };
@@ -2628,13 +1655,11 @@ button, a, input, textarea, select { touch-action: manipulation; -webkit-tap-hig
       if (window.Archiver && typeof window.Archiver.setQuietMode === 'function') window.Archiver.setQuietMode(e.target.checked);
       else if (window.ArchiverPrep && typeof window.ArchiverPrep.setQuiet === 'function') window.ArchiverPrep.setQuiet(e.target.checked);
       paintEngine();
-      toast(e.target.checked ? 'Quiet mode on — the model yields to the interface' : 'Quiet mode off — the model uses the full CPU while it answers', 'mem');
     };
     $('#sendBtn').onclick = () => {
       if (state.streaming) { if (state.abort) state.abort.abort(); }
       else send();
     };
-    $('#cbStop').onclick = () => { if (state.abort) state.abort.abort(); };
     $('#chatInput').addEventListener('input', () => { grow(); });
     $('#chatInput').addEventListener('keydown', e => {
       if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
@@ -2646,13 +1671,9 @@ button, a, input, textarea, select { touch-action: manipulation; -webkit-tap-hig
     const toggleSearch = () => {
       state.search = !state.search;
       $('#toggleSearch').classList.toggle('on', state.search);
-      $('#cbSearch').classList.toggle('on', state.search);
       $('#toggleSearch').setAttribute('aria-pressed', String(state.search));
-      $('#cbSearch').setAttribute('aria-pressed', String(state.search));
-      toast(state.search ? 'Web search on — answers will cite live sources' : 'Web search off');
     };
     $('#toggleSearch').onclick = toggleSearch;
-    $('#cbSearch').onclick = toggleSearch;
 
     const closeLeft = () => shell.classList.remove('side-open');
     const closeAll = () => shell.classList.remove('side-open');
@@ -2664,17 +1685,18 @@ button, a, input, textarea, select { touch-action: manipulation; -webkit-tap-hig
       if (el) el.addEventListener('scroll', () => { if (el.scrollLeft) el.scrollLeft = 0; }, { passive: true });
     });
 
-    $('#logoBtn').onclick = () => {
-      if (window.innerWidth > 900) $('#sidebar').classList.toggle('expanded');
-      else closeLeft();
-    };
-    $('#sideToggle').onclick = () => shell.classList.toggle('side-open');
-    $('#sideClose').onclick = closeLeft;
+    /* On a wide window the list is part of the page and can be put away; on a phone
+       it slides over the chat. */
+    const wide = () => window.innerWidth > 900;
+    if (storageGet('archiver.side', '') === 'shut') shell.classList.add('side-shut');
+    const shut = (on) => { shell.classList.toggle('side-shut', on); storageSet('archiver.side', on ? 'shut' : 'open'); if (plumage) plumage.refresh(); };
+    $('#sideToggle').onclick = () => { if (wide()) shut(false); else { shell.classList.add('side-open'); $('#sideClose').focus({ preventScroll: true }); } };
+    $('#sideClose').onclick = () => { if (wide()) shut(true); else { closeLeft(); $('#sideToggle').focus({ preventScroll: true }); } };
     $('#scrim').onclick = closeAll;
 
 
     $('#newChatBtn').onclick = () => {
-      if (state.streaming) { toast('Stop the response before starting a new chat'); return; }
+      if (state.streaming) { toast('Stop the answer before starting a new chat'); return; }
       if (window.Archiver && window.Archiver.reset) window.Archiver.reset();
       state.sessionId = null;
       LocalStore.setActiveSessionId(null);
@@ -2682,7 +1704,7 @@ button, a, input, textarea, select { touch-action: manipulation; -webkit-tap-hig
       showStart(true);
       renderSessions();
       updateSend();
-      $('#chatInput').focus();
+      if (wide()) $('#chatInput').focus();
       shell.classList.remove('side-open');
     };
 
@@ -2695,7 +1717,7 @@ button, a, input, textarea, select { touch-action: manipulation; -webkit-tap-hig
         e.stopPropagation();
         const id = del.dataset.del;
         if (syncQueues.has(id)) { toast('Wait for this chat to finish syncing'); return; }
-        if (!confirm('Delete this session?')) return;
+        if (!confirm('Delete this chat?')) return;
         LocalStore.deleteSession(id);
         if (state.sessionId === id) {
           state.sessionId = null;
@@ -2704,7 +1726,6 @@ button, a, input, textarea, select { touch-action: manipulation; -webkit-tap-hig
           showStart(true);
         }
         api('/api/sessions/' + encodeURIComponent(id), { method: 'DELETE' }).catch(() => {});
-        toast('Session deleted');
         loadSessions();
         return;
       }
@@ -2737,10 +1758,9 @@ button, a, input, textarea, select { touch-action: manipulation; -webkit-tap-hig
         const code = $('.code-body code', copy.closest('.code-block'));
         try {
           await copyText(code.textContent);
-          copy.textContent = 'copied!';
-          toast('Code copied', 'ok');
-        } catch (_) { copy.textContent = 'failed'; }
-        setTimeout(() => { copy.textContent = 'copy'; }, 1500);
+          copy.textContent = 'Copied';
+        } catch (_) { copy.textContent = 'Could not copy'; }
+        setTimeout(() => { copy.textContent = 'Copy'; }, 1500);
         return;
       }
       const act = e.target.closest('[data-act]');
@@ -2749,22 +1769,13 @@ button, a, input, textarea, select { touch-action: manipulation; -webkit-tap-hig
         await retryMessage(act.closest('.msg-row'));
         return;
       }
-      if (act.dataset.act === 'copy-interp') {
-        const c = act.closest('.interp-card');
-        try {
-          await copyText(c.innerText);
-          act.textContent = 'copied!';
-          toast('Interpretation copied', 'ok');
-        } catch (_) { act.textContent = 'failed'; }
-        setTimeout(() => act.textContent = 'copy', 1500);
-        return;
-      }
       if (act.dataset.act === 'copy-msg') {
         const b = $('.msg-body', act.closest('.msg-row'));
         try {
-          await copyText(b.textContent);
-          toast('Copied', 'ok');
-        } catch (_) { toast('Copy failed', 'err'); }
+          await copyText(b.innerText || b.textContent);
+          act.textContent = 'Copied';
+        } catch (_) { act.textContent = 'Could not copy'; }
+        setTimeout(() => { act.textContent = 'Copy'; }, 1500);
       }
     });
 
@@ -2777,21 +1788,17 @@ button, a, input, textarea, select { touch-action: manipulation; -webkit-tap-hig
     };
     $('#settingsBtn').onclick = () => {
       paintEngine();
+      shell.classList.remove('side-open');
       settingsOverlay.classList.add('on');
-      const panel = $('.settings-modal', settingsOverlay);
+      $('#closeSettings').focus({ preventScroll: true });
+      const panel = $('.sheet-body', settingsOverlay);
       if (panel) panel.scrollTop = 0;
     };
-    $('#closeSettings').onclick = closeSettings;
-    $('#cancelSettings').onclick = closeSettings;
-    settingsOverlay.addEventListener('click', e => {
-      if (e.target === settingsOverlay) closeSettings();
-    });
     /* Live apply: every control saves itself. Closing the panel flushes a
        debounced edit rather than discarding it. */
     const flushSettings = bindLiveSettings();
     const closeAndFlush = () => { flushSettings(); saveSettingsNow(true); closeSettings(); };
     $('#closeSettings').onclick = closeAndFlush;
-    $('#cancelSettings').onclick = closeAndFlush;
     settingsOverlay.addEventListener('click', e => {
       if (e.target === settingsOverlay) closeAndFlush();
     });
@@ -2799,7 +1806,7 @@ button, a, input, textarea, select { touch-action: manipulation; -webkit-tap-hig
 
     async function clearAllHistory() {
       if (state.streaming || syncQueues.size) { toast('Wait for chat sync or the response to finish before clearing history'); return; }
-      if (!confirm('Are you sure you want to delete all chat history? This cannot be undone.')) return;
+      if (!confirm('Delete every chat in this browser? This cannot be undone.')) return;
       try {
         LocalStore.clearAllSessions();
         state.sessionId = null;
@@ -2808,7 +1815,7 @@ button, a, input, textarea, select { touch-action: manipulation; -webkit-tap-hig
         showStart(true);
         renderSessions();
         await api('/api/sessions', { method: 'DELETE' }).catch(() => {});
-        toast('All chat history deleted', 'ok');
+        toast('All chats are deleted.');
         if ($('#settingsOverlay').classList.contains('on')) {
           $('#settingsOverlay').classList.remove('on');
         }
@@ -2817,37 +1824,34 @@ button, a, input, textarea, select { touch-action: manipulation; -webkit-tap-hig
       }
     }
 
-    if ($('#clearAllHistoryBtn')) $('#clearAllHistoryBtn').onclick = clearAllHistory;
     if ($('#clearAllHistoryModalBtn')) $('#clearAllHistoryModalBtn').onclick = clearAllHistory;
 
     $('#exportBtn').onclick = () => {
       if (!state.sessionId) { toast('No active session', 'err'); return; }
       const messages = LocalStore.getMessages(state.sessionId);
-      const text = '# Archiver 6 conversation\n\n' + messages.map(m => '## ' + (m.role === 'user' ? 'You' : 'Archiver') + '\n\n' + m.content).join('\n\n');
-      window.ArchiverDownload.save(text, 'archiver-conversation.md', 'text/markdown;charset=utf-8');
+      const text = '# Arkven conversation\n\n' + messages.map(m => '## ' + (m.role === 'user' ? 'You' : 'Arkven') + '\n\n' + m.content).join('\n\n');
+      window.ArchiverDownload.save(text, 'arkven-conversation.md', 'text/markdown;charset=utf-8');
     };
     $('#exportArchive').onclick = () => {
-      if (SERVER.online === false) { toast('Archive export needs the Archiver server. Use Download on a conversation to keep a copy from this browser.'); return; }
-      window.location.href = ABS('api/archive/export');
+      if (SERVER.online) { window.location.href = ABS('api/archive/export'); return; }
+      /* No server here, and none is needed: every chat is in this browser. */
+      const chats = LocalStore.getSessions().map(x => ({ ...x, messages: LocalStore.getMessages(x.id) }));
+      if (!chats.length) { toast('There are no chats to save yet'); return; }
+      window.ArchiverDownload.save(JSON.stringify({ app: 'Arkven', version: APP_VERSION, saved: new Date().toISOString(), settings: localSettings(), chats }, null, 2),
+        'arkven-backup-' + new Date().toISOString().slice(0, 10) + '.json', 'application/json');
     };
 
     document.addEventListener('keydown', e => {
       if (e.key === 'Escape') {
-        $('#settingsOverlay').classList.remove('on');
+        if (settingsOverlay.classList.contains('on')) closeAndFlush();
         shell.classList.remove('side-open');
       }
       if (!e.metaKey && !e.ctrlKey && !e.altKey) {
         const typing = document.activeElement && ['INPUT','TEXTAREA'].includes(document.activeElement.tagName);
         if (e.key === '/' && !typing) { e.preventDefault(); $('#chatInput').focus(); }
-        if ((e.key === 'w' || e.key === 'W') && !typing) { e.preventDefault(); toggleSearch(); }
       }
     });
 
-    const updateSideToggle = () => {
-      $('#sideToggle').style.display = window.innerWidth <= 900 ? '' : 'none';
-    };
-    window.addEventListener('resize', updateSideToggle);
-    updateSideToggle();
   }
 
   /* ---------- update ----------
@@ -2886,18 +1890,32 @@ button, a, input, textarea, select { touch-action: manipulation; -webkit-tap-hig
     });
   }
 
+  /* The page itself always comes from the network first, so it is usually newer than
+     the service worker that served it. A waiting worker of this page's own version is
+     let in quietly; only a newer one, which needs a reload, shows the banner. */
   function initUpdateBanner() {
     if (!('serviceWorker' in navigator)) return;
     navigator.serviceWorker.getRegistration().then((reg) => {
       if (!reg) return;
-      const show = () => { const b = $('#updateBanner'); if (b && reg.waiting) b.hidden = false; };
-      show();
-      reg.addEventListener('updatefound', () => {
-        const installing = reg.installing;
-        if (installing) installing.addEventListener('statechange', () => { if (installing.state === 'installed') show(); });
+      const versionOf = (worker) => new Promise((resolve) => {
+        const line = new MessageChannel();
+        const t = setTimeout(() => resolve(''), 1500);
+        line.port1.onmessage = (e) => { clearTimeout(t); resolve(String((e.data && e.data.version) || '')); };
+        worker.postMessage({ type: 'VERSION' }, [line.port2]);
       });
-      const now = $('#updateNow');
-      if (now) now.onclick = () => {
+      const settle = async () => {
+        const waiting = reg.waiting;
+        if (!waiting) return;
+        const v = await versionOf(waiting);
+        if (v.startsWith(APP_VERSION + '.')) waiting.postMessage({ type: 'SKIP_WAITING' });
+        else $('#updateBanner').hidden = false;
+      };
+      settle();
+      reg.addEventListener('updatefound', () => {
+        const next = reg.installing;
+        if (next) next.addEventListener('statechange', () => { if (next.state === 'installed') settle(); });
+      });
+      $('#updateNow').onclick = () => {
         if (!reg.waiting) return;
         navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true });
         reg.waiting.postMessage({ type: 'SKIP_WAITING' });
@@ -2918,19 +1936,18 @@ button, a, input, textarea, select { touch-action: manipulation; -webkit-tap-hig
     initKeyboard();
     grow();
 
-    /* The start page answers "what is this thing?" in one glance — 3 cards,
-       each exercising a different part of the pipeline and landing a good
-       answer offline. 3 columns on desktop, 1 on mobile. */
+    if (window.ArkvenPlumage) plumage = window.ArkvenPlumage.create($('#plumage'));
+    const ua = navigator.userAgent || '';
+    $('#heroDevice').textContent = /iPad/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ? 'iPad' : /iPhone|Android.*Mobile/.test(ua) ? 'phone' : /Android/.test(ua) ? 'tablet' : 'computer';
+
+    /* Three things to try, one for each way of answering. */
     const PROMPTS = [
-      ['KNOWLEDGE', 'Did Tony Soprano die in the finale?',
-        'The cut to black, the song, and what David Chase has and has not said.'],
-      ['LIVE WEB', 'Search the web for the history of the Silk Road',
-        'WEB switches itself on for this one. Sources are cited underneath.'],
-      ['GENERATE', 'Write a Python decorator that rate-limits a function',
-        'Real on-device generation — no model-provider key, no server.']
+      ['Write', 'A short poem about rain on a tin roof'],
+      ['Search', 'Search the web for the history of the Silk Road'],
+      ['Ask', 'Did Tony Soprano die in the finale?']
     ];
-    $('#chips').innerHTML = PROMPTS.map(([lbl, q, desc]) =>
-      '<button class="prompt-card" data-say="' + esc(q) + '"><span class="pc-top"><span class="pc-lbl">' + lbl + '</span><span class="pc-arrow">↗</span></span><span class="pc-q">' + esc(q) + '</span><span class="pc-desc">' + esc(desc) + '</span></button>'
+    $('#chips').innerHTML = PROMPTS.map(([kind, q]) =>
+      '<button data-say="' + esc(kind === 'Write' ? 'Write a short poem about rain on a tin roof' : q) + '"><span class="kind">' + kind + '</span><span>' + esc(q.replace(/^Search the web for t/, 'T')) + '</span></button>'
     ).join('');
 
     $('#chips').addEventListener('click', e => {
@@ -2952,6 +1969,11 @@ button, a, input, textarea, select { touch-action: manipulation; -webkit-tap-hig
     initUpdateBanner();
 
     // Check last active session from LocalStore
+    fillSettings(state.settings || { persona: '' });
+    $('#aboutVersion').textContent = APP_VERSION;
+    renderSessions();
+    const startNew = location.hash === '#new';   // the "New chat" shortcut on the app icon
+    if (startNew) { LocalStore.setActiveSessionId(null); history.replaceState(null, '', location.pathname + location.search); }
     const lastActive = LocalStore.getActiveSessionId();
     if (lastActive && LocalStore.getMessages(lastActive).length > 0) {
       openSession(lastActive);
@@ -2968,7 +1990,8 @@ button, a, input, textarea, select { touch-action: manipulation; -webkit-tap-hig
 
     await loadSessions();
     try {
-      state.settings = await api('/api/settings');
+      const remote = await api('/api/settings');
+      state.settings = { ...remote, ...(localSettings() || {}) };
       fillSettings(state.settings);
     } catch (_) {}
     paintEngine();
@@ -2976,49 +1999,7 @@ button, a, input, textarea, select { touch-action: manipulation; -webkit-tap-hig
 
   document.addEventListener('DOMContentLoaded', boot);
 })();
-
-
 </script>
-
-<script>
-(function(){
-  try {
-    var sel = document.getElementById('themeSelect');
-    var saved = localStorage.getItem('archiver-theme') || 'system';
-    if (sel && ['system','light','dark','oled'].indexOf(saved) < 0) saved = 'system';
-    if (sel) sel.value = saved;
-    /* Keep the browser chrome (Safari toolbar, Edge/Chrome top bar) in sync
-       with the theme — otherwise OLED mode keeps a glowing paper header. */
-    function paintChrome(v){
-      var meta = document.querySelector('meta[name="theme-color"]');
-      if (!meta) return;
-      var dark = v === 'dark' || v === 'oled'
-        || (v === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
-      meta.setAttribute('content', v === 'oled' ? '#000000' : (dark ? '#141917' : '#F4F1EA'));
-    }
-    function apply(v){
-      if (v==='system') document.documentElement.removeAttribute('data-theme');
-      else document.documentElement.setAttribute('data-theme', v);
-      paintChrome(v);
-    }
-    apply(saved);
-    if (window.matchMedia) window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function(){ if ((sel && sel.value) === 'system') paintChrome('system'); });
-    if (sel) sel.addEventListener('change', function(){
-      try { localStorage.setItem('archiver-theme', sel.value); } catch(e){}
-      apply(sel.value);
-    });
-
-    /* One logo mark: Neural Tesseract. A retired switcher preference must not
-       resurrect the removed Orbital Singularity mark via data-logo. */
-    try { localStorage.removeItem('archiver-logo'); } catch (_) {}
-    document.documentElement.removeAttribute('data-logo');
-  } catch(e){}
-})();
-</script>
-
-
-
-
 
 <script>
 /* Changelog overlay — button in Settings */
@@ -3029,22 +2010,14 @@ button, a, input, textarea, select { touch-action: manipulation; -webkit-tap-hig
     var closeBtn = document.getElementById('closeChangelog');
     if(!overlay) return;
     function openCl(){
-      /* Count what is rendered. A hard-coded "43 releases" next to a panel with
-         a different number of entries is the same mistake as a hard-coded card
-         count, and it drifts the moment an entry is added. */
-      var count = document.querySelectorAll('#changelogOverlay .cl-entry').length;
-      var badge = document.getElementById('changelogCount');
-      if (badge) badge.textContent = count + ' entries shown · full notes in CHANGELOG.md';
       overlay.classList.add('on');
       overlay.setAttribute('aria-hidden','false');
-      document.body.style.overflow='hidden';
       // focus close for a11y
       if(closeBtn) closeBtn.focus();
     }
     function closeCl(){
       overlay.classList.remove('on');
       overlay.setAttribute('aria-hidden','true');
-      document.body.style.overflow='';
       if(openBtn) openBtn.focus();
     }
     if(openBtn) openBtn.addEventListener('click', function(e){ e.preventDefault(); openCl(); });
@@ -3060,6 +2033,5 @@ button, a, input, textarea, select { touch-action: manipulation; -webkit-tap-hig
   }catch(e){}
 })();
 </script>
-
 </body>
 </html>

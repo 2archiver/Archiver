@@ -241,7 +241,10 @@ def main() -> int:
                 "archiver-coi-sw.js", "static/archiver-engine.js", "static/archiver-worker.js",
                 "static/archiver-prep.js", "static/archiver-quiet.js",
                 "static/archiver-sha256.js", "static/archiver-hash-worker.js",
-                "static/archiver-browser-search.js"]
+                "static/archiver-browser-search.js", "static/archiver-gpu.js",
+                "static/archiver-gpu-probe.js", "static/archiver-gpu-pace.js",
+                "static/archiver-plumage.js", "static/archiver-diag.js",
+                "static/fonts/archivo-var.woff2", "static/icon-512.png"]
     for name in required:
         if not (out / name).is_file():
             fail(f"missing {name} in built site")

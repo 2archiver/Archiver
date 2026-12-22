@@ -933,7 +933,7 @@
       var space = await checkSpace(size);
       if (!space.ok) {
         throw PrepError('storage', 'Not enough browser storage for this model: about ' + megabytes(space.need) +
-          ' is needed and ' + megabytes(space.free) + ' is free. Free some space, then press Retry.');
+          ' is needed and ' + megabytes(space.free) + ' is free. Free some space, then try again.');
       }
     }
     if (!persistAsked) {
@@ -987,7 +987,7 @@
       });
       if (hex !== digest) {
         await dropArtifact(artifact);
-        throw PrepError('corrupt', 'The stored model did not match its published checksum, so it was removed. Press Retry to download it again.');
+        throw PrepError('corrupt', 'The stored model did not match its published checksum, so it was removed. Try again to download it afresh.');
       }
       verified = 'sha256';
     }
@@ -1030,7 +1030,7 @@
       }
     }
     if (!op.allowDownload) {
-      setPhase('paused', { reason: op.pausedReason || 'The model is not stored yet. It downloads when you press Prepare now or ask a question.', error: null });
+      setPhase('paused', { reason: op.pausedReason || 'The model is not stored yet. It downloads when you load it or ask a question.', error: null });
       return null;
     }
     var lastError = null;
@@ -1049,7 +1049,7 @@
           await downloadArtifact(a, op);
           var after = await findValidWasm(a);
           if (!after || !after.model || after.invalid) {
-            throw PrepError('corrupt', 'The downloaded file is incomplete. Press Retry to download it again.');
+            throw PrepError('corrupt', 'The downloaded file is incomplete. Try again to download it afresh.');
           }
           var verified = await verifyWasm(a, after, op);
           setPhase('cached', { backend: 'wasm', model: artifactLabel(a), modelId: a.id, verified: verified, cachedAt: now(),
@@ -1132,25 +1132,25 @@
       setPhase('checking', { backend: 'webgpu', modelId: id, model: id.replace(/-q4f(16|32)_1-MLC$/, ''),
         bytesTotal: size, bytesDone: 0, pct: 0, verified: null });
       if (status.complete) {
-        setPhase('cached', { verified: 'webllm-keys', cachedAt: now(), reason: 'Model files are complete in this browser’s cache.' });
+        setPhase('cached', { verified: 'webllm-keys', cachedAt: now(), reason: 'The model is stored in this browser.' });
       }
       if (!op.allowInit) {
         setPhase('paused', { reason: op.pausedReason || 'WebGPU prepares this model on your first question, so it is not downloaded in the background.', error: null });
         return null;
       }
       if (!status.complete && !op.allowDownload) {
-        setPhase('paused', { reason: op.pausedReason || 'Downloads wait for Prepare now or your first question.', error: null });
+        setPhase('paused', { reason: op.pausedReason || 'The model downloads when you load it or ask your first question.', error: null });
         return null;
       }
       if (!status.complete && S.durable !== false) {
         var space = await checkSpace(size || 900 * MB);
-        if (!space.ok) throw PrepError('storage', 'Not enough browser storage for this model. Free some space, then press Retry.');
+        if (!space.ok) throw PrepError('storage', 'Not enough browser storage for this model. Free some space, then try again.');
       }
       if (!status.complete && !persistAsked) {
         persistAsked = true;
         S.persist = await requestPersist();
       }
-      setPhase('initializing', { reason: status.complete ? 'Starting WebGPU from the cached files.' : 'Downloading and starting WebGPU. This is a one-time download.' });
+      setPhase('initializing', { reason: status.complete ? 'Starting the model on the GPU.' : 'Downloading the model. This happens once.' });
       try {
         var handleValue = await initWithWatchdog(op, 'webgpu', function (touch, initSignal) {
           return cfg.initWebGPU(record, {
@@ -1264,7 +1264,7 @@
   async function pipeline(op) {
     if (handle) return true;
     await waitForInit();
-    setPhase('checking', { reason: 'Checking which runtime this browser can use.', error: null });
+    setPhase('checking', { reason: 'Checking what this device can run.', error: null });
     if (gpuGivenUp) op.forceWasm = true;
     var gpu = op.forceWasm ? { ok: false, code: 'switched', reason: S.gpuReason || 'Switched from the GPU to the CPU runtime.' } : await gpuProbe();
     if (op.signal.aborted) throw abortError();
@@ -1351,16 +1351,16 @@
   function failureState(err, op) {
     if (isAbort(err)) {
       if (op.abortReason === 'pause') {
-        return { phase: 'paused', reason: 'Paused. Prepare now resumes; a download restarts from the beginning.', error: null };
+        return { phase: 'paused', reason: 'Paused. The download restarts from the beginning when you load it again.', error: null };
       }
       if (op.abortReason === 'lifecycle') {
         return { phase: 'paused', reason: 'Paused while the page was closing. It resumes the next time you open Arkven.', error: null };
       }
-      return { phase: 'idle', reason: 'Preparation stopped. Prepare now starts it again.', error: null };
+      return { phase: 'idle', reason: 'Stopped. Load the model when you want it.', error: null };
     }
     var category = categorize(err);
     if (category === 'offline') {
-      return { phase: 'paused', reason: 'You are offline. Preparation resumes when the connection returns.', error: { category: 'offline', message: 'offline' } };
+      return { phase: 'paused', reason: 'You are offline. The model loads when the connection returns.', error: { category: 'offline', message: 'offline' } };
     }
     return { phase: 'failed', reason: '', error: { category: category, message: err && err.message ? String(err.message) : String(err) } };
   }
@@ -1402,10 +1402,10 @@
   function gates() {
     var nav = root.navigator || {};
     var conn = nav.connection || {};
-    if (nav.onLine === false) return { download: false, init: false, reason: 'You are offline. Preparation resumes when the connection returns.', paused: true };
-    if (conn.saveData) return { download: false, init: false, reason: 'Data Saver is on, so the model is not downloaded automatically. Press Prepare now to download it.', paused: true };
+    if (nav.onLine === false) return { download: false, init: false, reason: 'You are offline. The model loads when the connection returns.', paused: true };
+    if (conn.saveData) return { download: false, init: false, reason: 'Data Saver is on, so the model waits until you load it.', paused: true };
     var slow = /^(slow-2g|2g|3g)$/.test(String(conn.effectiveType || '')) || (typeof conn.downlink === 'number' && conn.downlink > 0 && conn.downlink < 1.5);
-    if (slow) return { download: false, init: false, reason: 'The connection looks slow, so the model is not downloaded automatically. Press Prepare now to download it.', paused: true };
+    if (slow) return { download: false, init: false, reason: 'The connection looks slow, so the model waits until you load it.', paused: true };
     return { download: true, init: true, reason: '' };
   }
 
@@ -1435,7 +1435,7 @@
     if (handle) return true;
     await waitForInit();
     if (!autoEnabled()) {
-      setPhase('idle', { reason: 'Automatic preparation is off. Prepare now starts it.', auto: false });
+      setPhase('idle', { reason: 'The model loads when you ask for it.', auto: false });
       return false;
     }
     if (S.cancelled && source === 'auto') return false;
@@ -1445,7 +1445,7 @@
     }
     if (source === 'auto' && root.crossOriginIsolated !== true &&
         root.__archiverIsolation && root.__archiverIsolation.state === 'reloading') {
-      setPhase('checking', { reason: 'Finishing one-time isolation setup for this page…', error: null });
+      setPhase('checking', { reason: 'One-time setup. The page reloads once.', error: null });
       return false;
     }
     var g = gates();
@@ -1489,7 +1489,7 @@
       run.abortReason = reason || 'cancel';
       run.abort.abort();
     }
-    if (!run && S.phase !== 'ready') setPhase('idle', { reason: 'Preparation stopped. Prepare now starts it again.', error: null });
+    if (!run && S.phase !== 'ready') setPhase('idle', { reason: 'Stopped. Load the model when you want it.', error: null });
   }
 
   function pause() { cancel('pause'); }
