@@ -2762,11 +2762,11 @@ const HELP = [
     if (notes) {
       const exact = found.evidence.some((e) => e.exact && e.exact.length);
       return 'Notes:\n' + notes + (gap ? '\n- ' + gap : '') + '\n\nQuestion: ' + t + '\n\n'
-        + (found.kind === 'self' || found.kind === 'help' ? 'You are Arkven. Reply from the notes, starting with "I\'m Arkven," and saying what you are. Speak as "I".'
+        + (found.kind === 'self' || found.kind === 'help' ? 'Reply with the facts in the notes, in two to five sentences, speaking as "I". Begin with who you are.'
           : exact ? 'The notes hold the exact answer. State it in one or two full sentences, with the same names and numbers.'
             : found.approach === 'writing' ? 'Write what the message asks for. The notes are background.'
               : shape ? 'Answer from the notes. Keep every name, date and number the same.'
-                : (found.evidence.every((e) => e.kind === 'tool') || isShortNote(notes) ? 'Answer from the notes in one or two full sentences, and stop there. ' : 'Answer from the notes in two or three full sentences, not as a list. ') + 'Keep every name, date and number the same.') + shape;
+                : (found.evidence.every((e) => e.kind === 'tool') || isShortNote(notes) ? 'Answer from the notes in one or two full sentences, and stop there. ' : 'Answer from the notes in two to four full sentences, not as a list, with the main dates and numbers. ') + 'Keep every name, date and number the same.') + shape;
     }
     if (gap) return 'Question: ' + t + '\n\nNote: ' + gap + '\n' + (found.missing.some((m) => m.nothing) ? 'Reply that you could not find anything reliable about this and do not know the answer, and suggest checking the spelling or pasting a source.' : 'Tell the reader this in your own words, in one or two sentences.') + ' Do not guess the facts.';
     if (!notes && STORY_SUM_RE.test(t) && found.approach !== 'writing') return t + '\n\n(Work it out in short steps, then give the answer in a full sentence.)';
@@ -2782,6 +2782,7 @@ const HELP = [
     const facts = found.evidence.filter((e) => e.kind !== 'app' && e.given);
     const out = { missing: [], extra: [] };
     if (found.kind === 'self' && !/arkven/i.test(answer)) out.missing.push('Arkven');
+    if ((found.kind === 'self' || found.kind === 'help') && String(answer).trim().length < 60) out.meta = true;   // "I'm Arkven." and nothing else
     if (!facts.length || found.approach === 'writing' || found.approach === 'code' || found.kind === 'talk') return out;
     const flat = (s) => String(s).toLowerCase().replace(/(\d),(?=\d{3})/g, '$1').replace(/\s+/g, ' ');
     /* "The message asks for his books, and the notes provide a list": true, and no answer. */
@@ -2793,6 +2794,12 @@ const HELP = [
       const v = Number(n);
       const year = /^\d{4}$/.test(n) && v > 1000 && v < 2200;
       if (!allowed.some((a) => a === n || (!year && Number(a) && Math.abs(Number(a) - v) <= Math.abs(v) * 0.011)) && !out.extra.includes(n)) out.extra.push(n);
+    }
+    /* "21 to 34% chance of rain" from "21 to 34°C": the number is there, the percentage is not. */
+    const given = facts.map((e) => e.given).join(' ') + ' ' + question;
+    for (const m of String(answer).matchAll(/(\d[\d,.]*)\s?(?:%|per ?cent\b)/g)) {
+      const n = plainNumber(m[1]);
+      if (![...given.matchAll(/(\d[\d,.]*)\s?(?:%|per ?cent\b)/g)].some((g) => plainNumber(g[1]) === n || Math.round(Number(plainNumber(g[1]))) === Number(n)) && !out.extra.includes(n) && !out.extra.includes(n + '%') && !(facts.some((e) => (e.exact || []).some((x) => plainNumber(x) === n)))) out.extra.push(n + '%');
     }
     /* A day and a month can each be in the notes and still not belong together: "15
        September" from "15 August" and "2 September". Dates are compared whole. */
@@ -3006,7 +3013,7 @@ const HELP = [
     const interrupt = () => interruptGeneration();
     if (opts.signal) opts.signal.addEventListener('abort', interrupt, { once: true });
     const factual = found.evidence.length > 0 && found.approach !== 'writing';
-    const warmth = found.approach === 'writing' ? 0.6 : found.kind === 'talk' || found.kind === 'opinion' ? 0.6 : factual ? 0.1 : 0.3;
+    const warmth = found.approach === 'writing' ? 0.5 : found.kind === 'talk' || found.kind === 'opinion' ? 0.6 : factual ? 0.1 : 0.3;
     try {
       checkStopped();
       if (opts.onGeneration) opts.onGeneration();
@@ -3088,6 +3095,16 @@ const HELP = [
         if (!isBlankAnswer(again)) generated = again;
       }
 
+      /* "As an AI assistant, I am here to help. Please clarify" to a request that was clear. */
+      if (found.kind === 'question' && !found.evidence.length && !found.missing.length && generated.length < 400 && t.length > 14
+        && /\bas an ai\b|\bplease (?:clarify|provide (?:more|the|me))\b|\bhow (?:can|may) i (?:help|assist) you\b/i.test(generated) && typeof opts.onReset === 'function') {
+        checkStopped();
+        traceStep('The first reply asked what was wanted instead of doing it, so it was asked once more.');
+        opts.onReset();
+        const again = await runOnce([messages[0], { role: 'user', content: 'Do this now, without asking anything back: ' + asked }], maxTokens, false, 0.3);
+        if (!isBlankAnswer(again)) generated = again; else { opts.onReset(); display.reset(); }
+      }
+
       /* Facts are checked against the notes. A reply that lost the exact result, or that
          holds a number nobody gave it, is written once more under a stricter request; the
          page can show that only if it can take the first text back. */
@@ -3108,10 +3125,10 @@ const HELP = [
       checkStopped();
       const tidy = withoutInvented(generated, sources, t);
       const lean = withoutPadding(tidy.text, found, t);
-      let answer = lean.text;
+      let answer = found.kind === 'talk' ? lean.text.replace(/,\s*Arkven(?=\s*[!.?])/g, '') : lean.text;   // it greets itself by name
       if (tidy.removed) traceStep('Took out ' + tidy.removed + ' citation or address the model made up.');
       if (lean.dropped) traceStep('Took out ' + lean.dropped + ' sentence' + (lean.dropped === 1 ? '' : 's') + ' that had almost nothing to do with the notes.');
-      let replaced = lean.dropped > 0 && display.shown > 0;
+      let replaced = display.shown > 0 && (lean.dropped > 0 || answer !== lean.text);
       if (verdict.missing.length && !isBlankAnswer(answer)) {
         /* The tool's result is certain and the wording is not: the result wins. */
         answer = (found.kind === 'self' ? found.evidence : found.evidence.filter((e) => e.exact && e.exact.length)).map((e) => e.text).join(' ');

@@ -48,7 +48,7 @@ const goes = (q, before) => { const r = T.route(q, { now, before }); return r.ne
   net = (u) => (/geocoding/.test(u) ? json({ results: [{ name: 'Brisbane', admin1: 'Queensland', country: 'Australia', country_code: 'AU', latitude: -27.47, longitude: 153.03, timezone: 'Australia/Brisbane' }] })
     : json({ current: { temperature_2m: 24.6, apparent_temperature: 26, relative_humidity_2m: 70, weather_code: 2, wind_speed_10m: 12 }, daily: { time: ['2026-12-23', '2026-12-24', '2026-12-25'], weather_code: [2, 61, 0], temperature_2m_max: [31, 29, 33], temperature_2m_min: [21, 20, 22], precipitation_probability_max: [10, 80, 0] } }));
   let r = await run('weather', { place: 'brisbane', when: 'tomorrow' });
-  ok(/Brisbane, Queensland, Australia.*Tomorrow \(Thursday\): light rain, 20 to 29°C, 80% chance of rain/.test(r.items[0].text), r.items[0] && r.items[0].text);
+  ok(/Brisbane, Queensland, Australia.*Tomorrow \(Thursday\): light rain, low of 20°C, high of 29°C, 80% chance of rain/.test(r.items[0].text), r.items[0] && r.items[0].text);
   ok(r.items[0].source.source === 'Open-Meteo');
   net = () => json({ date: '2026-12-22', rates: { AUD: 1.5396 } });
   r = await run('currency', { amount: 100, from: 'USD', to: 'AUD' });

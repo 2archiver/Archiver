@@ -672,7 +672,7 @@
       var line = function (i) {
         var x = new Date(days[i] + 'T00:00:00Z');
         return (i === 0 ? 'Today' : i === 1 ? 'Tomorrow (' + title(DAYS[x.getUTCDay()]) + ')' : title(DAYS[x.getUTCDay()])) + ': ' + (SKY[d.weather_code[i]] || 'mixed') + ', '
-          + r(d.temperature_2m_min[i]) + ' to ' + r(d.temperature_2m_max[i]) + deg + ', ' + (d.precipitation_probability_max[i] == null ? '' : r(d.precipitation_probability_max[i]) + '% chance of rain');
+          + 'low of ' + r(d.temperature_2m_min[i]) + deg + ', high of ' + r(d.temperature_2m_max[i]) + deg + ', ' + (d.precipitation_probability_max[i] == null ? '' : r(d.precipitation_probability_max[i]) + '% chance of rain');
       };
       var idx = days.map(function (_, i) { return i; }), when = a.when || '', wd = DAYS.indexOf(when), text = placeName(p) + (guessed ? ' (guessed from this device’s time zone)' : '') + '. ';
       if (!when || /today|tonight/.test(when)) text += 'Now: ' + (SKY[c.weather_code] || 'mixed') + ', ' + r(c.temperature_2m) + deg + ', feels like ' + r(c.apparent_temperature) + deg + ', wind ' + r(c.wind_speed_10m) + speed + ', humidity ' + r(c.relative_humidity_2m) + '%. ' + line(0) + (when ? '' : '. ' + line(1)) + '.';

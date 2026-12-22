@@ -827,6 +827,13 @@ async function check(name, fn) {
     assert.equal(resets, 0);
   });
 
+  await check('a request that was clear is not answered with a question back', async () => {
+    const f = await fixture({ chunks: ['As an AI assistant, I am here to assist you. Please clarify what you need.'] });
+    let resets = 0;
+    await f.A.chat('write an email to my boss saying I will be 20 minutes late', [], { onReset: () => resets++ });
+    assert.equal(resets, 1); assert.match(given(f), /^Do this now/);
+  });
+
   await check('a sum told as a story is worked out, not looked up', async () => {
     const f = await fixture(); let asked = 0;
     f.stats.fetch = async () => { asked++; throw new TypeError('Failed to fetch'); };
