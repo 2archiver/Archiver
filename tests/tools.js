@@ -78,6 +78,13 @@ const goes = (q, before) => { const r = T.route(q, { now, before }); return r.ne
   r = await run('news', { topic: '' });
   ok(r.items.length === 2 && !/pictured/.test(r.items[0].text), 'news with no topic comes from the front page list');
 
+  /* ---- picking the part of a long article that answers ---- */
+  {
+    const article = 'Mount Tall is the highest hill in the district. It lies near the border of two shires.\nJo Rivers and Ana Peak made the first documented ascent of Mount Tall in 1953, using the southern ridge.\n\n== Climbing ==\n'
+      + Array.from({ length: 40 }, (_, i) => 'Climber number ' + i + ' was the first climber from town ' + i + ' to climb Mount Tall, and the climb of Mount Tall took climber ' + i + ' many days of climbing on the first attempt.').join('\n');
+    ok(/Jo Rivers and Ana Peak/.test(T.passages(article, 'who first climbed mount tall', 420)), 'the first ascent, not the first climber from somewhere');
+  }
+
   /* ---- failure and hostility ---- */
   net = () => { throw new TypeError('Failed to fetch'); };
   r = await run('weather', { place: 'brisbane' }); ok(!r.items.length && /could not be reached/.test(r.failed.why));

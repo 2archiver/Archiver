@@ -2746,8 +2746,8 @@ const HELP = [
     const shape = found.parsed && found.parsed.format ? FORMAT_LINE[found.parsed.format](found.parsed.count) : '';
     const gap = found.missing.map((m) => m.why).join(' ');
     if (found.kind === 'text' && found.parsed.reply && found.parsed.reply.kind === 'format' && previous) {
-      const how = /bullet/i.test(t) ? 'as three short bullet points' : /one sentence/i.test(t) ? 'as one sentence' : 'in one or two short sentences, with only the main point';
-      return 'Text:\n' + previous.slice(0, 2400) + '\n\nRewrite the text above ' + how + '.';
+      const how = /bullet/i.test(t) ? 'as three short bullet points' : '';
+      return 'Text:\n' + previous.slice(0, 2400) + '\n\n' + (how ? 'Rewrite the text above ' + how + '.' : 'Sum up the text above in one sentence of at most 25 words. Give only that sentence.');
     }
     if (found.kind === 'question' && found.evidence.length === 1 && found.evidence[0].kind === 'tool' && !found.evidence[0].net) {
       return t + '\n\n(The answer, already worked out: ' + found.evidence[0].text + ' Say this as one full sentence that also says what was asked. Do not work it out again.)';
@@ -2763,7 +2763,7 @@ const HELP = [
     }
     if (gap) return 'Question: ' + t + '\n\nNote: ' + gap + '\n' + (found.missing.some((m) => m.nothing) ? 'Say that you could not find anything reliable about this, so you do not know. Suggest checking the spelling or pasting a source.' : 'Tell the reader this in your own words, in one or two sentences.') + ' Do not guess the facts.';
     if (!notes && STORY_SUM_RE.test(t) && found.approach !== 'writing') return t + '\n\n(Work it out in short steps, then give the answer in a full sentence.)';
-    if (found.kind === 'talk') return t + '\n\n(This is small talk. Reply with one short, friendly sentence.)';
+    if (found.kind === 'talk') return t + (/\b(?:thanks?|thank you|cheers|thx|ty)\b/i.test(t) ? '\n\n(I am thanking you. Reply “You’re welcome” in your own words, in one short sentence.)' : '\n\n(This is small talk. Reply with one short, friendly sentence.)');
     if (found.kind === 'opinion' || (TASTE_RE.test(t) && t.length < 90)) return t + '\n\n(Give your own honest opinion in two sentences: say yes or no first, then why.)';
     return t + (shape ? '\n' + shape.trim() : '');
   }
@@ -2829,10 +2829,10 @@ const HELP = [
 
   /* The last 60 characters or more have been written twice before, close together. */
   const loopLines = (s) => String(s).split(/\n+|[.!?]\s+/).map((x) => x.replace(/^\s*(?:\d+[.)]|[-*•])\s*/, '').trim().toLowerCase()).filter((x) => x.length > 24);
-  function looping(text) {
+  function looping(text, free) {
     if (text.length < 240) return false;
     const lines = loopLines(text.slice(-1600)), last = lines[lines.length - 2];
-    return !!last && lines.slice(0, -1).filter((x) => x === last).length >= 2;
+    return !!last && lines.slice(0, -1).filter((x) => x === last).length >= (free ? 4 : 2);   // a poem may have a refrain
   }
   function withoutLoop(text) {
     const seen = new Set(), out = [];
@@ -2850,7 +2850,6 @@ const HELP = [
       if (key) seen.add(key);
       out.push(line);
     }
-    while (out.length > 1 && !/[.!?)"”]\s*$/.test(out[out.length - 1])) out.pop();
     return out.join('\n').trim();
   }
 
@@ -3026,7 +3025,7 @@ const HELP = [
           onPiece: piece => {
             if (piece && !firstPieceAt) firstPieceAt = clock();
             if (gate) gate.push(piece); else record(piece);
-            if (looping(rawOut)) { looped = true; interruptGeneration(); }
+            if (looping(rawOut, found.approach === 'writing')) { looped = true; interruptGeneration(); }
           },
           onRead: d => {
             if (opts.onStatus && d.total > 64 && d.done < d.total) opts.onStatus('Reading… ' + Math.round(d.done / d.total * 100) + '%');

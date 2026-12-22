@@ -733,7 +733,8 @@
       var time = function (v) { var m = String(v.time).match(/^([+-])0*(\d+)-(\d\d)-(\d\d)/); if (!m) return ''; var y = m[2] + (m[1] === '-' ? ' BC' : ''); return v.precision >= 11 ? +m[4] + ' ' + title(MONTHS[+m[3] - 1]) + ' ' + y : v.precision === 10 ? title(MONTHS[+m[3] - 1]) + ' ' + y : y; };
       var value = found.map(function (c) {
         var v = c.mainsnak.datavalue.value;
-        if (v.id) return labels[v.id]; if (v.time) return time(v);
+        /* "France men's national association football team" is how Wikidata files it. */
+        if (v.id) return labels[v.id].replace(/ (?:men's |women's )?national (?:[a-z]+ ){0,3}team$/, ''); if (v.time) return time(v);
         if (v.amount) return fmt(+v.amount, 2) + (v.unit && labels[(v.unit.match(/Q\d+$/) || [])[0]] ? ' ' + labels[v.unit.match(/Q\d+$/)[0]] + (Math.abs(+v.amount) === 1 ? '' : 's') : '');
         return clean(v.text || v);
       }).filter(Boolean);
@@ -860,8 +861,9 @@
   /* The parts of a long text that bear on a question: BM25 over short runs of
      sentences, best first, returned in the order they stand in the text. */
   function passages(text, question, max) {
-    var chunks = [];
+    var chunks = [], lead = 0;
     String(text || '').split(/\n+/).forEach(function (para) {
+      if (!lead && chunks.length && /^==/.test(para)) lead = chunks.length;   // an article's opening ends at its first heading
       para = para.replace(/^=+.*=+$/, '').replace(/^#+\s*/, '').trim();
       if (para.length < 30) return;
       var run = '';
@@ -876,9 +878,15 @@
     if (!terms(question).length) return cut(chunks.slice(0, 8).map(clean).join(' '), max);
     var want = terms(question).filter(function (w, i, all) { return all.indexOf(w) === i; }), extra = {}, df = {}, bags = chunks.map(function (c) { var b = {}; terms(c).forEach(function (w) { b[w] = (b[w] || 0) + 1; }); want.forEach(function (w) { if (b[w]) df[w] = (df[w] || 0) + 1; }); return b; });
     want.concat(/\bwhy\b/i.test(question) ? ['why'] : []).forEach(function (w) { (ALSO[w] || []).forEach(function (x) { extra[stem(x)] = 1; }); });
+    /* "who first climbed": the sentence about the first ascent, not the many about somebody
+       who was the first from one country. */
+    var did = /\bfirst\b/i.test(question) ? want.filter(function (w) { return w !== 'first'; }).concat(Object.keys(extra)) : [];
+    var firstTo = did.length ? new RegExp('\\bfirst (?:\\w+ )?(?:' + did.join('|') + ')', 'i') : null;
     var scored = chunks.map(function (c, i) {
       var s = 0; Object.keys(extra).forEach(function (w) { if (bags[i][w]) s += 0.8; });
       if (/^\s*who\b/i.test(question) && /[A-Z][a-z]+ [A-Z][a-z]+/.test(c)) s += 0.5; want.forEach(function (w) { if (bags[i][w]) s += Math.log(1 + (chunks.length - df[w] + 0.5) / (df[w] + 0.5)) * (bags[i][w] * 2.2) / (bags[i][w] + 1.2 * (0.4 + 0.6 * c.length / 300)); });
+      if (i < lead) s += 1.2;                                  // the opening is the article's own summary
+      if (firstTo && firstTo.test(c)) s += 2;
       return { c: c, i: i, s: s + (i === 0 ? 0.6 : i === 1 ? 0.2 : 0) };
     }).sort(function (a, b) { return b.s - a.s || a.i - b.i; });
     var out = [], size = 0;
