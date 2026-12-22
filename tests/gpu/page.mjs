@@ -73,7 +73,7 @@ try {
   /* The real fault: the stock runtime reads a long prompt in one go in a worker of its own.
      WebKit ends its GPU process for it, which takes the page's model down as well. If this
      machine is fast enough to survive one read, a longer one follows. */
-  const id = await page.evaluate(() => Archiver.status().modelId || '');
+  const id = await page.evaluate(() => Archiver.status().identity.activeModelId);
   const crash = await page.evaluate(async ({ id, line }) => {
     const seen = [];
     for (const times of [170, 230]) {
