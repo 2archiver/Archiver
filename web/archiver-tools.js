@@ -751,7 +751,8 @@
         if (b && !dead) { var years = ageOn(b, todayOf(ctx.now || new Date())); text = clean(page.title) + ' is ' + years + ' years old, born ' + value[0] + '.'; exact = [String(years)]; }
         else if (b && dead && dead.mainsnak.datavalue.value.precision >= 11) { var dd = dead.mainsnak.datavalue.value; years = ageOn(b, new Date(dd.time.slice(1, 11) + 'T00:00:00Z')); text = clean(page.title) + ' was born ' + value[0] + ' and died ' + time(dd) + ', aged ' + years + '.'; exact = [String(years)]; }
       }
-      return [{ tool: 'facts', text: text, exact: exact, source: { title: clean(page.title), url: 'https://www.wikidata.org/wiki/' + id, source: 'Wikidata' }, page: page.title }];
+      return [{ tool: 'facts', text: text, exact: exact, source: { title: clean(page.title), url: 'https://www.wikidata.org/wiki/' + id, source: 'Wikidata' }, page: page.title,
+        entity: found[0].mainsnak.datavalue.value.id ? value[0] : clean(page.title) }];
     },
     /* With no topic: the news list on Wikipedia's front page. With one: the last days of
        Wikipedia's current-events log, whose every line links the newspaper it came from,
@@ -900,18 +901,22 @@
       if (/^\s*who\b/i.test(question) && /[A-Z][a-z]+ [A-Z][a-z]+/.test(c)) s += 0.5; want.forEach(function (w) { if (bags[i][w]) s += (about[w] ? 0.25 : 1) * Math.log(1 + (chunks.length - df[w] + 0.5) / (df[w] + 0.5)) * (bags[i][w] * 2.2) / (bags[i][w] + 1.2 * (0.4 + 0.6 * c.length / 300)); });
       if (i < lead) s += explains ? 2.4 : oneFact ? 2 : 1.2;                                  // the opening is the article's own summary
       if (firstTo && firstTo.test(c)) s += /\bfirst (?:documented|recorded|confirmed|successful|known|reported|people|person|humans?)\b/i.test(c) ? 3.5 : 2;
+      if (/^\d{1,2} \w+ \d{4}\s*:|^\d{4}\s*:/.test(c)) s -= 2;            // one line of a timeline
+      if (/^\s*(?:when|what year)\b/i.test(question) && /\b\d{3,4}\b|\b\d+ (?:AD|BC|CE|BCE)\b|\bAD \d/.test(c)) s += 1.2;
       return { c: c, i: i, s: s + (i === 0 ? 0.6 : i === 1 ? 0.2 : 0) };
     }).sort(function (a, b) { return b.s - a.s || a.i - b.i; });
     /* One fact is wanted: only the parts nearly as good as the best one. */
     var keep = oneFact ? 0.6 : 0.35;
     var out = [], size = 0;
+    /* An article opens by saying what the thing is, when and where: that part always goes along. */
+    if (lead) { var opening = cut(clean(chunks[0]), Math.floor(max * 0.45)); out.push({ i: 0, c: opening, s: 1e9 }); size = opening.length + 1; }
     for (var k = 0; k < scored.length; k++) {
-      var c = clean(scored[k].c); if (!c) continue;
+      var c = clean(scored[k].c); if (!c || (lead && scored[k].i === 0)) continue;
       if (out.length && (size + c.length > max || scored[k].s < scored[0].s * keep)) { if (size + 80 > max || scored[k].s < scored[0].s * keep) break; continue; }
       out.push({ i: scored[k].i, c: cut(c, max) }); size += c.length + 1;
     }
     /* ... and the best one first, because a small model leans on what it reads first. */
-    return (oneFact ? out : out.sort(function (a, b) { return a.i - b.i; })).map(function (x) { return x.c; }).join(' ');
+    return (oneFact ? out.sort(function (a, b) { return (b.i < lead) - (a.i < lead); }) : out.sort(function (a, b) { return a.i - b.i; })).map(function (x) { return x.c; }).join(' ');
   }
 
   root.ArkvenTools = {

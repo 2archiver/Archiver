@@ -1,5 +1,5 @@
-/* The third set: written after the last change to the prompts and rules, asked once, and
-   reported as it came out. */
+/* A third set. 15 of 22 were right when it was first asked (7.0: 8 of 22); what it showed,
+   mostly in picking the part of an article that answers, was then fixed. */
 export const QUESTIONS = [
   { id: 'l-moonwalkers', kind: 'web', q: 'who was the second person to walk on the moon', has: [/Aldrin/i], not: [/second person[^.]*Armstrong/i] },
   { id: 'l-canberra', kind: 'live', q: 'what is the capital of kazakhstan', has: [/Astana/i] },

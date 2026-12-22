@@ -841,6 +841,20 @@ async function check(name, fn) {
     assert.equal(resets, 0, f.A.trace().steps.join(' | '));
   });
 
+  await check('"there" after a looked-up place means that place', async () => {
+    const f = await fixture();
+    f.stats.fetch = async (url) => {
+      const u = String(url), json = (v) => new f.ctx.Response(JSON.stringify(v), { status: 200, headers: { 'content-type': 'application/json' } });
+      if (/generator=search/.test(u)) return json({ query: { pages: { 1: { title: /Lima/.test(decodeURIComponent(u)) ? 'Lima' : 'Peru', pageprops: { wikibase_item: /Lima/.test(decodeURIComponent(u)) ? 'Q2' : 'Q1' } } } } });
+      if (/props=claims/.test(u)) return json({ entities: { Q1: { claims: { P36: [{ rank: 'normal', mainsnak: { datavalue: { value: { id: 'Q2' } } } }] } }, Q2: { claims: { P1082: [{ rank: 'normal', mainsnak: { datavalue: { value: { amount: '+10000000' } } } }] } } } });
+      return json({ entities: { Q2: { labels: { en: { value: 'Lima' } } } } });
+    };
+    await f.A.chat('what is the capital of peru', [], { search: true });
+    assert.match(given(f), /capital: Lima/);
+    await f.A.chat('how many people live there?', [], { search: true });
+    assert.match(given(f), /Lima — population: 10,000,000/); assert.match(given(f), /live in Lima/);
+  });
+
   await check('it does not thank itself', async () => {
     const f = await fixture({ chunks: ["You're welcome, Arkven! ", "I'm glad to help."] });
     assert.equal(await f.A.chat('thanks bro', []), "You're welcome! I'm glad to help.");

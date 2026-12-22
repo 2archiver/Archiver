@@ -2590,7 +2590,26 @@ const HELP = [
   }
 
   /* Everything the model will be given for this message, in the order it matters. */
-  async function gather(t, history, opts, audit, ctl) {
+  /* What the last looked-up fact was about, for "how many people live there" after "what is
+     the capital of Peru". It is used by the next message only, and then replaced. */
+  let lastEntity = '';
+  function leanOn(t) {
+    if (!lastEntity || t.length > 120 || t.includes(lastEntity)) return t;
+    if (/\bthere\b/i.test(t) && !/\b(?:is|are|was|were|will|has|have) there\b|^there\b/i.test(t)) return t.replace(/\b(?:(?:in|over) )?there\b/i, 'in ' + lastEntity);
+    if (/\b(?:he|she|him)\b/i.test(t)) return t.replace(/\b(?:he|she|him)\b/i, lastEntity);
+    if (/\b(?:his|her)\b/i.test(t)) return t.replace(/\b(?:his|her)\b/i, lastEntity + '’s');
+    return t;
+  }
+
+  async function gather(typed, history, opts, audit, ctl) {
+    const t = leanOn(typed);
+    if (t !== typed) traceStep('Read this as “' + t + '”, going by the last answer.');
+    lastEntity = '';
+    const found = await collect(t, history, opts, audit, ctl);
+    found.asked = t;
+    return found;
+  }
+  async function collect(t, history, opts, audit, ctl) {
     const kind = messageKind(t);
     const approach = approachKind(t);
     const evidence = [];
@@ -2674,6 +2693,7 @@ const HELP = [
         if (opts.onStatus) opts.onStatus({ weather: 'Checking the weather…', currency: 'Checking the exchange rate…', zone: 'Finding that place…', define: 'Opening the dictionary…', fact: 'Looking that up…', news: 'Reading the headlines…', read: 'Reading that page…' }[step.tool] || 'Looking that up…');
         const got = await Tools.run(step, { signal: opts.signal, now: new Date() });
         for (const item of got.items) {
+          if (item.entity) lastEntity = item.entity;
           evidence.unshift({ kind: item.long ? 'page' : 'tool', net: true, tool: item.tool, text: item.text, long: item.long, about: item.about, exact: item.exact || null, figures: item.figures, source: item.source });
         }
         if (step.tool === 'news') evidence.sort((a, b) => (a.tool === 'news' ? 0 : 1) - (b.tool === 'news' ? 0 : 1));
@@ -2957,10 +2977,11 @@ const HELP = [
     const cap = found.kind === 'talk' ? 120 : found.evidence.some((e) => e.exact && e.exact.length) ? 160 : small ? 512 : 768;
     const maxTokens = Math.min(Math.floor(ctxBudget / 2), Math.max(96, Number(opts.max_tokens) || cap));
     const inputBudget = ctxBudget - maxTokens - 200;
+    const said = found.asked || t;
     const estimate = value => Math.ceil((String(value).match(/[\x00-\x7f]/g) || []).length / 3)
       + (String(value).match(/[^\x00-\x7f]/gu) || []).length * 2 + 24;
     const sys = systemPrompt(found, opts, wantsThinking);
-    const room = inputBudget - estimate(sys) - estimate(userTurn(t, found, '', earlier)) - 60;
+    const room = inputBudget - estimate(sys) - estimate(userTurn(said, found, '', earlier)) - 60;
     if (room < 0) {
       const message = 'That message is too long for this model (it can hold about ' + Math.round(inputBudget * 0.55).toLocaleString('en-GB') + ' words here). Send it in shorter parts.';
       traceStep('The message does not fit the ' + ctxBudget + '-token context, and cutting it silently would change the question.');
@@ -2985,7 +3006,7 @@ const HELP = [
     }
     const memoryCount = opts.system ? String(opts.system).split('\n').filter(l => l.startsWith('Memory: ')).length : 0;
     if (memoryCount) audit.evidence.memories = memoryCount;
-    const asked = userTurn(t, found, lines.join('\n'), earlier);
+    const asked = userTurn(said, found, lines.join('\n'), earlier);
     let used = estimate(sys) + estimate(asked);
     const retained = [];
     const reachBack = found.evidence.some((e) => e.exact) || found.kind === 'self' || found.kind === 'help' ? 0 : small ? 4 : 10;
@@ -3099,6 +3120,12 @@ const HELP = [
         if (!isBlankAnswer(again)) generated = again;
       }
 
+      /* Nothing was found, and the model answers with a refusal it learned somewhere. */
+      if (found.missing.some((m) => m.nothing) && /\b(?:can(?:no|['’])t|unable to) (?:assist|help)\b/i.test(generated)) {
+        generated = 'I could not find anything reliable about this, so I do not know. Check the spelling, or paste a source and I will read it.';
+        if (display.shown > 0 && typeof opts.onReset === 'function') { opts.onReset(); display.reset(); }
+      }
+
       /* "As an AI assistant, I am here to help. Please clarify" to a request that was clear. */
       if (found.kind === 'question' && !found.evidence.length && !found.missing.length && generated.length < 400 && t.length > 14
         && /\bas an ai\b|\bplease (?:clarify|provide (?:more|the|me))\b|\bhow (?:can|may) i (?:help|assist) you\b/i.test(generated) && typeof opts.onReset === 'function') {
@@ -3112,7 +3139,7 @@ const HELP = [
       /* Facts are checked against the notes. A reply that lost the exact result, or that
          holds a number nobody gave it, is written once more under a stricter request; the
          page can show that only if it can take the first text back. */
-      let verdict = checkFacts(generated, found, t);
+      let verdict = checkFacts(generated, found, said);
       if (!isBlankAnswer(generated) && (verdict.missing.length || verdict.extra.length || verdict.meta) && typeof opts.onReset === 'function') {
         checkStopped();
         traceStep(verdict.missing.length ? 'The first reply left out the exact result (' + verdict.missing.join(', ') + '), so it was written again.'
@@ -3121,7 +3148,7 @@ const HELP = [
         if (opts.onStatus) opts.onStatus('Checking the facts…');
         const first = generated;
         opts.onReset();
-        const strict = await runOnce([messages[0], { role: 'user', content: 'Notes:\n' + lines.join('\n') + '\n\nQuestion: ' + t + '\n\nReply in one to three short sentences, giving the facts themselves. Do not mention notes. Keep the main dates and numbers, and use no others' + (verdict.missing.length ? ', and include ' + verdict.missing.join(' and ') : '') + '.' }], Math.min(200, maxTokens), false, 0);
+        const strict = await runOnce([messages[0], { role: 'user', content: 'Notes:\n' + lines.join('\n') + '\n\nQuestion: ' + said + '\n\nReply in one to three short sentences, giving the facts themselves. Do not mention notes. Keep the main dates and numbers, and use no others' + (verdict.missing.length ? ', and include ' + verdict.missing.join(' and ') : '') + '.' }], Math.min(200, maxTokens), false, 0);
         const second = checkFacts(strict, found, t);
         if (!isBlankAnswer(strict) && second.missing.length + second.extra.length + (second.meta ? 1 : 0) <= verdict.missing.length + verdict.extra.length + (verdict.meta ? 1 : 0)) { generated = strict; verdict = second; }
         else { generated = first; opts.onReset(); display.reset(); }

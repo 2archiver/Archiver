@@ -19,8 +19,10 @@ jobs:
           - { page: after, shard: '1/2', set: new }
           - { page: after, shard: '0/2', set: last }
           - { page: after, shard: '1/2', set: last }
-          - { page: before, shard: '0/2', set: last }
-          - { page: before, shard: '1/2', set: last }
+          - { page: after, shard: '0/2', set: web }
+          - { page: after, shard: '1/2', set: web }
+          - { page: before, shard: '0/2', set: web }
+          - { page: before, shard: '1/2', set: web }
     name: ${{ matrix.page }} ${{ matrix.set }} ${{ matrix.shard }}
     runs-on: ubuntu-latest
     timeout-minutes: 25

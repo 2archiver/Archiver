@@ -94,19 +94,23 @@
     var root1 = function (t) { return t.length > 4 ? t.replace(/(?:ing|ed|es|s)$/, '') : t; };
     var terms = rankTokens(q).filter(function (t) { return !RANK_STOP.test(t); }).map(root1);
     var winner = /\b(?:who|which\s+\w+)\s+(?:won|wins|win)\b|\bwinners?\b|\bchampions?\b|\bresult\b|\bfinal\s+score\b/i.test(q);
+    var known = false;
     var scored = (hits || []).map(function (h, i) {
       var title = rankTokens(h && h.title).filter(function (t) { return !/^(?:of|the)$/.test(t); }).map(root1);
       var matched = 0;
       terms.forEach(function (t) { if (title.indexOf(t) !== -1) matched++; });
       var extra = title.filter(function (t) { return terms.indexOf(t) === -1; }).length;
       var score = matched * 10 - extra;
+      if (matched && matched >= terms.length / 2 || matched && !extra) known = true;
       if (winner) {
         if (/\bfinals?\b/i.test(h && h.title)) score += 6;
         if (/\b(?:group|qualification|qualifying|squads?|bids?|draw|seeding)\b/i.test(h && h.title)) score -= 6;
       }
       return { h: h, i: i, score: score };
     });
-    scored.sort(function (a, b) { return (b.score - a.score) || (a.i - b.i); });
+    /* No title is about the question: "Dead Man's Walk" shares one word with "walk on the
+       Moon". Wikipedia's own order knows better then. */
+    if (known) scored.sort(function (a, b) { return (b.score - a.score) || (a.i - b.i); });
     return scored.map(function (s) { return s.h; });
   }
 
