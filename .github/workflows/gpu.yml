@@ -15,6 +15,9 @@ on:
       - '.github/workflows/gpu.yml'
 permissions:
   contents: read
+concurrency:
+  group: gpu-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   webkit:
     strategy:
