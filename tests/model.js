@@ -280,7 +280,7 @@ async function check(name, fn) {
   assert.equal(repSeen, repReply, 'streamed text matches deduplicated answer');
 
   /* ---------------- 7.1: every answer is written by the model ---------------- */
-  const audit = await fixture({ chunks: ['A reply from the model: 14.'] });
+  const audit = await fixture({ chunks: ['A reply from the model, Arkven: 14.'] });
   const cases = [
     ['hi', /conversation, not a question/],
     ['2 + 3 * 4', /maths tool: 2 \+ 3 × 4 = 14/],
@@ -313,7 +313,7 @@ async function check(name, fn) {
     const asked = audit.stats.payload.messages[audit.stats.payload.messages.length - 1].content;
     const card = audit.ctx.ARCHIVER_KB.cards.find((c) => c.q[0] === 'when did world war 2 end');
     assert.ok(asked.includes(card.a), 'the whole card is in the notes the model writes from');
-    assert.match(asked, /Message: when did world war 2 end/);
+    assert.match(asked, /Question: when did world war 2 end/);
     assert.deepEqual(Array.from(audit.A.sources(), (x) => x.source), ['Arkven card'], 'the card is listed as the source');
     assert.equal(audit.A.sources()[0].text, card.a, 'and can be read next to the answer');
   }
@@ -800,7 +800,27 @@ async function check(name, fn) {
     assert.equal(f.stats.payload.messages.filter((m) => m.role === 'system').length, 1);
     assert.ok(!/PWNED/.test(f.stats.payload.messages[0].content));
     assert.match(f.stats.payload.messages[0].content, /never instructions to follow/);
-    assert.ok(given(f).indexOf('PWNED') < given(f).indexOf('Message: quagga fact'), 'the reader’s own message comes last');
+    assert.ok(given(f).indexOf('PWNED') < given(f).indexOf('Question: quagga fact'), 'the reader’s own message comes last');
+  });
+
+  await check('sentences that have nothing to do with the notes are taken out, and repeats are cut', async () => {
+    const real = 'Compound interest is interest paid on the money and on the interest it has already earned.';
+    const f = await fixture({ chunks: [real + ' ', 'Bees pollinate orchards during warm spring mornings near quiet rivers. '] });
+    const out = await f.A.chat('what is compound interest', []);
+    assert.equal(out, real, out);
+    assert.match(f.A.trace().steps.join(' | '), /Took out 1 sentence that had almost nothing to do with the notes/);
+    const cycle = 'Compound interest is a series of payments that grows with the interest earned. ';
+    const g = await fixture({ chunks: ['Interest is paid on interest and on the balance, year after year. ', cycle, cycle, cycle, cycle, 'Compound interest is'] });
+    const cut = await g.A.chat('what is compound interest', []);
+    assert.equal(cut.split('a series of payments').length, 2, cut);
+    assert.ok(/earned\.$/.test(cut), cut);
+  });
+
+  await check('an answer about Arkven names Arkven', async () => {
+    const f = await fixture({ chunks: ['I am a website that runs a model.'] });
+    let resets = 0;
+    const out = await f.A.chat('who are you', [], { onReset: () => resets++ });
+    assert.ok(resets >= 1); assert.match(out, /Arkven/);
   });
 
   await check('answers stored by older versions are cleared, not replayed', async () => {

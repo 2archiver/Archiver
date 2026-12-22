@@ -2736,6 +2736,7 @@ const HELP = [
       + (opts.system ? '\n\nThe reader’s own preferences (follow them where they fit):\n' + String(opts.system).slice(0, SMALL_DEVICE ? 1200 : 3000) : '');
   }
 
+  const isShortNote = (notes) => notes.length < 260;   // a short note cannot fill five sentences
   const FORMAT_LINE = { bullets: (n) => ' Use ' + (n || 3) + ' bullet points.', short: (n) => ' Use ' + (n && n > 1 ? n + ' sentences.' : 'one sentence.') };
   function userTurn(t, found, notes, previous) {
     const shape = found.parsed && found.parsed.format ? FORMAT_LINE[found.parsed.format](found.parsed.count) : '';
@@ -2745,18 +2746,18 @@ const HELP = [
       return 'Text:\n' + previous.slice(0, 2400) + '\n\nRewrite the text above ' + how + '.';
     }
     if (found.kind === 'question' && found.evidence.length === 1 && found.evidence[0].kind === 'tool' && !found.evidence[0].net) {
-      return 'Message: ' + t + '\n\nThe correct result, already worked out: ' + found.evidence[0].text + '\n\nTell the reader this result in one short sentence. Do not change it or work it out again.';
+      return t + '\n\n(The answer, already worked out: ' + found.evidence[0].text + ' Say this as one full sentence that also says what was asked. Do not work it out again.)';
     }
     if (notes) {
       const exact = found.evidence.some((e) => e.exact && e.exact.length);
-      return 'Notes:\n' + notes + (gap ? '\n- ' + gap : '') + '\n\nMessage: ' + t + '\n\n'
-        + (found.kind === 'self' || found.kind === 'help' ? 'Answer the message as Arkven, saying "I", using the notes.'
+      return 'Notes:\n' + notes + (gap ? '\n- ' + gap : '') + '\n\nQuestion: ' + t + '\n\n'
+        + (found.kind === 'self' || found.kind === 'help' ? 'You are Arkven. Reply from the notes, starting with "I\'m Arkven" and speaking as "I".'
           : exact ? 'The notes hold the exact answer. State it in one or two full sentences, with the same names and numbers.'
             : found.approach === 'writing' ? 'Write what the message asks for. The notes are background.'
               : shape ? 'Answer from the notes. Keep every name, date and number the same.'
-                : 'Answer from the notes in two to five full sentences. Include the main facts. Keep every name, date and number the same.') + shape;
+                : (found.evidence.every((e) => e.kind === 'tool') || isShortNote(notes) ? 'Answer from the notes in one or two full sentences, and stop there. ' : 'Answer from the notes in two to five full sentences. ') + 'Include the main facts. Keep every name, date and number the same.') + shape;
     }
-    if (gap) return 'Message: ' + t + '\n\nNote: ' + gap + '\n' + (found.missing.some((m) => m.nothing) ? 'Say that you could not find anything reliable about this, so you do not know. Suggest checking the spelling or pasting a source.' : 'Tell the reader this in your own words, in one or two sentences.') + ' Do not guess the facts.';
+    if (gap) return 'Question: ' + t + '\n\nNote: ' + gap + '\n' + (found.missing.some((m) => m.nothing) ? 'Say that you could not find anything reliable about this, so you do not know. Suggest checking the spelling or pasting a source.' : 'Tell the reader this in your own words, in one or two sentences.') + ' Do not guess the facts.';
     if (found.kind === 'talk') return t + '\n\n(This is small talk. Reply with one short, friendly sentence.)';
     if (found.kind === 'opinion' || (TASTE_RE.test(t) && t.length < 90)) return t + '\n\nPick a side and give your reason in two or three sentences.';
     return t + (shape ? '\n' + shape.trim() : '');
@@ -2768,6 +2769,7 @@ const HELP = [
   function checkFacts(answer, found, question) {
     const facts = found.evidence.filter((e) => e.kind !== 'app' && e.given);
     const out = { missing: [], extra: [] };
+    if (found.kind === 'self' && !/arkven/i.test(answer)) out.missing.push('Arkven');
     if (!facts.length || found.approach === 'writing' || found.approach === 'code' || found.kind === 'talk') return out;
     const flat = (s) => String(s).toLowerCase().replace(/(\d),(?=\d{3})/g, '$1').replace(/\s+/g, ' ');
     for (const e of facts) for (const x of (e.exact || [])) if (!flat(answer).includes(flat(x))) out.missing.push(x);
@@ -2779,6 +2781,25 @@ const HELP = [
       if (!allowed.some((a) => a === n || (!year && Number(a) && Math.abs(Number(a) - v) <= Math.abs(v) * 0.011)) && !out.extra.includes(n)) out.extra.push(n);
     }
     return out;
+  }
+
+  /* Sentences that have next to nothing in common with the notes. A small model asked for
+     two to five sentences pads a short note with things it makes up, and those sentences
+     give themselves away: almost none of their words are in what it was given. The first
+     sentence always stays. */
+  function withoutPadding(answer, found, question) {
+    const facts = found.evidence.filter((e) => e.kind !== 'app' && e.given);
+    if (!facts.length || found.kind !== 'question' || found.approach === 'writing' || found.approach === 'code' || (found.parsed && found.parsed.format) || /```|^\s*(?:[-*•]|\d+[.)])\s/m.test(answer)) return { text: answer, dropped: 0 };
+    const known = new Set(Tools.terms(facts.map((e) => e.given).join(' ') + ' ' + question));
+    let first = true, dropped = 0;
+    const text = String(answer).split('\n').map((line) => (line.match(/[^.!?]+(?:[.!?]+(?=\S)[^.!?]*)*[.!?]*["”)]*\s*/g) || [line]).filter((x) => {
+      const words = Tools.terms(x);
+      if (first) { if (words.length) first = false; return true; }
+      if (words.length < 5) return true;
+      if (words.filter((w) => known.has(w)).length / words.length >= 0.34) return true;
+      dropped++; return false;
+    }).join('').trimEnd()).join('\n').replace(/\n{3,}/g, '\n\n').trim();
+    return { text, dropped };
   }
 
   /* Citation marks and addresses the model made up are taken out. The real sources are
@@ -2803,7 +2824,15 @@ const HELP = [
   }
   function withoutLoop(text) {
     const seen = new Set(), out = [];
-    for (const line of String(text).split('\n')) {
+    for (const raw of String(text).split('\n')) {
+      /* Inside one paragraph: keep each sentence once, and drop the one that was cut off. */
+      const parts = raw.match(/[^.!?]+[.!?]+["”)]*\s*|[^.!?]+$/g) || [raw];
+      const line = parts.length < 2 ? raw : parts.filter((x, i) => {
+        const k = x.trim().toLowerCase();
+        if (i === parts.length - 1 && !/[.!?]["”)]*\s*$/.test(x)) return false;
+        if (k.length > 24 && seen.has(k)) return false;
+        seen.add(k); return true;
+      }).join('').trim();
       const key = loopLines(line).join(' ');
       if (key && seen.has(key)) continue;
       if (key) seen.add(key);
@@ -3048,19 +3077,21 @@ const HELP = [
         if (opts.onStatus) opts.onStatus('Checking the facts…');
         const first = generated;
         opts.onReset();
-        const strict = await runOnce([messages[0], { role: 'user', content: 'Notes:\n' + lines.join('\n') + '\n\nMessage: ' + t + '\n\nReply in one to three short sentences. Use only words and numbers from the notes' + (verdict.missing.length ? ', and include ' + verdict.missing.join(' and ') : '') + '.' }], Math.min(200, maxTokens), false, 0);
+        const strict = await runOnce([messages[0], { role: 'user', content: 'Notes:\n' + lines.join('\n') + '\n\nQuestion: ' + t + '\n\nReply in one to three short sentences. Use only words and numbers from the notes' + (verdict.missing.length ? ', and include ' + verdict.missing.join(' and ') : '') + '.' }], Math.min(200, maxTokens), false, 0);
         const second = checkFacts(strict, found, t);
         if (!isBlankAnswer(strict) && second.missing.length + second.extra.length <= verdict.missing.length + verdict.extra.length) { generated = strict; verdict = second; }
         else { generated = first; opts.onReset(); display.reset(); }
       }
       checkStopped();
       const tidy = withoutInvented(generated, sources, t);
-      let answer = tidy.text;
+      const lean = withoutPadding(tidy.text, found, t);
+      let answer = lean.text;
       if (tidy.removed) traceStep('Took out ' + tidy.removed + ' citation or address the model made up.');
-      let replaced = false;
+      if (lean.dropped) traceStep('Took out ' + lean.dropped + ' sentence' + (lean.dropped === 1 ? '' : 's') + ' that had almost nothing to do with the notes.');
+      let replaced = lean.dropped > 0 && display.shown > 0;
       if (verdict.missing.length && !isBlankAnswer(answer)) {
         /* The tool's result is certain and the wording is not: the result wins. */
-        answer = found.evidence.filter((e) => e.exact && e.exact.length).map((e) => e.text).join(' ');
+        answer = (found.kind === 'self' ? found.evidence : found.evidence.filter((e) => e.exact && e.exact.length)).map((e) => e.text).join(' ');
         replaced = display.shown > 0;
         traceStep('The model still did not state the exact result, so the tool’s own line is shown.');
       } else if (verdict.extra.length) {
