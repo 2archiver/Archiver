@@ -21,7 +21,7 @@ const goes = (q, before) => { const r = T.route(q, { now, before }); return r.ne
 (async () => {
   for (const [q, want] of [
     ['what is 17 * 23', /= 391$/], ['hey can you tell me what 5 plus 5 is?', /= 10$/], ['15% of 80', /= 12$/], ['20% off 150', /is 120\./], ['12 is what percent of 48', /25%/],
-    ["what's 1,250 x 3", /1,250 × 3 = 3,750/], ['15% tip on 60', /is 9, which makes 69/], ['1/0', /no defined answer/], ['square root of 2', /1\.414/],
+    ["what's 1,250 x 3", /1,250 × 3 = 3,750/], ['15% tip on 60', /is 9, which makes 69/], ['whats 15% off 80 bucks', /is 68\./], ['how many km is 26 miles', /41\.8429 km/], ['1/0', /no defined answer/], ['square root of 2', /1\.414/],
     ['10 km to miles', /6\.2137 miles/], ['100 f to c', /37\.7778 °C/], ['6 ft 2 to cm', /187\.96 cm/], ['how many ounces in a pound', /16 ounces/],
     ['how many days until christmas', /is 2 days/], ['days between 1 march 2026 and 5 april 2026', /35 days/], ['what day was 25 april 1915', /was a Sunday/], ['what day is easter 2027', /28 March 2027/],
     ['what is the date in 30 days', /22 January 2027/], ['3 months ago', /23 September 2026/], ['how old am i if i was born on 5 june 1990', /is 36 today/], ['is 1900 a leap year', /not a leap year/], ['days since 11/12/2026', /12 days/],
@@ -32,7 +32,7 @@ const goes = (q, before) => { const r = T.route(q, { now, before }); return r.ne
   for (const [q, want] of [
     ['100 usd to aud', 'currency {"amount":100,"from":"USD","to":"AUD"}'], ['how much is 50 euros in australian dollars', 'currency {"amount":50,"from":"EUR","to":"AUD"}'], ['usd to aud', 'currency {"amount":1,"from":"USD","to":"AUD"}'],
     ["what's the weather in brisbane tomorrow", 'weather {"place":"brisbane","when":"tomorrow"}'], ['will it rain today', 'weather {"place":"","when":"today"}'], ['is it hot in dubai right now', 'weather {"place":"dubai","when":""}'],
-    ['what does ephemeral mean', 'define {"word":"ephemeral"}'], ['latest news', 'news {"topic":""}'], ['what is in the news today', 'news {"topic":""}'], ['any brisbane news', 'news {"topic":"brisbane"}'], ['news about brisbane', 'news {"topic":"brisbane"}'], ["what's happening in ukraine", 'news {"topic":"ukraine"}'],
+    ['what does ephemeral mean', 'define {"word":"ephemeral"}'], ['do i need a jacket in melbourne today', 'weather {"place":"melbourne","when":"today"}'], ['latest news', 'news {"topic":""}'], ['what is in the news today', 'news {"topic":""}'], ['any brisbane news', 'news {"topic":"brisbane"}'], ['news about brisbane', 'news {"topic":"brisbane"}'], ["what's happening in ukraine", 'news {"topic":"ukraine"}'],
     /* Things that look like a tool and are not. */
     ['1939-1945', 'none'], ['what was d-day', 'none'], ['24/7', 'none'], ['9/11', 'none'], ['write a poem about rain', 'none'], ['why is the sky blue', 'none'], ['what is the meaning of life', 'none'],
     ['what is the temperature of the sun', 'none'], ['hello', 'none'], ['how much is a ps5', 'none'], ['tell me a story about the weather', 'none']

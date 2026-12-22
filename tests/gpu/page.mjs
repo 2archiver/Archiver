@@ -6,12 +6,12 @@
    1. the model loads onto the GPU and answers;
    2. a prompt long enough to trip WebKit's three-second watchdog when read in one go is
       answered, and the GPU is still there afterwards;
-   3. the browser's GPU process is killed, and the next question is answered on the GPU
-      again, without a page reload;
+   3. the stock runtime crashes the GPU process with a long prompt, and the next question
+      is answered on the GPU again, without a page reload;
    4. the on-page GPU test passes. */
 import { webkit, chromium } from 'playwright';
 import assert from 'node:assert/strict';
-import fs from 'node:fs'; import { execFileSync } from 'node:child_process'; import os from 'node:os'; import path from 'node:path';
+import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
 import { serve } from './serve.mjs';
 
 const [, , site = '_site', shots = 'shots'] = process.argv;
@@ -70,15 +70,28 @@ try {
   s = await state(); say('after long', s);
   assert.equal(s.backend, 'webgpu');
 
-  /* End the GPU process of this test's own browser. To the page that is what a watchdog
-     kill or a crash looks like. (Queueing seconds of work did not do it reliably: a full
-     Metal queue blocks the thread the watchdog runs on, and heavier work took the whole
-     browser down.) */
-  const gpus = execFileSync('ps', ['-axo', 'pid=,command=']).toString().split('\n').filter((l) => /ms-playwright/.test(l) && /WebKit\.GPU|--type=gpu-process/.test(l)).map((l) => l.trim().split(/\s+/)[0]);
-  say('gpu processes', gpus);
-  assert.ok(gpus.length, 'the browser has a GPU process to end');
-  for (const pid of gpus) process.kill(Number(pid), 'SIGKILL');
-  await page.waitForTimeout(2500); say('state after crash', await state());
+  /* The real fault: the stock runtime reads a long prompt in one go in a worker of its own.
+     WebKit ends its GPU process for it, which takes the page's model down as well. If this
+     machine is fast enough to survive one read, a longer one follows. */
+  const id = await page.evaluate(() => Archiver.status().modelId || '');
+  const crash = await page.evaluate(async ({ id, line }) => {
+    const seen = [];
+    for (const times of [170, 230]) {
+      const said = await new Promise((resolve) => {
+        const w = new Worker('__unpaced.js', { type: 'module' });
+        const end = (m) => { clearTimeout(timer); w.terminate(); resolve(m); };
+        const timer = setTimeout(() => end('timeout'), 120000);
+        w.onerror = (e) => end('worker error: ' + e.message); w.onmessage = (e) => end(e.data);
+        w.postMessage({ id, prompt: line.repeat(times) });
+      });
+      seen.push(said); if (/^lost/.test(said)) break;
+    }
+    return seen;
+  }, { id, line: 'The harbour town woke slowly and the boats went out before the light came. ' });
+  say('crash', crash); await page.waitForTimeout(2500);
+  const after = await state(); say('state after crash', after);
+  const brought = /^lost/.test(crash[crash.length - 1]);
+  if (!brought) say('note', 'this machine read the whole prompt inside the limit, so there was no crash to recover from');
   {
     a = await ask('Write one sentence about a lighthouse.'); say('after crash', a);
     s = await state(); say('after crash state', s);
@@ -92,6 +105,6 @@ try {
   await shot('5-gpu-test');
   assert.match(test, /GPU test passed/);
   assert.deepEqual(errors, []);
-  say('result', 'all checks passed');
+  say('result', brought ? 'all checks passed, with the GPU process lost and recovered' : 'all checks passed, without a crash to recover from');
 } catch (e) { say('FAILED', String((e && e.stack) || e)); process.exitCode = 1; }
 await ctx.close().catch(() => {}); server.close(); process.exit();

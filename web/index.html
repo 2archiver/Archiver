@@ -381,6 +381,10 @@ a { color: var(--live); text-underline-offset: 3px; }
         <input id="setSearchCount" type="number" inputmode="numeric" min="1" max="3" value="3">
       </section>
       <section class="sec">
+        <h3>What Web reads</h3>
+        <p>With Web on, the words being looked up go from this browser straight to the source that fits: <a href="https://en.wikipedia.org" target="_blank" rel="noopener">Wikipedia</a>, <a href="https://www.wikidata.org" target="_blank" rel="noopener">Wikidata</a> and <a href="https://en.wiktionary.org" target="_blank" rel="noopener">Wiktionary</a>, <a href="https://mwmbl.org" target="_blank" rel="noopener">Mwmbl</a> for general web search, <a href="https://hn.algolia.com" target="_blank" rel="noopener">Hacker News</a>, <a href="https://open-meteo.com" target="_blank" rel="noopener">weather data by Open-Meteo.com</a>, <a href="https://frankfurter.dev" target="_blank" rel="noopener">Frankfurter</a> for exchange rates, and GitHub for a project's README. The model itself always runs here. Turn Web off to send nothing.</p>
+      </section>
+      <section class="sec">
         <h3>Your chats</h3>
         <p>They are saved in this browser. The backup is one JSON file with every chat.</p>
         <div class="row-btns">
@@ -407,6 +411,16 @@ a { color: var(--live); text-underline-offset: 3px; }
     <header class="sheet-head"><h2 id="clTitle">What changed</h2><button class="icon-btn" id="closeChangelog" aria-label="Close"><svg aria-hidden="true"><use href="#i-x"/></svg></button></header>
     <div class="sheet-body">
       <p class="cl-intro">Newest first. Entries before 7.0 use the old name, Archiver.</p>
+        <div class="cl-entry">
+          <div class="cl-head"><span class="cl-ver">7.1</span><span class="cl-date">2026-12-23</span></div>
+          <div class="cl-title">The model writes every answer, with more to work from</div>
+          <ul class="cl-list">
+            <li><b>No more instant answers.</b> A stored card used to be shown as it was. Now the model reads the card and writes the answer, and the card is listed under it so you can compare.</li>
+            <li><b>More of the web.</b> Whole Wikipedia articles instead of their first lines, general web search, single facts from Wikidata, definitions, news, weather and exchange rates. Web is on until you turn it off.</li>
+            <li><b>Tools.</b> Sums, dates, time zones and units are worked out exactly and handed to the model. Paste a link to a Wikipedia article, a GitHub project or a Hacker News thread and it is read; most other sites do not allow that.</li>
+            <li><b>Checked before you see it.</b> If an answer changes a tool's result or adds a number that is not in its sources, it is written again, and what still does not match is named under it.</li>
+          </ul>
+        </div>
         <div class="cl-entry">
           <div class="cl-head"><span class="cl-ver">7.0</span><span class="cl-date">2026-12-23</span></div>
           <div class="cl-title">Archiver is now Arkven, with a fix for the GPU in Safari</div>

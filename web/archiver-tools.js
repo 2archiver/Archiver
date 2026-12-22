@@ -98,7 +98,8 @@
   var MATH_LEAD = /^(?:what(?:'?s| is| are)?|whats|calculate|calc|compute|work out|solve|evaluate|how much is|how many is|find)\s+/i;
   function math(text) {
     var raw = core(text).replace(/[?=\s.!]+$/, function (x) { return x.indexOf('!') >= 0 && !/[?.]/.test(x) ? '!' : ''; }).replace(/\s+(?:is|equals?|equal to|makes?)$/i, '');
-    var t = raw.replace(MATH_LEAD, '').replace(/^the\s+/i, '').replace(/(\d),(?=\d{3}(?:\D|$))/g, '$1').toLowerCase();
+    var t = raw.replace(MATH_LEAD, '').replace(/^the\s+/i, '').replace(/(\d),(?=\d{3}(?:\D|$))/g, '$1').toLowerCase()
+      .replace(/(\d)\s*(?:dollars?|bucks|aud|usd|quid|pounds|euros?)$/, '$1');
     var m, a, b;
     if (t.length > 200 || !/\d/.test(t)) return null;
     var NUM = '\\$?(-?\\d+(?:\\.\\d+)?)';
@@ -222,7 +223,7 @@
       v = (+m[1] * 12 + +m[2]) * 0.0254; to = U[m[3]];
       return fact('units', m[1] + ' ft ' + m[2] + ' in = ' + fmt(v / to.f, 4) + ' ' + to.label, [fmt(v / to.f, 4)]);
     }
-    if ((m = t.match(new RegExp('^how many (' + UNIT_RE + ')s? (?:are |is )?(?:there )?(?:in|per|make|makes) (?:an? |one |(-?\\d+(?:\\.\\d+)?) ?)?(' + UNIT_RE + ')$')))) {
+    if ((m = t.match(new RegExp('^how many (' + UNIT_RE + ')s? (?:are |is )?(?:there )?(?:in |per |make |makes )?(?:an? |one |(-?\\d+(?:\\.\\d+)?) ?)?(' + UNIT_RE + ')$')))) {
       v = m[2] ? +m[2] : 1; from = U[m[3]]; to = U[m[1]];
     } else if ((m = t.match(new RegExp('^(-?\\d+(?:\\.\\d+)?|an?) ?(' + UNIT_RE + ') (?:to|in|into|as) (' + UNIT_RE + ')$')))) {
       v = /^a/.test(m[1]) ? 1 : +m[1]; from = U[m[2]]; to = U[m[3]];
@@ -499,7 +500,7 @@
     return null;
   }
 
-  var WEATHER = /\b(?:weather|forecast|temperature|humidity|umbrella|sunny|raining|how (?:hot|cold|warm|windy|humid)|(?:will|is) it (?:going to |gonna )?(?:be )?(?:rain|raining|snow|snowing|hot|cold|storm|stormy|sunny|windy))\b/i;
+  var WEATHER = /\b(?:weather|forecast|temperature|humidity|umbrella|sunny|raining|(?:need|take|bring|wear) (?:a |an |my )?(?:jacket|coat|raincoat|jumper)|how (?:hot|cold|warm|windy|humid)|(?:will|is) it (?:going to |gonna )?(?:be )?(?:rain|raining|snow|snowing|hot|cold|storm|stormy|sunny|windy))\b/i;
   function weatherArgs(text) {
     var t = core(text);
     if (!WEATHER.test(t) || t.length > 140) return null;

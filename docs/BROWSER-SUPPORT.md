@@ -1,4 +1,4 @@
-# Browser support matrix (Arkven 7.0)
+# Browser support matrix (Arkven 7.1)
 
 ## What 7.0 changed: the GPU in WebKit
 
@@ -27,8 +27,8 @@ answer marked "GPU" are the confirmation.
 
 ## What 5.7 changed, per browser
 
-- **Search runs in the page, not through a server.** All three browser sources
-  (Wikipedia search, Wikipedia OpenSearch, Hacker News) are reached directly,
+- **Search runs in the page, not through a server.** The browser sources (the
+  list since 7.1 is in the README) are reached directly,
   each with its own deadline, and a static host is probed once per session
   rather than before every search. This is the path Safari, Edge and a
   github.io visitor takes.
@@ -77,7 +77,8 @@ otherwise wllama (llama.cpp → WebAssembly, CPU):
 WASM is used only when `WebAssembly.validate()` accepts a minimal module (this
 catches Edge "Enhanced security"/strict mode and locked-down profiles that
 expose the object but refuse to compile). If neither runtime is usable, the
-instant local tools and web search still work and the reason is shown.
+page shows what its cards, tools and Web found, labelled as not a written answer,
+and gives the reason.
 
 The whole probe result is visible in **Settings → Diagnostics** (or `#diag`,
 or Ctrl/⌘+Shift+D).
