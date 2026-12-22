@@ -4,7 +4,7 @@ name: GPU in WebKit
 on:
   workflow_dispatch:
   push:
-    branches: [main, arkven-lab]
+    branches: [main]
     paths:
       - 'web/archiver-gpu*.js'
       - 'web/archiver-worker.js'
