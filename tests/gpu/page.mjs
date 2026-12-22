@@ -47,6 +47,11 @@ try {
   await page.waitForFunction(() => window.Archiver && window.crossOriginIsolated, null, { timeout: 60000 });
   say('browser', await page.evaluate(() => navigator.userAgent));
   await page.waitForTimeout(3000); await shot('1-loading');
+  const layout = await page.evaluate(() => { const r = (q) => document.querySelector(q).getBoundingClientRect(); return {
+    overflow: document.documentElement.scrollWidth - innerWidth, send: innerHeight - r('#sendBtn').bottom, lastAsk: r('.input-dock').top - r('#chips button:last-child').bottom,
+    font: document.fonts.check('16px Archivo'), title: Math.round(r('h1').height), plumage: document.querySelector('#plumage').width }; });
+  say('layout', layout);
+  assert.ok(layout.overflow <= 0 && layout.send >= 0 && layout.lastAsk >= 0 && layout.font && layout.plumage > 300, 'the start page fits an iPhone 14 screen');
   const t0 = Date.now();
   await page.evaluate(() => { Archiver.load().catch(() => {}); });
   let s = await until('the model starting', (x) => x.ready === 'ready' || x.phase === 'failed', 420000);
