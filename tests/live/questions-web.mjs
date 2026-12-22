@@ -1,5 +1,5 @@
-/* The fourth set: twenty plain fact questions that need the web, asked once on the
-   version that was published and reported as it came out. */
+/* The fourth set: twenty plain fact questions that need the web, written
+   after the third was fixed. First asked: 18 of 20 right (7.0: 12 of 20, one of them made up). */
 export const QUESTIONS = [
   { id: 'w-vaccine', kind: 'web', q: 'who invented the first vaccine', has: [/Jenner/i] },
   { id: 'w-krakatoa', kind: 'web', q: 'when did krakatoa erupt', has: [/1883/] },

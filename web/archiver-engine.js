@@ -2788,7 +2788,7 @@ const HELP = [
           : exact ? 'The notes hold the exact answer. State it in one or two full sentences, with the same names and numbers.'
             : found.approach === 'writing' ? 'Write what the message asks for. The notes are background.'
               : shape ? 'Answer from the notes. Keep every name, date and number the same.'
-                : (found.evidence.every((e) => e.kind === 'tool') || isShortNote(notes) ? 'Answer from the notes in one or two full sentences, and stop there. ' : 'Answer the question from the notes in the first sentence, then add the main dates and numbers. Write two to four full sentences, not a list. ') + 'Keep every name, date and number the same.') + shape;
+                : (found.evidence.every((e) => e.kind === 'tool') || isShortNote(notes) ? 'Answer from the notes in one or two full sentences, and stop there. ' : 'Answer the question from the notes in the first sentence, then add who, when and why where the notes say so. Write two to four full sentences, not a list. ') + 'Keep every name, date and number the same.') + shape;
     }
     if (gap) return 'Question: ' + t + '\n\nNote: ' + gap + '\n' + (found.missing.some((m) => m.nothing) ? 'Reply that you could not find anything reliable about this and do not know the answer, and suggest checking the spelling or pasting a source.' : 'Tell the reader this in your own words, in one or two sentences.') + ' Do not guess the facts.';
     if (!notes && STORY_SUM_RE.test(t) && found.approach !== 'writing') return t + '\n\n(Work it out in short steps, then give the answer in a full sentence.)';
@@ -2831,7 +2831,7 @@ const HELP = [
     if (known.size > 1 || facts.some((e) => datesIn(e.given).length)) for (const d of datesIn(answer)) if (!known.has(d) && !out.extra.includes(d)) out.extra.push(d);
     return out;
   }
-  const META_RE = /\bthe (?:notes?|message|question) (?:asks?|provides?|lists?|says?|states?|mentions?|contains?|gives?|does not|do not)\b|\b(?:in|from|based on) the (?:provided |given )?notes\b/i;
+  const META_RE = /^\s*notes:|\bthe main (?:dates?|numbers?|facts?) (?:and \w+ )?(?:are|is)\b|\bthe (?:notes?|message|question) (?:asks?|provides?|lists?|says?|states?|mentions?|contains?|gives?|does not|do not)\b|\b(?:in|from|based on) the (?:provided |given )?notes\b/i;
   const DATE_RE = /\b(\d{1,2})(?:st|nd|rd|th)?(?: of)? (jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*|\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.? (\d{1,2})(?!\d)/gi;
   const MONTH_NAMES = { jan: 'January', feb: 'February', mar: 'March', apr: 'April', may: 'May', jun: 'June', jul: 'July', aug: 'August', sep: 'September', oct: 'October', nov: 'November', dec: 'December' };
   const datesIn = (s) => [...String(s || '').matchAll(DATE_RE)].map((m) => Number(m[1] || m[4]) + ' ' + MONTH_NAMES[(m[2] || m[3]).toLowerCase()]);
