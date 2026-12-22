@@ -140,7 +140,7 @@ def test_retry_removes_trailing_turn_for_replacement(client):
 
 def test_bundled_runtime_cache_and_integrity(client):
     from hashlib import sha256
-    expected = "ef77cc550c47c441f0243d7d173864548164814a9565c1a9a0b8b57f82167199"
+    expected = "2655840c7eb90cd8b310a3e3394a91fae30d20012fd8274e9291d688e88325b5"
     for encoding, compressed in (("gzip", True), ("identity", False), ("gzip;q=0", False)):
         response = client.get("/static/vendor/web-llm-0.2.89.js", headers={"Accept-Encoding": encoding})
         assert response.status_code == 200
