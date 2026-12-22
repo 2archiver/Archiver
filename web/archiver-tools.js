@@ -691,7 +691,7 @@
       var rate = d && d.rates && d.rates[a.to];
       if (!rate) throw ToolError('there is no rate for ' + a.from + ' to ' + a.to, 'none');
       var total = a.amount * rate, shown = total.toLocaleString('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: total < 1 ? 4 : 2 });
-      return [{ tool: 'currency', text: fmt(a.amount) + ' ' + a.from + ' = ' + shown + ' ' + a.to + (a.amount !== 1 ? ' (1 ' + a.from + ' = ' + rate + ' ' + a.to + ')' : '') + ', at the central-bank rate of ' + longDate(new Date(d.date + 'T00:00:00Z')) + '.', exact: [shown], source: { title: a.from + ' to ' + a.to + ' exchange rate', url: 'https://frankfurter.dev/', source: 'Frankfurter' } }];
+      return [{ tool: 'currency', text: fmt(a.amount) + ' ' + a.from + ' is worth ' + shown + ' ' + a.to + '. That uses the central-bank rate of ' + longDate(new Date(d.date + 'T00:00:00Z')) + '.', exact: [shown], source: { title: a.from + ' to ' + a.to + ' exchange rate', url: 'https://frankfurter.dev/', source: 'Frankfurter' } }];
     },
     define: async function (a, ctx) {
       var d, word = a.word;
@@ -860,7 +860,7 @@
     invent: ['inventor', 'patent', 'develop'], discover: ['discovery'], work: ['transfer', 'convert', 'principl', 'mechanism'], die: ['death', 'died'], born: ['birth'], why: ['because', 'due', 'reason', 'caus', 'scatter'], differ: ['whereas', 'unlike', 'while'] };
   /* The parts of a long text that bear on a question: BM25 over short runs of
      sentences, best first, returned in the order they stand in the text. */
-  function passages(text, question, max) {
+  function passages(text, question, max, subject) {
     var chunks = [], lead = 0;
     String(text || '').split(/\n+/).forEach(function (para) {
       if (!lead && chunks.length && /^==/.test(para)) lead = chunks.length;   // an article's opening ends at its first heading
@@ -885,23 +885,28 @@
     var explains = /\bhow (?:do|does|did)\b.*\bworks?\b/i.test(question);
     if (explains && want.length > 1) want = want.filter(function (w) { return w !== 'work'; });
     var did = /\bfirst\b/i.test(question) ? want.filter(function (w) { return w !== 'first'; }).concat(Object.keys(extra)) : [];
+    if (did.length && want.length > 1) want = want.filter(function (w) { return w !== 'first'; });
+    var oneFact = /^\s*(?:who|when|where|which|what year)\b/i.test(question);
+    /* In the article about Everest, the word Everest says nothing about which part to read. */
+    var about = {}; if (want.length > terms(subject).length) terms(subject).forEach(function (w) { about[w] = 1; });
     var firstTo = did.length ? new RegExp('\\bfirst (?:\\w+ )?(?:' + did.join('|') + ')', 'i') : null;
     var scored = chunks.map(function (c, i) {
       var s = 0; Object.keys(extra).forEach(function (w) { if (bags[i][w]) s += 0.8; });
-      if (/^\s*who\b/i.test(question) && /[A-Z][a-z]+ [A-Z][a-z]+/.test(c)) s += 0.5; want.forEach(function (w) { if (bags[i][w]) s += Math.log(1 + (chunks.length - df[w] + 0.5) / (df[w] + 0.5)) * (bags[i][w] * 2.2) / (bags[i][w] + 1.2 * (0.4 + 0.6 * c.length / 300)); });
-      if (i < lead) s += explains ? 2.4 : 1.2;                                  // the opening is the article's own summary
-      if (firstTo && firstTo.test(c)) s += 2;
+      if (/^\s*who\b/i.test(question) && /[A-Z][a-z]+ [A-Z][a-z]+/.test(c)) s += 0.5; want.forEach(function (w) { if (bags[i][w]) s += (about[w] ? 0.25 : 1) * Math.log(1 + (chunks.length - df[w] + 0.5) / (df[w] + 0.5)) * (bags[i][w] * 2.2) / (bags[i][w] + 1.2 * (0.4 + 0.6 * c.length / 300)); });
+      if (i < lead) s += explains ? 2.4 : oneFact ? 2 : 1.2;                                  // the opening is the article's own summary
+      if (firstTo && firstTo.test(c)) s += /\bfirst (?:documented|recorded|confirmed|successful|known|reported|people|person|humans?)\b/i.test(c) ? 3.5 : 2;
       return { c: c, i: i, s: s + (i === 0 ? 0.6 : i === 1 ? 0.2 : 0) };
     }).sort(function (a, b) { return b.s - a.s || a.i - b.i; });
     /* One fact is wanted: only the parts nearly as good as the best one. */
-    var keep = /^\s*(?:who|when|where|which|what year)\b/i.test(question) ? 0.6 : 0.35;
+    var keep = oneFact ? 0.6 : 0.35;
     var out = [], size = 0;
     for (var k = 0; k < scored.length; k++) {
       var c = clean(scored[k].c); if (!c) continue;
       if (out.length && (size + c.length > max || scored[k].s < scored[0].s * keep)) { if (size + 80 > max || scored[k].s < scored[0].s * keep) break; continue; }
       out.push({ i: scored[k].i, c: cut(c, max) }); size += c.length + 1;
     }
-    return out.sort(function (a, b) { return a.i - b.i; }).map(function (x) { return x.c; }).join(' ');
+    /* ... and the best one first, because a small model leans on what it reads first. */
+    return (oneFact ? out : out.sort(function (a, b) { return a.i - b.i; })).map(function (x) { return x.c; }).join(' ');
   }
 
   root.ArkvenTools = {

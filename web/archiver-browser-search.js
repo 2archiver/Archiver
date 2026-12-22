@@ -283,7 +283,7 @@
         var all = (d && d.query && d.query.pages) || {};
         var text = Object.keys(all).map(function (k) { return all[k].extract || ''; })[0] || '';
         text = text.split(/\n==+ (?:See also|References|Notes|External links|Further reading|Bibliography|Sources) ==+/)[0];
-        return text.length > 200 ? tools.passages(text, q, 1100) : '';
+        return text.length > 200 ? tools.passages(text, q, 1100, name) : '';
       } catch (err) {
         if (isAborted(signal, err)) throw new DOMException('Stopped', 'AbortError');
         return '';

@@ -52,7 +52,7 @@ const goes = (q, before) => { const r = T.route(q, { now, before }); return r.ne
   ok(r.items[0].source.source === 'Open-Meteo');
   net = () => json({ date: '2026-12-22', rates: { AUD: 1.5396 } });
   r = await run('currency', { amount: 100, from: 'USD', to: 'AUD' });
-  ok(/100 USD = 153\.96 AUD/.test(r.items[0].text) && r.items[0].exact[0] === '153.96');
+  ok(/100 USD is worth 153\.96 AUD/.test(r.items[0].text) && r.items[0].exact[0] === '153.96');
   net = () => json({ en: [{ partOfSpeech: 'Noun', definitions: [{ definition: 'The <a href="/x">smell</a> of rain<script>alert(1)</script>.' }] }] });
   r = await run('define', { word: 'petrichor' });
   ok(r.items[0].text === '“petrichor” — noun: The smell of rain .', r.items[0].text);

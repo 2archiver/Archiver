@@ -1,4 +1,4 @@
-/* Arkven: an app that runs an open Qwen model in your browser, plus instant
+/* Arkven: an app that runs an open Qwen model in your browser, plus
    retrieval and text tools — on WebGPU where it exists and on a Safari-optimised
    WebAssembly runtime where it does not. Arkven did not train that model.
 
@@ -1645,7 +1645,7 @@ const HELP = [
     const s = Prep.snapshot();
     if (s.error && s.error.message) return s.error.message;
     if (s.reason) return s.reason;
-    if (!webgpu() && !wasmSupported()) return 'This browser has no usable inference runtime; instant tools remain available.';
+    if (!webgpu() && !wasmSupported()) return 'This browser cannot run the model: it has neither WebGPU nor WebAssembly.';
     return '';
   }
 
@@ -2269,7 +2269,10 @@ const HELP = [
 
   function approachKind(prompt) {
     const q = String(prompt || '');
-    for (const [kind, re] of APPROACHES) if (re.test(q)) return kind;
+    /* "What books did he write" and "who wrote Dune" ask about writing; they are not
+       requests to write something. */
+    const asksOnly = /^\s*(?:who|what|when|where|which|why)\b/i.test(q) && !/\b(?:should|could|can|do) i (?:write|say|reply)\b|\bto write\b/i.test(q);
+    for (const [kind, re] of APPROACHES) if (re.test(q) && !(asksOnly && kind === 'writing')) return kind;
     return 'general';
   }
 
@@ -2759,15 +2762,15 @@ const HELP = [
     if (notes) {
       const exact = found.evidence.some((e) => e.exact && e.exact.length);
       return 'Notes:\n' + notes + (gap ? '\n- ' + gap : '') + '\n\nQuestion: ' + t + '\n\n'
-        + (found.kind === 'self' || found.kind === 'help' ? 'You are Arkven. Reply from the notes, starting with "I\'m Arkven" and speaking as "I".'
+        + (found.kind === 'self' || found.kind === 'help' ? 'You are Arkven. Reply from the notes, starting with "I\'m Arkven," and saying what you are. Speak as "I".'
           : exact ? 'The notes hold the exact answer. State it in one or two full sentences, with the same names and numbers.'
             : found.approach === 'writing' ? 'Write what the message asks for. The notes are background.'
               : shape ? 'Answer from the notes. Keep every name, date and number the same.'
-                : (found.evidence.every((e) => e.kind === 'tool') || isShortNote(notes) ? 'Answer from the notes in one or two full sentences, and stop there. ' : 'Answer from the notes in two to four full sentences, not as a list. ') + 'Keep every name, date and number the same.') + shape;
+                : (found.evidence.every((e) => e.kind === 'tool') || isShortNote(notes) ? 'Answer from the notes in one or two full sentences, and stop there. ' : 'Answer from the notes in two or three full sentences, not as a list. ') + 'Keep every name, date and number the same.') + shape;
     }
     if (gap) return 'Question: ' + t + '\n\nNote: ' + gap + '\n' + (found.missing.some((m) => m.nothing) ? 'Reply that you could not find anything reliable about this and do not know the answer, and suggest checking the spelling or pasting a source.' : 'Tell the reader this in your own words, in one or two sentences.') + ' Do not guess the facts.';
     if (!notes && STORY_SUM_RE.test(t) && found.approach !== 'writing') return t + '\n\n(Work it out in short steps, then give the answer in a full sentence.)';
-    if (found.kind === 'talk') return t + (/\b(?:thanks?|thank you|cheers|thx|ty)\b/i.test(t) ? '\n\n(I am thanking you. Reply “You’re welcome” in your own words, in one short sentence.)' : '\n\n(This is small talk. Reply with one short, friendly sentence.)');
+    if (found.kind === 'talk') return t + (/\b(?:thanks?|thank you|cheers|thx|ty)\b/i.test(t) ? '\n\n(I am thanking you. Reply with “You’re welcome!” and one short friendly sentence.)' : '\n\n(This is small talk. Reply with one short, friendly sentence.)');
     if (found.kind === 'opinion' || (TASTE_RE.test(t) && t.length < 90)) return t + '\n\n(Give your own honest opinion in two sentences: say yes or no first, then why.)';
     return t + (shape ? '\n' + shape.trim() : '');
   }

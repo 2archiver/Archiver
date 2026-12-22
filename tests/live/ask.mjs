@@ -4,7 +4,8 @@
 
      node tests/live/ask.mjs <built site> <label> [web on|off] [shard/of]                    */
 import { chromium, webkit } from 'playwright'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
-import { serve } from '../gpu/serve.mjs'; import { QUESTIONS } from './questions.mjs';
+import { serve } from '../gpu/serve.mjs'; 
+const { QUESTIONS } = await import(process.env.ASK_SET === 'new' ? './questions-new.mjs' : './questions.mjs');
 const [, , site, label = 'page', web = 'on', shard = '0/1'] = process.argv;
 const [k, of] = shard.split('/').map(Number);
 const port = 8100 + k, server = await serve(port, path.resolve(site));
