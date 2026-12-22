@@ -82,6 +82,7 @@ function loadPage(options) {
         if (/hn\.algolia/.test(url)) return json({ hits: [] });
         return new Response('', { status: 404 });
       };
+      win.HTMLCanvasElement.prototype.getContext = () => null;   // jsdom has no canvas; the page copes without one
       win.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {} });
     }
   });
