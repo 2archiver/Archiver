@@ -1,4 +1,4 @@
-"""Web search for Archiver — keyless, multi-source, server-side.
+"""Web search for Arkven — keyless, multi-source, server-side.
 
 Wikipedia's Action API returns 403 for whole datacentre IP ranges, which is
 exactly where this app gets deployed. A single-source search therefore works on
@@ -779,7 +779,7 @@ MAX_RESULTS = 3
 # interpretation
 # --------------------------------------------------------------------------- #
 
-# What kind of thing is being asked. Archiver says which one it picked before
+# What kind of thing is being asked. Arkven says which one it picked before
 # it answers, so a misphrased question can be caught and re-asked cheaply
 # without the user having to work out what the machine misunderstood.
 _SHAPES: list[tuple[str, str]] = [
@@ -826,7 +826,7 @@ def _clean_query(query: str) -> str:
 def _subject(query: str) -> str:
     """The part of the question that is actually being asked about.
 
-    Strips the interrogative scaffolding so Archiver can repeat the question
+    Strips the interrogative scaffolding so Arkven can repeat the question
     back in its own words. "who is clavicular" -> "clavicular".
     """
     text = re.sub(r"[?!.]+\s*$", "", (query or "").strip())
@@ -1246,7 +1246,7 @@ def brief(
     corrected: str = "",
     original: str = "",
 ) -> dict[str, Any]:
-    """Read the results back: the facts, then Archiver's own read of them.
+    """Read the results back: the facts, then Arkven's own read of them.
 
     The facts are sentences lifted from the sources. The read at the end is
     built by `take.compose` from those same sentences — what kind of thing the

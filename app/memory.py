@@ -1,4 +1,4 @@
-"""Archiver — the memory engine.
+"""Arkven — the memory engine.
 
 No vector database, no external embedding API. Memories are stored in SQLite
 (next to the app, or in the browser's origin when used standalone) and scored
@@ -1207,7 +1207,7 @@ class MemoryStore:
 
     def export(self, user_id: str | None = None) -> dict:
         return {
-            "app": "Archiver",
+            "app": "Arkven",
             "version": 1,
             "exported_at": now(),
             "memories": self.all_memories(user_id=user_id),
@@ -1284,7 +1284,7 @@ class MemoryStore:
 # Extraction + distillation prompts
 # --------------------------------------------------------------------------- #
 
-EXTRACT_SYSTEM = """You are the memory-extraction stage of Archiver, a chat app with persistent memory.
+EXTRACT_SYSTEM = """You are the memory-extraction stage of Arkven, a chat app with persistent memory.
 Read the transcript and return ONLY a JSON array of durable memories worth keeping for future conversations.
 
 Rules:
@@ -1297,7 +1297,7 @@ Rules:
 
 Schema: [{"content": str, "kind": str, "importance": str, "tags": [str]}]"""
 
-DISTILL_SYSTEM = """You are the distillation stage of Archiver. Compress a conversation transcript so a future
+DISTILL_SYSTEM = """You are the distillation stage of Arkven. Compress a conversation transcript so a future
 conversation can continue it without reading the raw log.
 
 Return ONLY JSON: {"summary": str, "facts": [str], "open_threads": [str]}

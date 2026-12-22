@@ -1,4 +1,29 @@
-# Browser support matrix (Archiver 5.7)
+# Browser support matrix (Arkven 7.0)
+
+## What 7.0 changed: the GPU in WebKit
+
+WebKit runs a watchdog on every WebGPU command buffer and ends its GPU process when one
+is not finished about three seconds after it was committed. Until changeset 328314 (1
+December 2026, [bug 333642](https://bugs.webkit.org/show_bug.cgi?id=333642)) that clock
+also counts the time spent behind earlier buffers, so it is the amount of *queued* work
+that matters. Afterwards `navigator.gpu` in that page or worker returns no adapter until
+it is reloaded ([bug 331190](https://bugs.webkit.org/show_bug.cgi?id=331190), fixed in
+changeset 327008). Safari 27.2 has both.
+
+| Measured in WebKit 27.2 on a Mac runner, 2,427-token prompt | Result |
+|---|---|
+| WebLLM 0.2.89 as published | GPU process lost, no answer |
+| WebLLM 0.2.89, paced | answered; longest piece 1.3 s, writing about 6.6 tokens a second |
+| WebLLM 0.2.80, paced | answered; longest piece 0.6 s, writing about 4.4 tokens a second |
+| Same page after a crash | no adapter |
+| New worker after a crash | adapter returned |
+
+So: prompts are read in pieces (`archiver-gpu-pace.js`), all GPU access is in workers that
+can be replaced (`archiver-gpu-probe.js`, `archiver-worker.js`), and a lost GPU restarts
+the model once before the CPU runtime takes over (`archiver-prep.js`).
+
+A Mac cannot show an iPhone's memory limit. On a phone, Diagnostics → Test the GPU and one
+answer marked "GPU" are the confirmation.
 
 ## What 5.7 changed, per browser
 
@@ -33,7 +58,7 @@
   weight downloads were not run in the 5.5 test environment.
 
 
-Archiver picks a runtime per device at the moment a request first needs the
+Arkven picks a runtime per device at the moment a request first needs the
 model. It does not start a model worker on page open in Safari. On other browsers,
 only a previously cached model is restored after first paint; new downloads
 wait for a request.
@@ -65,7 +90,7 @@ or Ctrl/⌘+Shift+D).
 | Chrome Android WebGPU | since 121 on Android 12+ with Qualcomm/ARM GPUs | chromestatus.com |
 | Safari WebGPU | on by default in **Safari 26** (macOS Tahoe 26, iOS/iPadOS 26, visionOS 26), released Sept 2025; off in Safari ≤ 18.x | WebKit / Safari 26 release notes |
 | Firefox WebGPU | on by default on Windows since **141**; macOS (Apple Silicon) since ~145; Linux/Android still pending | Mozilla release notes |
-| WebLLM | 0.2.80 (vendored) | `web/vendor/` |
+| WebLLM | 0.2.89 (vendored) | `web/vendor/` |
 | wllama | 3.6.1 (vendored, one `.wasm`; threads are used only if that build and `crossOriginIsolated` allow) | `web/vendor/` |
 | Render free | 512 MB RAM, 0.1 CPU, spin-down after 15 min idle, ephemeral FS, no disks | render.com/docs/free |
 
@@ -98,18 +123,18 @@ isolated page. See [PAGES.md](PAGES.md).
 
 ## Manual test checklist
 
-Run on a fresh profile (or after "Clear cached model weights" in Diagnostics).
+Run on a fresh profile (or after "Remove the model files" in Diagnostics).
 
 **Every browser**
-- [ ] WEB on, then "search the web for the history of the Silk Road": sources appear with links, and the answer leads with the fetched text.
+- [ ] Web on, then "search the web for the history of the Silk Road": sources appear with links, and the answer leads with the fetched text.
 - [ ] Search with the model loading in the background: the page still scrolls and the composer still accepts typing.
-- [ ] Settings shows "Lower CPU priority while the model is loaded", checked.
+- [ ] Settings shows "Go easy on this device", on.
 - [ ] Page opens; no model download starts until a generative prompt.
 - [ ] Diagnostics opens from Settings, `#diag` and Ctrl/⌘+Shift+D; Escape closes; focus lands on Close.
 - [ ] `Cross-origin isolated: true` in Diagnostics.
 - [ ] A generative prompt shows the runtime (WebGPU/WASM) and reason in the audit trail.
 - [ ] Reload → model loads from cache; Diagnostics lists cached stores.
-- [ ] "Clear cached model weights" empties the stores; next prompt re-downloads with progress.
+- [ ] "Remove the model files" empties the stores; next prompt re-downloads with progress.
 - [ ] Web search still answers; search with no evidence says so.
 - [ ] DevTools console shows no CSP report-only violations for normal use.
 

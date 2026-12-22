@@ -1,3 +1,31 @@
+## 7.0 — 2026-12-23
+
+**Archiver is now Arkven.** New name, new site, and the model runs on the GPU in Safari. Engine, preparation controller and shell cache are **7.0**. Chats, settings and downloaded weights carry over: every storage key keeps its old name.
+
+### The GPU in Safari
+- **Cause.** WebKit ends its GPU process when a command buffer is not finished about three seconds after it was committed, and up to Safari 27.2 the time spent queued counts (WebKit bug 333642). WebLLM reads a prompt in one pass and queues all of it. After that, `navigator.gpu` in the same page or worker answers null for good (bug 331190), which the old Diagnostics reported as "Not available (normal on Safari)". Reproduced in WebKit 27.2 on a Mac: stock WebLLM 0.2.89 lost the device on a 2,427-token prompt; the same prompt read in pieces was answered.
+- **Paced reading** (`web/archiver-gpu-pace.js`): prompts are read in pieces sized to about half a second from the speed just measured, waiting for the GPU after each.
+- **New workers** (`web/archiver-gpu-probe.js`, `web/archiver-gpu.js`): the page never asks its own `navigator.gpu`. Every check runs in a new worker, and "no GPU" is believed only after a second one agrees.
+- **Losing the GPU is noticed and handled.** WebLLM only logs a lost device and can then wait for ever. The model worker now reports it, the model restarts on the GPU once, and the question is asked again if nothing had been shown. A second loss moves to the CPU. A GPU taken away in the background is a release, not a fault.
+- **A phone that keeps closing the tab** while the GPU starts gets the CPU runtime after two times in a row, with a button to try the GPU again.
+- **Phones use a 2,048-token context** on the GPU (4,096 elsewhere) and the short persona, for less memory and a sooner first word.
+- **WebLLM 0.2.80 → 0.2.89.** About twice the writing speed in the same WebKit test. The weights are the same files; the small compiled library downloads once more.
+- **Diagnostics** gives the reason in one sentence and has a GPU test: checked arithmetic, five seconds of paced work and room for the model.
+
+### The site
+- Black, one typeface (Archivo, served from this site), laid out for a phone first. The feathers on the start page take on colour as the model loads.
+- One Web switch instead of two, one place that says what the model runs on, and the record of how an answer was made folded to one line. The theme picker is gone.
+- Lists in answers no longer start with an empty bullet when a blank line comes before them.
+
+### Fixed on github.io, where there is no server
+- Instructions for the model, Reset settings and the backup of all chats failed with "serverless". They now work in the browser.
+- An update no longer waits behind a button inside Settings: a worker of the same release is let in quietly, and a newer one shows a bar above the message box.
+- The "New chat" shortcut on the installed app starts a new chat; the shortcut to the memory bank removed in 5.3 is gone.
+
+### Checks
+- `.github/workflows/gpu.yml` runs the built site in WebKit on a Mac with the real model, crashes the GPU process and expects an answer afterwards. It cannot stand in for a phone: memory limits there are tighter.
+- `tests/gpu-units.js` covers the pacing, the reasons and the crash ledger. A changelog check in `tests/pages.js` that could never fail now runs.
+
 ## 6.2 — 2026-12-11
 
 Fixes from testing 6.1 on Safari on iPhone 14 and in a desktop Chromium browser. Engine, preparation controller and shell cache are **6.2**.

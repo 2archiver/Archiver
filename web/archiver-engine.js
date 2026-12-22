@@ -1517,12 +1517,17 @@ const HELP = [
   /* The WebGPU runtime went away on its own (device lost, worker error). The
      controller stops the old worker first and then makes its one transition to the
      CPU runtime. Nothing reloads, and no chat is cleared. */
+  let shownAt = 0;            // when the page last came back from the background
+  if (typeof document.addEventListener === 'function') {
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'hidden') shownAt = Date.now(); });
+  }
   function onRuntimeLost(reason) {
     gpuDead = activeBackend === 'webgpu';
     if (gpuRun) gpuRun.fail(gpuLost(reason));
-    /* A phone takes the GPU away from a page in the background. That is not a fault:
+    /* A phone takes the GPU away from a page in the background, and may only say so
+       once the page is back. That is not a fault:
        let go of the model and start it again on the next question. */
-    if (document.visibilityState === 'hidden') { Prep.release('hidden'); return; }
+    if (document.visibilityState === 'hidden' || Date.now() - shownAt < 5000) { Prep.release('hidden'); return; }
     Gpu.stopped('lost', reason);
     Prep.reportRuntimeLost(reason);
   }

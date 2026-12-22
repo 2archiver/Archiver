@@ -152,21 +152,23 @@ def test_app_shell_is_gzipped_but_vendor_and_streams_are_untouched(client):
     gz = client.get("/", headers={"Accept-Encoding": "gzip"})
     assert gz.status_code == 200
     assert gz.headers.get("content-encoding") == "gzip"
-    assert "Archiver 6" in gz.text
+    assert "<title>Arkven</title>" in gz.text
     # Explicit refusal is respected.
     plain = client.get("/", headers={"Accept-Encoding": "gzip;q=0"})
     assert plain.headers.get("content-encoding") != "gzip"
-    assert "Archiver 6" in plain.text
+    assert "<title>Arkven</title>" in plain.text
     # The vendor routes keep their own single Vary header.
     vendor = client.get("/static/vendor/wllama-3.6.1.js", headers={"Accept-Encoding": "gzip"})
     assert vendor.headers["vary"] == "Accept-Encoding"
 
 
-def test_shell_carries_oled_theme_and_fixed_styles(client):
+def test_shell_is_black_and_carries_its_styles(client):
     page = client.get("/").text
-    assert 'data-theme="oled"' in page
-    assert '<option value="oled">OLED — true black</option>' in page
-    for cls in (".cursor-blink", ".mem-card", ".cl-entry",
+    # 7.0: black is the design, not a theme to pick. No light flash on open either.
+    assert '<meta name="theme-color" content="#000000">' in page
+    assert '<meta name="color-scheme" content="dark">' in page
+    assert "--black: #000;" in page and "themeSelect" not in page
+    for cls in (".cursor-blink", ".cl-entry", ".quill",
                 ".toast.err", ".dot.on", ".recall-item", ".think-live"):
         assert cls in page, cls
     # 5.1: one loading indicator. The bubble's bouncing dots are gone; the

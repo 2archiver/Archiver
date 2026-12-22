@@ -1,6 +1,6 @@
-# Archiver 5 Model Architecture & Safari Optimisation (September 2026)
+# Arkven 5 Model Architecture & Safari Optimisation (September 2026)
 
-Current production baseline: **Archiver 5.7** — the Archiver application running `Qwen2.5-0.5B-Instruct`, an open model published by Qwen that Archiver did not train, running WebLLM 0.2.80 (`Qwen2.5-0.5B-Instruct-q4f16_1-MLC` / `Qwen2.5-0.5B-Instruct-q4f32_1-MLC`) on WebGPU and `Qwen2.5-0.5B-Instruct` GGUF (`qwen2.5-0.5b-instruct-q4_0.gguf` / `-q4_k_m.gguf` / `-q8_0.gguf`) on wllama 3.6.1 for Safari/CPU. `Qwen3-0.6B` (`Qwen3-0.6B-q4f16_1-MLC` / `-q4f32_1-MLC`, and the `Qwen3-0.6B` Q4_0 / Q4_K_M / Q8_0 GGUFs) remains as an automatic fallback. Zero third-party cloud AI providers are used for in-browser generation.
+Current production baseline: **Arkven 7.0** — the Arkven application running `Qwen2.5-0.5B-Instruct`, an open model published by Qwen that Arkven did not train, running WebLLM 0.2.89 (`Qwen2.5-0.5B-Instruct-q4f16_1-MLC` / `Qwen2.5-0.5B-Instruct-q4f32_1-MLC`) on WebGPU and `Qwen2.5-0.5B-Instruct` GGUF (`qwen2.5-0.5b-instruct-q4_0.gguf` / `-q4_k_m.gguf` / `-q8_0.gguf`) on wllama 3.6.1 for Safari/CPU. `Qwen3-0.6B` (`Qwen3-0.6B-q4f16_1-MLC` / `-q4f32_1-MLC`, and the `Qwen3-0.6B` Q4_0 / Q4_K_M / Q8_0 GGUFs) remains as an automatic fallback. Zero third-party cloud AI providers are used for in-browser generation.
 
 ## Qwen2.5 is the default again (October 2026)
 

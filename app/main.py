@@ -1,4 +1,4 @@
-"""Archiver — a chat app. Conversations stay in your browser; there is no memory.
+"""Arkven — a chat app. Conversations stay in your browser; there is no memory.
 
 Run it:
     uvicorn app.main:app --host 0.0.0.0 --port 8000
@@ -269,7 +269,8 @@ If no live sources are usable, you may still give a best-effort answer from
 general knowledge but label it _unverified_ in one short phrase, and never
 invent citations or URLs for it.
 No verbose sign-offs."""
-PERSONA = """You are Archiver 5.7 — a sharp, curious, funny, open-minded assistant. The app is Archiver; the model it runs is an open-weights Qwen model that runs in this browser. Archiver did not train that model.
+# Migration only: the default shipped from 5.7 to 6.2, before the app was renamed.
+_RETIRED_PERSONA_57 = """You are Archiver 5.7 — a sharp, curious, funny, open-minded assistant. The app is Archiver; the model it runs is an open-weights Qwen model that runs in this browser. Archiver did not train that model.
 Answer the actual question first, with a real take: "it depends" with no
 recommendation is a cop-out. Have opinions and commit to them, defended with
 reasoning. Dry wit is welcome; lectures, sermons and safety boilerplate are not.
@@ -307,11 +308,13 @@ If no live sources are usable, you may still give a best-effort answer from
 general knowledge but label it _unverified_ in one short phrase, and never
 invent citations or URLs for it.
 No verbose sign-offs."""
+PERSONA = _RETIRED_PERSONA_57.replace("Archiver 5.7", "Arkven 7.0").replace("Archiver", "Arkven")
 
 # Persona values shipped by earlier versions. A bank still carrying one of these
 # has never been customised by its owner, so it is safe to upgrade it in place;
 # anything else is the user's own wording and must be left alone.
 RETIRED_PERSONAS = (
+    _RETIRED_PERSONA_57,
     _RETIRED_PERSONA_54,
     _RETIRED_PERSONA_53,
     _PERSONA_52,
@@ -549,7 +552,7 @@ async def lifespan(app: FastAPI):
         app.state.store.close()
 
 
-app = FastAPI(title="Archiver", version="6.2", lifespan=lifespan)
+app = FastAPI(title="Arkven", version="7.0", lifespan=lifespan)
 # Security headers (COOP/COEP/CSP/CORP), per-IP rate limits, a request body
 # cap and a global in-flight cap — see app/hardening.py. Added first so it is
 # the outermost layer and also covers the cookie middleware below.
@@ -1016,7 +1019,7 @@ async def health(request: Request):
     """
     st = request.app.state
     return {
-        "ok": True, "app": "Archiver", "version": "6.2", "db": DB_PATH,
+        "ok": True, "app": "Arkven", "version": "7.0", "db": DB_PATH,
         "stats": store(request).stats(user_id=get_user_id(request)),
         # Ephemeral hosts have no persistent disk: the DB is recreated on every
         # restart/redeploy. The browser compares db_created_at with the value
@@ -1075,7 +1078,7 @@ async def favicon():
 # both previously unserved: every page load logged a 404 for each, and the
 # manifest being unreachable meant "Add to Home Screen" could not install a
 # working standalone app — on iOS that is the difference between launching
-# Archiver and launching a bookmark that renders a 404.
+# Arkven and launching a bookmark that renders a 404.
 @app.get("/manifest.json")
 async def manifest():
     path = WEB_DIR / "manifest.json"
@@ -1265,7 +1268,7 @@ async def chat(request: Request, body: ChatIn):
             summaries = [m["content"] for m in history if m["role"] == "system"][-3:]
 
             # 5.3: memory removed -- nothing is recalled between turns. Conversations
-            # stay in this browser and may sync to this app server, but Archiver
+            # stay in this browser and may sync to this app server, but Arkven
             # no longer learns facts about the user.
             recalled = []
             system = build_system_prompt(c["persona"], "\n".join(summaries))
@@ -1313,7 +1316,7 @@ async def chat(request: Request, body: ChatIn):
                 await io(s.rename_session, sid, message[:60], uid)
                 yield sse("session", await io(s.get_session, sid, uid))
 
-            # 5.3: no memory extraction -- Archiver does not learn between chats.
+            # 5.3: no memory extraction -- Arkven does not learn between chats.
             distilled = None
             after = await io(s.messages, sid, 0, uid)
             threshold = int(c["distill_after"])
@@ -1431,7 +1434,7 @@ async def chat_commit(request: Request, body: CommitIn):
     if sess and sess["title"] in ("New chat", "Untitled") and body.message:
         await io(s.rename_session, sid, body.message[:60], uid)
 
-    # 5.3: no memory extraction -- Archiver does not learn between chats.
+    # 5.3: no memory extraction -- Arkven does not learn between chats.
     distilled = None
     if body.facts or body.open_threads:
         distilled = {"summary": body.summary, "facts": body.facts, "open_threads": body.open_threads}

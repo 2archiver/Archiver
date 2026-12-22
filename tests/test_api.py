@@ -15,7 +15,7 @@ def client(tmp_path, monkeypatch):
 
 
 def test_release_assets(client):
-    assert client.get("/api/health").json()["version"] == "6.2"
+    assert client.get("/api/health").json()["version"] == "7.0"
     for asset in ("archiver-comprehension.js", "archiver-engine.js", "archiver-worker.js",
                   "archiver-viewport.js", "archiver-download.js"):
         assert client.get("/static/" + asset).status_code == 200
@@ -23,15 +23,13 @@ def test_release_assets(client):
     assert 'maximum-scale=1' not in page
     assert 'id="autoAI"' not in page
     assert 'id="retryModel"' in page
-    # 6.0: the visible shell and browser search adapter match the engine release.
-    assert '<title>Archiver 6' in page
+    # 7.0: the visible shell and browser search adapter match the engine release.
+    assert '<title>Arkven<' in page
     assert 'src="static/archiver-browser-search.js"' in page
     assert 'id="disclosureModel"' not in page
     # 5.1: settings apply as they change, so there is nothing to press.
     assert 'id="saveSettings"' not in page
     assert 'Apply settings' not in page
-    # 5.1: the start page carries the badge, not a second copy of the logo.
-    assert 'start-emblem' not in page
     assert 'id="brandMark"' in page, 'the sidebar logo stays'
     assert 'class="topbar-mark"' in page, 'and so does the top bar logo'
     # 5.1: one loading indicator, not the dots and the status line together.
@@ -112,7 +110,7 @@ def test_default_migration_preserves_custom_persona(client):
     store.set_setting("persona", main.RETIRED_PERSONAS[0], uid)
     main.apply_defaults(store, uid)
     assert store.get_setting("persona", user_id=uid) == main.PERSONA
-    assert "Archiver 5" in store.get_setting("persona", user_id=uid)
+    assert "Arkven 7" in store.get_setting("persona", user_id=uid)
 
 
 def test_restore_defaults_replaces_custom_settings(client):
@@ -208,7 +206,7 @@ def test_health_performs_no_outbound_fetch(client, monkeypatch):
     response = client.get("/api/health")
     assert response.status_code == 200
     assert response.json()["ok"] is True
-    assert response.json()["version"] == "6.2"
+    assert response.json()["version"] == "7.0"
     assert calls == []
 
 
@@ -309,14 +307,14 @@ def test_server_timeout_is_raised_for_waking_instance():
 
 
 def test_persona_mentions_concurrent_search_and_unverified_fallback():
-    """Archiver 5 persona mentions the new behaviour and our own model."""
-    assert "Archiver 5" in main.PERSONA
+    """The default persona names the app and the search behaviour."""
+    assert "Arkven 7" in main.PERSONA
     assert "concurrently" in main.PERSONA
     assert "unverified" in main.PERSONA
 
 
 def test_settings_default_mentions_local_provider_41(client):
-    """Settings endpoint returns the Archiver 5 default model label and excludes anthropic."""
+    """Settings endpoint returns the default model label and excludes anthropic."""
     body = client.get("/api/settings").json()
     assert body["model"] == "Qwen 2.5 0.5B Instruct (in-browser)"
     assert body["providers"]["local"]["default_model"] == "Qwen 2.5 0.5B Instruct (in-browser)"
@@ -356,10 +354,10 @@ def test_docs_match_the_release():
     assert "## 5.5 — 2026-10-08" in changelog, changelog[:40]
     assert changelog.index("## 5.5 —") < changelog.index("## 5.3 —"), 'newest release leads'
     assert "1,561" in changelog
-    assert readme.startswith("# Archiver 6")
+    assert readme.startswith("# Arkven")
     # Current claims never say Archiver trained its own model. Historical
     # entries keep their wording; the README is the current statement.
     current = readme.split("## New in 5.3", 1)[0]
     assert "our own model" not in current.lower(), "the current README section"
     assert "1,561 cards" in readme
-    assert "Archiver 5.7" in upgrade
+    assert "Arkven 7.0" in upgrade

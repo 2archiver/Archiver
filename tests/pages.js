@@ -28,7 +28,7 @@ const has = (p) => fs.existsSync(path.join(out, p));
 for (const f of ['index.html', 'manifest.json', 'favicon.svg', 'apple-touch-icon.png', 'archiver-coi-sw.js'])
   check(has(f), `site root carries ${f}`);
 for (const f of ['static/archiver-knowledge.js', 'static/archiver-engine.js', 'static/archiver-worker.js',
-                 'static/archiver-prep.js', 'static/archiver-quiet.js', 'static/archiver-browser-search.js',
+                 'static/archiver-prep.js', 'static/archiver-quiet.js', 'static/archiver-browser-search.js', 'static/archiver-gpu.js', 'static/archiver-gpu-probe.js', 'static/archiver-gpu-pace.js', 'static/archiver-plumage.js', 'static/fonts/archivo-var.woff2',
                  'static/archiver-sha256.js', 'static/archiver-hash-worker.js',
                  'static/discord-banner.jpg', 'static/vendor/wllama-3.6.1.wasm', 'static/vendor/web-llm-0.2.89.js'])
   check(has(f), `static/ carries ${f}`);
@@ -63,13 +63,14 @@ check(/function schedulePaint/.test(idx) && /t - paintLast < 250/.test(idx),
   'index.html: preparation progress repaints are coalesced');
 /* The changelog is a flat timeline. 5.7 shipped with an unclosed card, so every
    older release rendered inside it (and 5.5 inside 5.6 before that). */
+/* 7.0: this function used to be handed to check() without being called, so it always passed. */
 check((() => {
   /* Each release card opens with its own heading. A card that is never closed
      leaves the next heading one level deeper, with no .cl-entry in front of it. */
   const versions = (idx.match(/class="cl-ver">([0-9][0-9.x\u2013-]*)/g) || []).map((m) => m.split('>')[1]);
   const owned = (idx.match(/<div class="cl-entry"[^>]*>\s*<div class="cl-head"><span class="cl-ver">/g) || []).length;
-  return versions.length >= 12 && owned === versions.length && versions[0] === '5.7';
-}), 'index.html: every changelog card owns its heading, newest (5.7) first');
+  return versions.length >= 12 && owned === versions.length && versions[0] === '7.0';
+})(), 'index.html: every changelog card owns its heading, newest (7.0) first');
 /* 5.7: the quiet-mode switch is in Settings and reads the controller state. */
 check(/id="ecoToggle"/.test(idx) && /Archiver\.setQuietMode|ArchiverPrep\.setQuiet/.test(idx),
   'index.html: quiet mode has a Settings switch wired to the controller');

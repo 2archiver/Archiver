@@ -26,6 +26,7 @@ test:
 	node tests/search.js
 	node tests/quiet.js
 	node tests/sw.js
+	node tests/gpu-units.js
 	@NODE_PATH=. node tests/page.js
 	node --experimental-vm-modules tests/prep.js
 	node --experimental-vm-modules tests/model.js

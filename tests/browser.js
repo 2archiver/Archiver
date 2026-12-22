@@ -47,17 +47,7 @@ const { chromium } = require('playwright');
       assert.ok(dimensions.width <= dimensions.viewport, `no horizontal overflow at ${width}`);
       assert.ok(dimensions.bottom <= dimensions.height, `composer visible at ${width}x${height}`);
     }
-    // Explicit themes must change both surface and text, irrespective of OS.
-    const themeColors = [];
-    for (const theme of ['light', 'dark']) {
-      themeColors.push(await page.evaluate(theme => {
-        document.documentElement.dataset.theme = theme;
-        const body = getComputedStyle(document.body);
-        const input = getComputedStyle(document.querySelector('.input-box'));
-        return [body.backgroundColor, body.color, input.backgroundColor];
-      }, theme));
-    }
-    assert.notDeepEqual(themeColors[0], themeColors[1]);
+    assert.equal(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), 'rgb(0, 0, 0)', 'black, whatever the system theme');
     // Untrusted pasted text remains text, even in assistant extracts.
     await send('summarize: <img src=x onerror="window.__xss=1">. Safe sentence.');
     assert.equal(await page.evaluate(() => window.__xss), undefined);
@@ -68,15 +58,15 @@ const { chromium } = require('playwright');
     const searchRequest = page.waitForRequest('**/api/search?*');
     await page.locator('#sendBtn').click();
     await searchRequest;
-    await page.locator('#cbStop').click();
+    await page.locator('#sendBtn').click();
     await page.waitForFunction(() => document.querySelector('#sendBtn').dataset.stopping === 'false');
-    assert.match(await page.locator('.msg-row.ai .msg-body').last().textContent(), /stopped/);
+    assert.match(await page.locator('.msg-row.ai .msg-body').last().textContent(), /Stopped/);
     await page.locator('#toggleSearch').click();
     assert.match(await send('2+2'), /4/);
     const download = page.waitForEvent('download');
     await page.locator('#exportBtn').click();
-    assert.equal((await download).suggestedFilename(), 'archiver-conversation.md');
+    assert.equal((await download).suggestedFilename(), 'arkven-conversation.md');
     assert.deepEqual(errors, []);
-    console.log('Browser checks passed: local latency under blocked server, 5 viewports, themes, escaping, Stop, next turn, and local export.');
+    console.log('Browser checks passed: local latency under blocked server, 5 viewports, black, escaping, Stop, next turn, and local export.');
   } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exit(1); });

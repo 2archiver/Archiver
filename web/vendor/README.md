@@ -1,7 +1,7 @@
 # Vendored browser inference runtimes
 
 Two runtimes are shipped with the website, both unmodified, both same-origin,
-both served precompressed with versioned immutable caching. Archiver picks
+both served precompressed with versioned immutable caching. Arkven picks
 between them automatically at initialization; the visitor never chooses,
 installs or downloads anything by hand.
 
@@ -10,8 +10,8 @@ installs or downloads anything by hand.
 | WebLLM 0.2.89 (WebGPU) | `web-llm-0.2.89.js`, `.js.gz` | The browser returns a usable WebGPU adapter | Apache-2.0 |
 | wllama 3.6.1 (llama.cpp → WebAssembly) | `wllama-3.6.1.js`, `.wasm`, `.js.gz`, `.wasm.gz` | No usable WebGPU adapter, but WebAssembly workers exist | MIT |
 
-The WASM runtime is not a nice-to-have. Safari on iOS and iPadOS ships WebGPU
-switched off on most OS versions and desktop Firefox gates it, so a GPU-only
+The WASM runtime is not a nice-to-have. Safari before version 26 ships WebGPU
+switched off and desktop Firefox gates it, so a GPU-only
 runtime means "no generation at all" for a large share of visitors, with no
 fix available inside the app. llama.cpp compiled to WebAssembly needs no GPU
 and no browser flag. It is slower, and the UI says so.

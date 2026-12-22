@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Start Archiver. Usage: ./run.sh [port]
+# Start Arkven. Usage: ./run.sh [port]
 set -euo pipefail
 cd "$(dirname "$0")"
 # Prefer an explicit argument, then the platform's $PORT (Fly, Railway, etc.),

@@ -134,10 +134,9 @@ async function waitForAnswer(doc, pattern) {
   check(guarded === 2, 'a sideways scroll of the rail is put back to 0');
 
   /* ---- SEARCH is a real control ---- */
-  doc.getElementById('cbSearch').click();
+  doc.getElementById('toggleSearch').click();
   await sleep(30);
-  check(doc.getElementById('cbSearch').getAttribute('aria-pressed') === 'true', 'SEARCH reports its pressed state');
-  check(doc.getElementById('toggleSearch').getAttribute('aria-pressed') === 'true', 'both SEARCH controls agree');
+  check(doc.getElementById('toggleSearch').getAttribute('aria-pressed') === 'true', 'Web reports its pressed state');
 
   /* ---- a search on a static host answers from the web ---- */
   const input = doc.getElementById('chatInput');
@@ -193,7 +192,7 @@ async function waitForAnswer(doc, pattern) {
       }
       return pieces.join('');
     };
-    doc.getElementById('cbSearch').click();            // back off: no web call
+    doc.getElementById('toggleSearch').click();        // back off: no web call
     await sleep(20);
     const streamInput = doc.getElementById('chatInput');
     streamInput.value = 'Tell me about the Silk Road routes';
@@ -214,6 +213,39 @@ async function waitForAnswer(doc, pattern) {
     check(!!done && !!done.querySelector('b'), 'the finished answer is rendered as markdown');
     check(!done || !done.querySelector('.cursor-blink'), 'the cursor is gone once the answer is complete');
     win.Archiver.chat = chat;
+  }
+
+  /* ---- 7.0: what used to need a server works without one ---- */
+  {
+    const persona = doc.getElementById('setPersona');
+    persona.value = 'Answer in one line.';
+    persona.dispatchEvent(new win.Event('input', { bubbles: true }));
+    await sleep(700);
+    check(JSON.parse(win.localStorage.getItem('archiver.settings.v1')).persona === 'Answer in one line.', 'instructions for the model are saved in the browser');
+    check(doc.querySelectorAll('.toast.err').length === 0, 'and saving them reports no server error');
+    let saved = null;
+    win.ArchiverDownload.save = (text, name) => { saved = { name, data: JSON.parse(text) }; };
+    doc.getElementById('exportArchive').click();
+    check(saved && /^arkven-backup-.*\.json$/.test(saved.name) && saved.data.chats.length === 1 && saved.data.chats[0].messages.length >= 4, 'the backup holds the chat and its messages');
+    win.confirm = () => true;
+    doc.getElementById('restoreDefaults').click();
+    await sleep(50);
+    check(persona.value === '' && win.localStorage.getItem('archiver.settings.v1') === null, 'reset clears them');
+    check(win.localStorage.getItem('archiver_sessions_v3').length > 10, 'and keeps the chats');
+  }
+
+  /* ---- Diagnostics: the reason the GPU is not used, in a sentence ---- */
+  {
+    doc.getElementById('runtimeChip').click();
+    await sleep(200);
+    const card = doc.querySelector('.gpu-card');
+    check(!!card && /GPU/.test(card.querySelector('.verdict').textContent), 'the chip opens Diagnostics on the GPU verdict');
+    for (let i = 0; i < 30 && card.querySelector('.why').textContent.length < 20; i++) await sleep(100);
+    check(card.querySelector('.why').textContent.length > 20, 'with a reason: ' + card.querySelector('.why').textContent);
+    check(!!doc.getElementById('gpuTest'), 'and a test to run');
+    check(!/Archiver(?! until| before)/.test(doc.getElementById('shell').textContent + card.textContent), 'the old name is gone from the screen');
+    doc.querySelector('#archiverDiag .icon-btn').click();
+    check(!doc.getElementById('archiverDiag'), 'and closes');
   }
 
   /* ---- a hidden tab gives the runtime back, after the delay ---- */

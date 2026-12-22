@@ -1,4 +1,4 @@
-"""Archiver's own read of a set of search results.
+"""Arkven's own read of a set of search results.
 
 3.2 closed every web answer with a section headed "Additional Thoughts &
 Lateral Angles". Its text was chosen by keyword bucket: one paragraph for any
@@ -410,7 +410,7 @@ _ALLEGED = re.compile(
     re.I,
 )
 
-# Words Archiver's own sentences never use. Quoted source text is left alone;
+# Words Arkven's own sentences never use. Quoted source text is left alone;
 # the test suite checks the templates against this list.
 HEDGES = re.compile(
     r"\b(?:arguably|perhaps|maybe|possibly|it depends|might be|could be|somewhat|"
@@ -1001,7 +1001,7 @@ def compose(
     level: str,
     technical: bool,
 ) -> dict[str, Any]:
-    """Archiver's read, plus the one-line plan that produced it.
+    """Arkven's read, plus the one-line plan that produced it.
 
     Returns {"text": paragraph, "plan": one sentence, "kind": ..., "gaps": [...]}.
     Empty text when there is nothing retrieved to read.
