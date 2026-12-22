@@ -834,6 +834,18 @@ async function check(name, fn) {
     assert.equal(resets, 1); assert.match(given(f), /^Do this now/);
   });
 
+  await check('1914–18 in a card allows 1918 in the answer', async () => {
+    const f = await fixture({ chunks: ['World War I ran from 1914 to 1918 and had around 17 million dead.'] });
+    let resets = 0;
+    await f.A.chat('difference between ww1 and ww2', [], { onReset: () => resets++ });
+    assert.equal(resets, 0, f.A.trace().steps.join(' | '));
+  });
+
+  await check('it does not thank itself', async () => {
+    const f = await fixture({ chunks: ["You're welcome, Arkven! ", "I'm glad to help."] });
+    assert.equal(await f.A.chat('thanks bro', []), "You're welcome! I'm glad to help.");
+  });
+
   await check('a sum told as a story is worked out, not looked up', async () => {
     const f = await fixture(); let asked = 0;
     f.stats.fetch = async () => { asked++; throw new TypeError('Failed to fetch'); };

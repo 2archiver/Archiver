@@ -2530,6 +2530,7 @@ const HELP = [
 
   /* What sort of message this is, before anything is looked up. "hey yo" must not become
      a web search, and "what are you" is about the app. */
+  const CASUAL_RE = /^(?:(?:ok|okay|yea|yeah|nah|lol|haha|awesome|cool|sweet|nice|legend|hi|hey|hello|yo|sup|g'?day|thanks|thank you|thankyou|thx|ty|ta|cheers)\b[\s,!.]*)+(?:(?:so much|very much|heaps|a lot|there|bro|bruh|man|mate|dude|buddy|arkven)\b[\s,!.]*)*[\s!.?]*$/i;
   function messageKind(t) {
     const norm = normalise(t);
     if (/^(?:help|\?|commands?|what can (?:you|arkven) do|what (?:are you|do you) (?:able to|good at).*|how (?:do|can) i use (?:this|you|arkven))[\s?.!]*$/i.test(t)) return 'help';
@@ -2537,6 +2538,7 @@ const HELP = [
       || /\b(?:are you|do you have|can you be)\b.*\b(?:conscious|sentient|self.aware|feelings|alive)\b|\byour (?:version|limitations|capabilities)\b|\bcompare (?:yourself|you)\b|\bhow do you compare\b/i.test(t)
       || CONVO.some((c) => (c.k === 'self' || c.k === 'selfCompare') && (c.re.test(norm) || c.re.test(t)))) return 'self';
     if (GO_ON_RE.test(t)) return 'more';
+    if (CASUAL_RE.test(t)) return 'talk';
     const collapsed = norm.replace(/([a-z])\1{2,}/g, '$1$1');
     const hit = CONVO.find((c) => c.re.test(norm) || c.re.test(collapsed) || c.re.test(t));
     if (hit && !TALK_SKIP.has(hit.k)) return 'talk';
@@ -2788,8 +2790,8 @@ const HELP = [
     /* "The message asks for his books, and the notes provide a list": true, and no answer. */
     if (META_RE.test(answer)) out.meta = true;
     for (const e of facts) for (const x of (e.exact || [])) if (!flat(answer).includes(flat(x))) out.missing.push(x);
-    const allowed = numbersIn(facts.map((e) => e.given).join(' ') + ' ' + question + ' ' + new Date().getDate() + ' ' + new Date().getFullYear() + ' ' + (previousAnswer || ''));
-    for (const n of numbersIn(answer)) {
+    const allowed = numbersIn(facts.map((e) => e.given).join(' ').replace(/\b(\d\d)(\d\d)[–-](\d\d)\b(?!\d)/g, '$& $1$3') + ' ' + question + ' ' + new Date().getDate() + ' ' + new Date().getFullYear() + ' ' + (previousAnswer || ''));
+    for (const n of numbersIn(String(answer).replace(/\b\d+(?:st|nd|rd|th)\b/g, ' '))) {
       if (n.replace(/\D/g, '').length < 2) continue;
       const v = Number(n);
       const year = /^\d{4}$/.test(n) && v > 1000 && v < 2200;
@@ -3117,7 +3119,7 @@ const HELP = [
         if (opts.onStatus) opts.onStatus('Checking the facts…');
         const first = generated;
         opts.onReset();
-        const strict = await runOnce([messages[0], { role: 'user', content: 'Notes:\n' + lines.join('\n') + '\n\nQuestion: ' + t + '\n\nReply in one to three short sentences, giving the facts themselves. Do not mention notes. Use only names and numbers from the notes' + (verdict.missing.length ? ', and include ' + verdict.missing.join(' and ') : '') + '.' }], Math.min(200, maxTokens), false, 0);
+        const strict = await runOnce([messages[0], { role: 'user', content: 'Notes:\n' + lines.join('\n') + '\n\nQuestion: ' + t + '\n\nReply in one to three short sentences, giving the facts themselves. Do not mention notes. Keep the main dates and numbers, and use no others' + (verdict.missing.length ? ', and include ' + verdict.missing.join(' and ') : '') + '.' }], Math.min(200, maxTokens), false, 0);
         const second = checkFacts(strict, found, t);
         if (!isBlankAnswer(strict) && second.missing.length + second.extra.length + (second.meta ? 1 : 0) <= verdict.missing.length + verdict.extra.length + (verdict.meta ? 1 : 0)) { generated = strict; verdict = second; }
         else { generated = first; opts.onReset(); display.reset(); }
