@@ -38,3 +38,16 @@ jobs:
       - run: npm install --no-save playwright@1.66.1 && npx playwright install --with-deps chromium
       - run: python3 scripts/build_pages.py --out _site
       - run: node tests/live/pick.mjs _site
+  suite:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - run: pip install ruff && make lint
+      - run: python3 -m venv .venv && .venv/bin/pip install -r requirements.txt pytest
+      - run: npm install --no-save jsdom
+      - run: make test
