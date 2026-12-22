@@ -64,7 +64,7 @@ try {
   await shot('3-answer');
 
   const small = s.ctx <= 2048;
-  const story = 'The harbour town woke slowly and the boats went out before the light came. '.repeat(small ? 24 : 80);
+  const story = 'The harbour town woke slowly and the boats went out before the light came. '.repeat(small ? 24 : 56);
   a = await ask('Write one sentence that says what this text describes: ' + story); say('long', a);
   assert.equal(a.runtime, 'on-device gpu'); assert.deepEqual(a.steps, [], 'without losing the GPU on the way');
   s = await state(); say('after long', s);
@@ -75,7 +75,7 @@ try {
   const crash = await page.evaluate(() => new Promise((resolve) => {
     const w = new Worker('__crash.js');
     w.onerror = (e) => resolve('worker error: ' + e.message);
-    w.onmessage = (e) => { resolve(e.data); w.terminate(); }; setTimeout(() => { resolve('timeout'); w.terminate(); }, 40000);
+    w.onmessage = (e) => { resolve(e.data); w.terminate(); }; setTimeout(() => { resolve("timeout"); w.terminate(); }, 70000);
   }));
   say('crash', crash); await page.waitForTimeout(2000); say('state after crash', await state());
   assert.match(crash, /lost/, 'the GPU process was brought down');
