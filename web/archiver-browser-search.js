@@ -4,7 +4,13 @@
    Sources are browser-reachable and CORS-enabled:
      * Wikipedia (action=query&list=search + extracts, origin=*)
      * Wikipedia OpenSearch (a cheaper second attempt, same site)
+     * Mwmbl, a non-profit general web search (no key: 1,000 searches a month and one a
+       second for each visitor's address; results are CC BY-NC-SA)
      * Hacker News (Algolia API)
+
+   7.1: the leading Wikipedia page is read in full and only the parts that bear on the
+   question are kept (ArkvenTools.passages). An article's opening paragraph is often not
+   where the answer is, and a small model cannot answer from what it was not given.
 
    5.7 rewrote this module around three measured complaints:
 
@@ -74,23 +80,37 @@
   function rankTokens(text) {
     return String(text || '').toLowerCase().replace(/[^a-z0-9\u00c0-\u024f]+/g, ' ').trim().split(/\s+/).filter(Boolean);
   }
+  var ASKING = /^(?:cause|caused|causes|happen|happened|work|works|worked|do|difference|between|mean|means|meaning|explain|describe|first|main|reason|reasons|history|use|used|made|make|makes|get|become|became|can|could|should|would|has|have|had|it|its|his|her|their|he|she|they|there|this|that|some|any|many|much|please|vs|versus)$/;
+  function keywords(q) {
+    /* "who first climbed Mount Everest": the article is Mount Everest. */
+    var did = String(q || '').match(/^who\s+(?:first\s+)?(?!is\b|was\b|are\b|were\b)[a-z]+\s+(.+)$/i);
+    if (did) q = did[1];
+    var words = String(q || '').replace(/[?!.,"“”]+/g, ' ').trim().split(/\s+/).filter(function (w) { var k = w.toLowerCase().replace(/'s$/, ''); return k && !RANK_STOP.test(k) && !ASKING.test(k); });
+    return words.join(' ');
+  }
   function rankHits(hits, query) {
     var q = String(query || '');
-    var terms = rankTokens(q).filter(function (t) { return !RANK_STOP.test(t); });
+    /* "when did the Titanic sink" and "Sinking of the Titanic" are the same words. */
+    var root1 = function (t) { return t.length > 4 ? t.replace(/(?:ing|ed|es|s)$/, '') : t; };
+    var terms = rankTokens(q).filter(function (t) { return !RANK_STOP.test(t); }).map(root1);
     var winner = /\b(?:who|which\s+\w+)\s+(?:won|wins|win)\b|\bwinners?\b|\bchampions?\b|\bresult\b|\bfinal\s+score\b/i.test(q);
+    var known = false;
     var scored = (hits || []).map(function (h, i) {
-      var title = rankTokens(h && h.title);
+      var title = rankTokens(h && h.title).filter(function (t) { return !/^(?:of|the)$/.test(t); }).map(root1);
       var matched = 0;
       terms.forEach(function (t) { if (title.indexOf(t) !== -1) matched++; });
       var extra = title.filter(function (t) { return terms.indexOf(t) === -1; }).length;
       var score = matched * 10 - extra;
+      if (matched && matched >= terms.length / 2 || matched && !extra) known = true;
       if (winner) {
         if (/\bfinals?\b/i.test(h && h.title)) score += 6;
         if (/\b(?:group|qualification|qualifying|squads?|bids?|draw|seeding)\b/i.test(h && h.title)) score -= 6;
       }
       return { h: h, i: i, score: score };
     });
-    scored.sort(function (a, b) { return (b.score - a.score) || (a.i - b.i); });
+    /* No title is about the question: "Dead Man's Walk" shares one word with "walk on the
+       Moon". Wikipedia's own order knows better then. */
+    if (known) scored.sort(function (a, b) { return (b.score - a.score) || (a.i - b.i); });
     return scored.map(function (s) { return s.h; });
   }
 
@@ -213,20 +233,23 @@
         source: item.source || 'web',
         quote: quote.slice(0, 1200),
         short: short,
-        extract: extract.slice(0, 1200)
+        extract: extract.slice(0, 1200),
+        rank: item.rank || 0
       });
     }
 
     /* Wikipedia's search API first, then its extracts in one request for every
        title at once. Two round trips total, not one per result. */
     async function wikipedia() {
-      var hits = await wikiSearchApi(q);
-      if (!hits.length) {
-        var subject = extractSubject(q);
-        if (subject) hits = await wikiSearchApi(subject);
-      }
+      /* The subject on its own finds the article about it. The whole question finds pages
+         that happen to share its words: "what caused the chernobyl disaster" led with
+         "Effects of the Chernobyl disaster". */
+      var why = /^why\b/i.test(q);           // "why is the sky blue" is not about the colour called sky blue
+      var short = why ? q : keywords(q);
+      var hits = await wikiSearchApi(short || q);
+      if (!hits.length && short !== q) hits = await wikiSearchApi(q);
       providers.wikipedia = hits.length;
-      hits = rankHits(hits, q).slice(0, n);
+      hits = (why ? hits : rankHits(hits, /\b(?:won|wins?)\b/i.test(q) ? q : short || q)).slice(0, n);
       var titles = hits.map(function (h) { return h.title; }).filter(Boolean).slice(0, n);
       if (!titles.length) return;
       var exUrl = 'https://en.wikipedia.org/w/api.php?action=query&prop=extracts|info&exintro=1&explaintext=1'
@@ -239,6 +262,7 @@
         if (isAborted(signal, err)) throw new DOMException('Stopped', 'AbortError');
         errors.push('wikipedia-extracts: ' + errorText(err));
       }
+      var full = await readLeading(titles[0]);
       var byTitle = {};
       Object.keys(pages).forEach(function (id) {
         var p = pages[id];
@@ -248,10 +272,51 @@
         var p = byTitle[h.title] || {};
         var extract = String(p.extract || '').replace(/\s+/g, ' ').trim();
         var snippet = decodeHtml(h.snippet || '');
-        var body = extract || snippet;
+        var body = (h.title === titles[0] && full) || extract || snippet;
         var pageUrl = p.fullurl || ('https://en.wikipedia.org/wiki/' + encodeURIComponent(String(h.title).replace(/ /g, '_')));
-        add({ title: h.title, url: pageUrl, source: 'Wikipedia', quote: body, short: body, extract: body });
+        add({ title: h.title, url: pageUrl, source: 'Wikipedia', quote: body, short: body, extract: body, rank: h.title === titles[0] ? 3 : 1 });
       });
+    }
+
+    /* The whole leading article, cut down to the passages about the question. Optional:
+       without it the article's opening is used, as before. */
+    async function readLeading(name) {
+      var tools = root.ArkvenTools;
+      if (!tools || !name) return '';
+      try {
+        var d = await timedFetch('https://en.wikipedia.org/w/api.php?action=query&prop=extracts&explaintext=1&redirects=1&titles='
+          + encodeURIComponent(name) + '&format=json&origin=*', signal, ms, 0);
+        var all = (d && d.query && d.query.pages) || {};
+        var text = Object.keys(all).map(function (k) { return all[k].extract || ''; })[0] || '';
+        text = text.split(/\n==+ (?:See also|References|Notes|External links|Further reading|Bibliography|Sources) ==+/)[0];
+        return text.length > 200 ? tools.passages(text, q, 1100, name) : '';
+      } catch (err) {
+        if (isAborted(signal, err)) throw new DOMException('Stopped', 'AbortError');
+        return '';
+      }
+    }
+
+    /* The wider web. One request a question, which is what its keyless plan allows. A
+       result has to share most of the question's words, because a small index returns
+       something for everything. */
+    async function mwmbl() {
+      var data = await timedFetch('https://api.mwmbl.org/api/v2/search/?q=' + encodeURIComponent(extractSubject(q) || q), signal, ms, 0);
+      var list = Array.isArray(data) ? data : (data && (data.results || data.items)) || [];
+      var words = rankTokens(q).filter(function (t) { return !RANK_STOP.test(t); });
+      var flat = function (v) { return Array.isArray(v) ? v.map(function (x) { return x && x.value != null ? x.value : String(x || ''); }).join('') : String(v || ''); };
+      var kept = 0;
+      list.slice(0, 20).forEach(function (r) {
+        if (kept >= 3) return;
+        var title = decodeHtml(flat(r.title)), body = decodeHtml(flat(r.extract || r.content || r.description)), url = String(r.url || '');
+        if (!/^https?:\/\//.test(url) || /\.wikipedia\.org\//.test(url) || body.length < 60) return;
+        var bag = rankTokens(title + ' ' + body);
+        var hit = words.filter(function (w) { return bag.indexOf(w) !== -1; }).length;
+        if (!words.length || hit / words.length < 0.6) return;
+        kept++;
+        var host = ''; try { host = new URL(url).hostname.replace(/^www\./, ''); } catch (_) { return; }
+        add({ title: title || host, url: url, source: host, quote: body, short: body, extract: body, rank: 2 });
+      });
+      providers.mwmbl = kept;
     }
 
     async function wikiSearchApi(term) {
@@ -325,8 +390,20 @@
         errors.push('hackernews: ' + errorText(e));
       }
     })();
-    await Promise.all([wikiAttempt, hnAttempt]);
+    var webAttempt = (async function () {
+      try { await mwmbl(); } catch (e) {
+        if (isAborted(signal, e)) throw new DOMException('Stopped', 'AbortError');
+        errors.push('mwmbl: ' + errorText(e));
+      }
+    })();
+    await Promise.all([wikiAttempt, hnAttempt, webAttempt]);
+    /* Best evidence first, whatever order the answers arrived in: the page that was read,
+       then the wider web, then other Wikipedia pages, then discussions. */
+    results = results.map(function (r, i) { return { r: r, i: i }; })
+      .sort(function (a, b) { return (b.r.rank - a.r.rank) || (a.i - b.i); }).map(function (x) { delete x.r.rank; return x.r; });
     if (signal && signal.aborted) throw new DOMException('Stopped', 'AbortError');
+    /* The source that matters most is the one named when nothing came back. */
+    errors.sort(function (a, b) { return (/^wikipedia/.test(b) ? 1 : 0) - (/^wikipedia/.test(a) ? 1 : 0); });
 
     if (!results.length) {
       return {
@@ -359,7 +436,7 @@
       headline: headline,
       voice: voice,
       take: '',
-      plan: 'Browser search: query Wikipedia and Hacker News directly from this page, lead with the strongest source, and cite the rest.',
+      plan: 'Browser search: ask Wikipedia, Mwmbl and Hacker News directly from this page and lead with the strongest source.',
       confidence: top.length >= 2 ? 'moderate' : 'low',
       consensus: [],
       sources: top.length,

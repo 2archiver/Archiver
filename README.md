@@ -7,11 +7,28 @@ An assistant that runs in your browser. The model downloads once and then answer
 ## What it does
 
 - **Runs an open model on your GPU.** Qwen 2.5 0.5B Instruct through WebGPU (WebLLM), on desktop browsers and in Safari 26 or newer. Where a browser offers no GPU, the same model runs on the CPU through WebAssembly (wllama).
-- **Knows 1,561 cards without the model.** History, science, health, technology and everyday questions are answered at once and work offline.
-- **Looks things up when you turn on Web.** Sources are listed under the answer.
+- **Writes every answer with the model.** Its source material is 1,561 cards on history, science, health, technology and everyday questions, which work offline, and the web. What it used is listed under the answer.
+- **Looks things up.** Web is on until you turn it off. The browser asks each source directly; there is no server or proxy in between.
+- **Works things out exactly.** Sums, percentages, dates, time zones and units are calculated by the page, and the model writes up the result.
+- **Checks what it wrote.** An answer that changes a tool's result, or adds a number its sources do not have, is written again once. What still does not match is named under the answer.
 - **Keeps your chats in your browser.** You can save one chat as Markdown or all of them as one JSON file.
 
 The model is small. It is good for short writing, rephrasing and explaining; do not rely on it for facts.
+
+## What Web reads
+
+| Source | Used for | Terms |
+|---|---|---|
+| Wikipedia | articles, the news lists | CC BY-SA |
+| Wikidata | single facts, such as who leads a country | CC0 |
+| Wiktionary | definitions | CC BY-SA |
+| [Mwmbl](https://mwmbl.org) | general web search | CC BY-NC-SA, 1,000 searches a month per visitor |
+| Hacker News, through Algolia | technology stories and threads | public search API |
+| [Open-Meteo](https://open-meteo.com) | weather and place names | CC BY 4.0, non-commercial |
+| [Frankfurter](https://frankfurter.dev) | exchange rates from central banks | free |
+| GitHub | the README of a project you link | the project's own licence |
+
+A page on github.io can only read sites that allow it, so a link to an ordinary website cannot be opened. Paste its text instead. What comes back from the web is treated as text to quote: it never chooses a tool and never runs.
 
 ## The GPU in Safari
 
@@ -51,6 +68,8 @@ Then open `http://localhost:8000`.
 ```bash
 make test
 ```
+
+`tests/live/ask.mjs` asks the built page a set of questions with the real model and the real web, and prints every answer.
 
 The check that needs a real GPU runs in GitHub Actions: the built site in WebKit on a Mac, with the real model ([.github/workflows/gpu.yml](.github/workflows/gpu.yml)).
 

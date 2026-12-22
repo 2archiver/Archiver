@@ -28,7 +28,7 @@ const has = (p) => fs.existsSync(path.join(out, p));
 for (const f of ['index.html', 'manifest.json', 'favicon.svg', 'apple-touch-icon.png', 'archiver-coi-sw.js'])
   check(has(f), `site root carries ${f}`);
 for (const f of ['static/archiver-knowledge.js', 'static/archiver-engine.js', 'static/archiver-worker.js',
-                 'static/archiver-prep.js', 'static/archiver-quiet.js', 'static/archiver-browser-search.js', 'static/archiver-gpu.js', 'static/archiver-gpu-probe.js', 'static/archiver-gpu-pace.js', 'static/archiver-plumage.js', 'static/fonts/archivo-var.woff2',
+                 'static/archiver-prep.js', 'static/archiver-quiet.js', 'static/archiver-browser-search.js', 'static/archiver-tools.js', 'static/archiver-gpu.js', 'static/archiver-gpu-probe.js', 'static/archiver-gpu-pace.js', 'static/archiver-plumage.js', 'static/fonts/archivo-var.woff2',
                  'static/archiver-sha256.js', 'static/archiver-hash-worker.js',
                  'static/discord-banner.jpg', 'static/vendor/wllama-3.6.1.wasm', 'static/vendor/web-llm-0.2.89.js'])
   check(has(f), `static/ carries ${f}`);
@@ -69,8 +69,8 @@ check((() => {
      leaves the next heading one level deeper, with no .cl-entry in front of it. */
   const versions = (idx.match(/class="cl-ver">([0-9][0-9.x\u2013-]*)/g) || []).map((m) => m.split('>')[1]);
   const owned = (idx.match(/<div class="cl-entry"[^>]*>\s*<div class="cl-head"><span class="cl-ver">/g) || []).length;
-  return versions.length >= 12 && owned === versions.length && versions[0] === '7.0';
-})(), 'index.html: every changelog card owns its heading, newest (7.0) first');
+  return versions.length >= 12 && owned === versions.length && versions[0] === '7.1';
+})(), 'index.html: every changelog card owns its heading, newest (7.1) first');
 /* 5.7: the quiet-mode switch is in Settings and reads the controller state. */
 check(/id="ecoToggle"/.test(idx) && /Archiver\.setQuietMode|ArchiverPrep\.setQuiet/.test(idx),
   'index.html: quiet mode has a Settings switch wired to the controller');
@@ -89,7 +89,7 @@ check(engine.includes('quietThreads(') && prep.includes('ArchiverQuiet'),
   'engine and controller use the quiet-mode CPU policy');
 check(engine.includes('ArchiverBrowserSearch.search(query, limit, signal, onStatus)'),
   'engine: a static-host 404 falls back to browser search even if the module installed late');
-check(engine.includes("ANSWER_POLICY = 'grounding-7.0'"),
+check(engine.includes("ANSWER_POLICY = 'model-writes-7.1'"),
   'engine: answers cached under the 5.5 grounding rule are not served again');
 check(!/cdn\.jsdelivr|unpkg\.com/.test(engine + prep), 'no CDN hosts in the engine or the controller');
 

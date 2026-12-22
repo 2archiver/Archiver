@@ -157,7 +157,7 @@
     var first = await probe(gpu, env);
     if (!first.ok) return first;
     var out = { ok: false, code: 'error', reason: '', f16: first.f16, gpu: first.gpu, checks: [] };
-    var device = null;
+    var device = null, where = '';
     try {
       var found = await findAdapter(gpu);
       if (!found.adapter) return fail('no-adapter', '', { gpu: first.gpu });
@@ -206,6 +206,7 @@
       var rounds = 1, longest = 0, pieces = 0, done = 0, t0 = t();
       while (t() - t0 < 5000) {
         var p0 = t();
+        where = ', ' + ((p0 - t0) / 1000).toFixed(1) + ' s into the paced work (' + pieces + ' pieces done, longest ' + Math.round(longest) + ' ms, last size ' + rounds + ')';
         submit(rounds, false);
         await raceLost(device, device.queue.onSubmittedWorkDone());
         var ms = t() - p0;
@@ -220,6 +221,7 @@
 
       /* 3. Room for the model: 320 MB in the 64 MB buffers a model would use. */
       say('Reserving memory for the model');
+      where = ' while reserving memory for the model';
       var held = [];
       device.pushErrorScope('out-of-memory');
       for (var h = 0; h < 5; h++) { var big = mk(NEEDS.canary, usage.STORAGE | usage.COPY_DST); device.queue.writeBuffer(big, NEEDS.canary - 4, new Uint32Array([1])); held.push(big); }
@@ -232,7 +234,7 @@
       return out;
     } catch (err) {
       out.code = err && err.lost ? 'lost' : 'error';
-      out.reason = (err && err.lost ? 'The GPU stopped during the test: ' : 'The GPU test failed: ') + String((err && err.message) || err);
+      out.reason = (err && err.lost ? 'The GPU stopped during the test: ' : 'The GPU test failed: ') + String((err && err.message) || err) + where + '.';
       return out;
     } finally {
       try { if (device) device.destroy(); } catch (_) {}

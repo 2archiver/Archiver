@@ -135,9 +135,18 @@ async function waitForAnswer(doc, pattern) {
   check(guarded === 2, 'a sideways scroll of the rail is put back to 0');
 
   /* ---- SEARCH is a real control ---- */
-  doc.getElementById('toggleSearch').click();
-  await sleep(30);
-  check(doc.getElementById('toggleSearch').getAttribute('aria-pressed') === 'true', 'Web reports its pressed state');
+  const webBtn = doc.getElementById('toggleSearch');
+  check(webBtn.getAttribute('aria-pressed') === 'true', 'Web is on for a first visit');
+  webBtn.click();
+  check(webBtn.getAttribute('aria-pressed') === 'false' && win.localStorage.getItem('archiver.web') === 'off', 'turning it off is reported and kept');
+  webBtn.click();
+  check(webBtn.getAttribute('aria-pressed') === 'true', 'and it turns back on');
+  Object.defineProperty(win.navigator, 'onLine', { value: false, configurable: true });
+  win.dispatchEvent(new win.Event('offline'));
+  check(/Offline/.test(webBtn.textContent) && !webBtn.classList.contains('on'), 'without a connection the switch says so');
+  Object.defineProperty(win.navigator, 'onLine', { value: true, configurable: true });
+  win.dispatchEvent(new win.Event('online'));
+  check(/Web/.test(webBtn.textContent) && webBtn.classList.contains('on'), 'and recovers with it');
 
   /* ---- a search on a static host answers from the web ---- */
   const input = doc.getElementById('chatInput');
@@ -152,6 +161,14 @@ async function waitForAnswer(doc, pattern) {
   check(calls.filter((u) => u.includes('wikipedia.org')).length >= 1, 'Wikipedia was called directly from the page');
   check(doc.querySelectorAll('.toast.err').length === 0, 'no error toast');
   check(!doc.querySelector('.think-live'), 'the thinking indicator was removed when the answer landed');
+
+  /* ---- a stored card is a source that opens in place ---- */
+  input.value = 'when did world war 2 end';
+  input.dispatchEvent(new win.Event('input', { bubbles: true }));
+  doc.getElementById('sendBtn').click();
+  const cardRow = await waitForAnswer(doc, /8 May 1945/);
+  const cardBox = cardRow && cardRow.querySelector('details.src-card');
+  check(!!cardBox && /Arkven card/.test(cardBox.textContent) && /8 May 1945/.test(cardBox.querySelector('p').textContent), 'the card can be read under the answer');
 
   /* ---- quiet mode: switch, persistence, coalesced paints ---- */
   const eco = doc.getElementById('ecoToggle');

@@ -15,7 +15,7 @@ def client(tmp_path, monkeypatch):
 
 
 def test_release_assets(client):
-    assert client.get("/api/health").json()["version"] == "7.0"
+    assert client.get("/api/health").json()["version"] == "7.1"
     for asset in ("archiver-comprehension.js", "archiver-engine.js", "archiver-worker.js",
                   "archiver-viewport.js", "archiver-download.js"):
         assert client.get("/static/" + asset).status_code == 200
@@ -206,7 +206,7 @@ def test_health_performs_no_outbound_fetch(client, monkeypatch):
     response = client.get("/api/health")
     assert response.status_code == 200
     assert response.json()["ok"] is True
-    assert response.json()["version"] == "7.0"
+    assert response.json()["version"] == "7.1"
     assert calls == []
 
 
@@ -360,4 +360,4 @@ def test_docs_match_the_release():
     current = readme.split("## New in 5.3", 1)[0]
     assert "our own model" not in current.lower(), "the current README section"
     assert "1,561 cards" in readme
-    assert "Arkven 7.0" in upgrade
+    assert "Arkven 7.1" in upgrade

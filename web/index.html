@@ -176,6 +176,8 @@ a { color: var(--live); text-underline-offset: 3px; }
 .src-pills { margin-top: 14px; border-top: 1px solid var(--line); }
 .src-pill { display: flex; align-items: baseline; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); text-decoration: none; color: var(--ink); font-size: 14.5px; line-height: 1.35; }
 .src-pill .n { color: var(--ink-3); font-variant-numeric: tabular-nums; } .src-pill .title { flex: 1; min-width: 0; } .src-pill .host { color: var(--ink-3); font-size: 13px; }
+.src-card { margin: 0; } .src-card > summary { cursor: pointer; list-style: none; } .src-card > summary::-webkit-details-marker { display: none; }
+.src-card p { margin: 10px 0; padding-left: 18px; color: var(--ink-2); font-size: 14.5px; line-height: 1.5; } .src-card .refs { color: var(--ink-3); font-size: 13px; }
 .answer-trace, .recall { margin-top: 2px; font-size: 14px; color: var(--ink-2); }
 .answer-trace > summary, .recall > summary { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; cursor: pointer; list-style: none; color: var(--ink-3); font-size: 13.5px; font-variant-numeric: tabular-nums; }
 .answer-trace > summary::-webkit-details-marker, .recall > summary::-webkit-details-marker { display: none; }
@@ -328,7 +330,7 @@ a { color: var(--live); text-underline-offset: 3px; }
           <textarea id="chatInput" class="input-textarea" rows="1" aria-label="Message Arkven" placeholder="Ask anything"
             enterkeyhint="send" autocapitalize="sentences" autocomplete="off" spellcheck="true" maxlength="8000"></textarea>
           <div class="composer-tools">
-            <button class="web-btn" id="toggleSearch" aria-pressed="false" title="Look things up on the web and cite the sources"><svg aria-hidden="true"><use href="#i-web"/></svg>Web</button>
+            <button class="web-btn" id="toggleSearch" aria-pressed="false" title="When this is on, questions about facts are looked up on open sources such as Wikipedia"><svg aria-hidden="true"><use href="#i-web"/></svg><span class="t">Web</span></button>
             <span class="composer-status" id="composerStatus" role="status" aria-live="polite"></span>
             <button class="send-btn" id="sendBtn" aria-label="Send message" disabled>
               <svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg>
@@ -373,10 +375,14 @@ a { color: var(--live); text-underline-offset: 3px; }
       </section>
       <section class="sec">
         <h3>How it should answer</h3>
-        <p>Added to every open-ended question. Leave it empty for the usual manner.</p>
+        <p>Added to every question. Leave it empty for the usual manner.</p>
         <textarea id="setPersona" spellcheck="true" aria-label="Instructions for the model" placeholder="For example: keep answers under five sentences."></textarea>
         <label class="field-label" for="setSearchCount">Web sources per question, 1 to 3</label>
         <input id="setSearchCount" type="number" inputmode="numeric" min="1" max="3" value="3">
+      </section>
+      <section class="sec">
+        <h3>What Web reads</h3>
+        <p>With Web on, the words being looked up go from this browser straight to the source that fits: <a href="https://en.wikipedia.org" target="_blank" rel="noopener">Wikipedia</a>, <a href="https://www.wikidata.org" target="_blank" rel="noopener">Wikidata</a> and <a href="https://en.wiktionary.org" target="_blank" rel="noopener">Wiktionary</a>, <a href="https://mwmbl.org" target="_blank" rel="noopener">Mwmbl</a> for general web search, <a href="https://hn.algolia.com" target="_blank" rel="noopener">Hacker News</a>, <a href="https://open-meteo.com" target="_blank" rel="noopener">weather data by Open-Meteo.com</a>, <a href="https://frankfurter.dev" target="_blank" rel="noopener">Frankfurter</a> for exchange rates, and GitHub for a project's README. The model itself always runs here. Turn Web off to send nothing.</p>
       </section>
       <section class="sec">
         <h3>Your chats</h3>
@@ -387,7 +393,7 @@ a { color: var(--live); text-underline-offset: 3px; }
         </div>
       </section>
       <section class="sec">
-        <h3>Arkven <span id="aboutVersion">7.0</span></h3>
+        <h3>Arkven <span id="aboutVersion">7.1</span></h3>
         <p>Called Archiver before version 7. The model is an open one published by Qwen; Arkven did not train it.</p>
         <div class="row-btns">
           <button class="btn sm" id="openChangelog" type="button">What changed</button>
@@ -405,6 +411,16 @@ a { color: var(--live); text-underline-offset: 3px; }
     <header class="sheet-head"><h2 id="clTitle">What changed</h2><button class="icon-btn" id="closeChangelog" aria-label="Close"><svg aria-hidden="true"><use href="#i-x"/></svg></button></header>
     <div class="sheet-body">
       <p class="cl-intro">Newest first. Entries before 7.0 use the old name, Archiver.</p>
+        <div class="cl-entry">
+          <div class="cl-head"><span class="cl-ver">7.1</span><span class="cl-date">2026-12-23</span></div>
+          <div class="cl-title">The model writes every answer, with more to work from</div>
+          <ul class="cl-list">
+            <li><b>No more instant answers.</b> A stored card used to be shown as it was. Now the model reads the card and writes the answer, and the card is listed under it so you can compare.</li>
+            <li><b>More of the web.</b> Whole Wikipedia articles instead of their first lines, general web search, single facts from Wikidata, definitions, news, weather and exchange rates. Web is on until you turn it off.</li>
+            <li><b>Tools.</b> Sums, dates, time zones and units are worked out exactly and handed to the model. Paste a link to a Wikipedia article, a GitHub project or a Hacker News thread and it is read; most other sites do not allow that.</li>
+            <li><b>Checked before you see it.</b> If an answer changes a tool's result or adds a number that is not in its sources, it is written again, and what still does not match is named under it.</li>
+          </ul>
+        </div>
         <div class="cl-entry">
           <div class="cl-head"><span class="cl-ver">7.0</span><span class="cl-date">2026-12-23</span></div>
           <div class="cl-title">Archiver is now Arkven, with a fix for the GPU in Safari</div>
@@ -622,6 +638,7 @@ a { color: var(--live); text-underline-offset: 3px; }
 <script src="static/archiver-viewport.js" defer></script>
 <script src="static/archiver-sha256.js" defer></script>
 <script src="static/archiver-quiet.js" defer></script>
+<script src="static/archiver-tools.js" defer></script>
 <script src="static/archiver-prep.js" defer></script>
 <script src="static/archiver-gpu.js" defer></script>
 <script src="static/archiver-engine.js" defer></script>
@@ -733,7 +750,7 @@ a { color: var(--live); text-underline-offset: 3px; }
   const SETTINGS_KEY = 'archiver.settings.v1';
   const localSettings = () => { try { return JSON.parse(storageGet(SETTINGS_KEY, 'null')); } catch (_) { return null; } };
 
-  const APP_VERSION = '7.0';
+  const APP_VERSION = '7.1';
   const icon = (name) => '<svg aria-hidden="true"><use href="#i-' + name + '"/></svg>';
 
   const state = {
@@ -1036,6 +1053,8 @@ a { color: var(--live); text-underline-offset: 3px; }
     'web + local': 'Read from the web',
     'on-device gpu': 'GPU',
     'on-device cpu': 'CPU',
+    'command': 'Done in this browser',
+    'no model': 'No model could run',
     'on-device cache': 'Answered before, kept in this browser',
     'local card · no model': 'Answered from stored knowledge',
     'error': 'Failed'
@@ -1065,6 +1084,9 @@ a { color: var(--live); text-underline-offset: 3px; }
     if (ev.memories) facts.push(ev.memories + ' saved memor' + (ev.memories === 1 ? 'y' : 'ies'));
     const factLine = facts.length ? '<div class="answer-trace-facts">' + facts.map(f => '<span>' + f + '</span>').join('') + '</div>' : '';
     const label = [RUNTIME_LABELS[path.runtime] || path.runtime || 'How this was answered'];
+    const tools = (ev.tools || []).filter(t => t !== 'page');
+    if (tools.length) label.push(tools.slice(0, 2).join(' and '));
+    if (ev.unchecked) label.push('from memory, not checked');
     if (out.rate && /^on-device [gc]pu$/.test(path.runtime)) label.push(out.rate + ' tokens a second');
     if (out.firstMs && /^on-device [gc]pu$/.test(path.runtime)) label.push('first word after ' + (out.firstMs / 1000).toFixed(1) + ' s');
     return '<details class="answer-trace">'
@@ -1092,9 +1114,6 @@ a { color: var(--live); text-underline-offset: 3px; }
       };
     }
     const steps = trace.steps.slice();
-    if (searchRequested && !(trace.evidence || {}).sources) {
-      steps.push('WEB was requested for this turn; the trail above says whether a source came back.');
-    }
     const ev = Object.assign({}, trace.evidence || {});
     return {
       runtime: trace.runtime || (usedModel ? 'on-device gpu' : 'instant local'),
@@ -1115,10 +1134,16 @@ a { color: var(--live); text-underline-offset: 3px; }
   function sourcesBox(list) {
     if (!list || !list.length) return '';
     return '<div class="src-pills">'
-      + list.map((s, i) =>
-        '<a class="src-pill" href="' + esc(s.url) + '" target="_blank" rel="noopener noreferrer">'
-        + '<span class="n">' + (i + 1) + '</span><span class="title">' + esc(s.title) + '</span><span class="host">' + esc(s.source) + '</span></a>'
-      ).join('')
+      + list.map((s, i) => {
+        const line = '<span class="n">' + (i + 1) + '</span><span class="title">' + esc(s.title) + '</span><span class="host">' + esc(s.source) + '</span>';
+        /* A stored card has no address: it opens in place, so the answer can be compared
+           with what it was written from. */
+        if (!/^https?:\/\//.test(s.url || '')) {
+          return '<details class="src-card"><summary class="src-pill">' + line + '</summary><p>' + esc(s.text || '') + '</p>'
+            + (s.refs && s.refs.length ? '<p class="refs">From: ' + esc(s.refs.join(', ')) + '</p>' : '') + '</details>';
+        }
+        return '<a class="src-pill" href="' + esc(s.url) + '" target="_blank" rel="noopener noreferrer">' + line + '</a>';
+      }).join('')
       + '</div>';
   }
 
@@ -1191,7 +1216,7 @@ a { color: var(--live); text-underline-offset: 3px; }
     state.abort = new AbortController();
     const signal = state.abort.signal;
     $('#composerStatus').textContent = '';
-    setThinking(state.search ? 'Searching the web…' : 'Reading your question…');
+    setThinking('Reading your question…');
     const A = window.Archiver;
     let acc = '', frame = null, usedModel = false, answerPath = null;
     /* 5.7 — stream without re-rendering the whole answer every frame.
@@ -1240,20 +1265,18 @@ a { color: var(--live); text-underline-offset: 3px; }
       await new Promise(resolve => requestAnimationFrame(resolve));
       if (signal.aborted) throw new DOMException('Stopped', 'AbortError');
 
-      if (!state.search && /\b(weather|forecast|price|stock|score|news today|today's|cost of|how much is|who won.*20(2[4-9]|3[0-9])|current|tonight|live |2026|2025)\b/i.test(text)) {
-        setTimeout(() => toast('This may need today’s facts. Turn on Web to look it up.'), 350);
-      }
-
       const searchLimit = Math.min(parseInt(storageGet('archiver.searchCount', '3'), 10) || 3, 3);
       const answer = await A.chat(prep.message, prep.history || [], {
         system: prep.system, search: state.search, signal,
         searchLimit,
         onDelta,
+        /* The engine takes a reply back when its facts did not hold and writes it again. */
+        onReset: () => { acc = ''; streamDirty = true; body.textContent = ''; },
         onGeneration: () => { usedModel = true; },
         onStatus: (s) => {
           setThinking(s);
           schedulePaint();
-          $('#toggleSearch').classList.toggle('searching', /search/i.test(s || ''));
+          $('#toggleSearch').classList.toggle('searching', /search|checking the|dictionary|headlines|page…|place…|looking that up/i.test(s || ''));
         }
       });
 
@@ -1283,6 +1306,10 @@ a { color: var(--live); text-underline-offset: 3px; }
 
       const foot = $('.msg-foot', aEl);
       if (sources.length) foot.insertAdjacentHTML('beforebegin', sourcesBox(sources));
+      if (sources.some(x => x.url) && storageGet('archiver.web.told', '') !== '1') {
+        storageSet('archiver.web.told', '1');
+        toast('Web is on, so this was looked up on open sources. Tap Web to turn it off.');
+      }
       if (answerPath) foot.insertAdjacentHTML('beforebegin', answerPathBox(answerPath));
 
       // Save assistant turn to LocalStore immediately
@@ -1291,7 +1318,7 @@ a { color: var(--live); text-underline-offset: 3px; }
         content: answer,
         created_at: Date.now() / 1000,
         process: answerPath,
-        sources: sources.length ? sources.map(x => ({ url: x.url, title: x.title, source: x.source })) : undefined
+        sources: sources.length ? sources.map(x => ({ url: x.url, title: x.title, source: x.source, text: x.text, refs: x.refs && x.refs.length ? x.refs : undefined })) : undefined
       };
       LocalStore.addMessage(sid, aiMsg);
 
@@ -1669,12 +1696,23 @@ a { color: var(--live); text-underline-offset: 3px; }
       }
     });
 
+    /* Web is on unless it was turned off here before. The choice is kept. */
+    const paintSearch = () => {
+      const offline = navigator.onLine === false;
+      $('#toggleSearch').classList.toggle('on', state.search && !offline);
+      $('#toggleSearch').setAttribute('aria-pressed', String(state.search));
+      $('#toggleSearch .t').textContent = offline ? 'Offline' : 'Web';
+    };
     const toggleSearch = () => {
       state.search = !state.search;
-      $('#toggleSearch').classList.toggle('on', state.search);
-      $('#toggleSearch').setAttribute('aria-pressed', String(state.search));
+      storageSet('archiver.web', state.search ? 'on' : 'off');
+      paintSearch();
     };
+    state.search = storageGet('archiver.web', 'on') !== 'off';
     $('#toggleSearch').onclick = toggleSearch;
+    window.addEventListener('online', paintSearch);
+    window.addEventListener('offline', paintSearch);
+    paintSearch();
 
     const closeLeft = () => shell.classList.remove('side-open');
     const closeAll = () => shell.classList.remove('side-open');

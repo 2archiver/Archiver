@@ -1,3 +1,34 @@
+## 7.1 — 2026-12-23
+
+**The model writes every answer, and it has much more to work from.** The model is the same, Qwen 2.5 0.5B Instruct. Engine, preparation controller and shell cache are **7.1**.
+
+### No more instant answers
+- A stored card, a sum, a greeting or a repeated question used to be answered without the model. Now the page gathers the material and the model writes from it, on the GPU where there is one. The answer cache is gone.
+- The model starts loading while the sources are being fetched. If the GPU is not available the same model writes on the CPU, and if no model can run at all the page shows what it found and says that it is not a written answer.
+- `teach:`, `forget:` and "what have you learned" are commands, not questions, and still act at once.
+
+### More of the web
+- **Whole Wikipedia articles**, cut down to the passages about the question, instead of the first lines; general web search through **Mwmbl**; single facts from **Wikidata**; definitions from **Wiktionary**; weather from **Open-Meteo**; exchange rates from **Frankfurter**; news from Wikipedia's news lists, then Hacker News; the README of a GitHub project.
+- All of them are asked straight from the browser, without a key and without a proxy. A link to a site that does not let other pages read it gets that answer, and a request to paste the text.
+- **Web is on until it is turned off**, and the first lookup says so. Offline, the button says Offline and nothing is sent.
+
+### Tools
+- Sums, percentages, dates, time zones, units and letter counts are worked out by the page and handed to the model.
+- The page chooses the tool. In a test of 20 messages the model chose right 6 times and the page's rules 17 times (`tests/live/pick.mjs`).
+- What comes back from the web is quoted text: it is stripped of markup and chat markers, never chooses a tool and is never followed to another address.
+
+### Checks on what the model wrote
+- An answer that leaves out a tool's result, or holds a number or a date that is not in its sources, is written again once. After that a tool's own line replaces it, or the answer names what does not match.
+- Sentences that share almost nothing with the sources are taken out, and a model that starts to repeat itself is stopped.
+- Every source is listed under the answer. A card opens in place, so the answer can be compared with it.
+
+### Tests
+- `tests/live/ask.mjs` asks the built page real questions with the real model and the real web, and looks for the key facts in the answer. Three sets of new questions, each scored the first time it was asked and before anything it showed was fixed: 20 of 24, 15 of 22 and 18 of 20. Version 7.0, as it shipped with Web off, got 8, 8 and 12. The first set, which the prompts were tuned on, went from 23 to 38 of 41.
+- **What the model still gets wrong.** It can pick the wrong name or date from an article (it said Elisha Gray invented the telephone), join two true facts into a false sentence, leave details out, and fail sums told as a story ("all but 9 run away").
+- `tests/tools.js` covers the tools and hostile or broken sources.
+- The WebKit check now crashes the GPU with the stock runtime and a long prompt, which is Safari's real fault, and expects the next answer on the GPU. It has not completed yet: GitHub had no Mac free for it.
+- The GPU test in Diagnostics says how far it got if the GPU stops during it.
+
 ## 7.0 — 2026-12-23
 
 **Archiver is now Arkven.** New name, new site, and a fix for running the model on the GPU in Safari. Engine, preparation controller and shell cache are **7.0**. Chats, settings and downloaded weights carry over: every storage key keeps its old name.

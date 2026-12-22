@@ -32,12 +32,18 @@ MODEL_HOSTS = (
 
 # Where a browser-side search may read from when the page is served by this
 # server (the public site is static and has no CSP of ours, but people also run
-# this app locally, and an enforced policy must not block WEB). Wikipedia's
-# OpenSearch + extracts API and Hacker News' Algolia index are the two sources
-# archiver-browser-search.js uses.
+# this app locally, and an enforced policy must not block Web). These are the hosts
+# archiver-browser-search.js and archiver-tools.js read; raw.githubusercontent.com is
+# already among the model hosts.
 SEARCH_HOSTS = (
     "https://en.wikipedia.org",
+    "https://en.wiktionary.org",
+    "https://www.wikidata.org",
+    "https://api.mwmbl.org",
     "https://hn.algolia.com",
+    "https://api.open-meteo.com",
+    "https://geocoding-api.open-meteo.com",
+    "https://api.frankfurter.dev",
 )
 
 

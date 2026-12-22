@@ -9,11 +9,10 @@
 - **No root `/api/` calls.** Server calls go through the page's `api()` helper,
   which rebases through `ABS()` and is disabled when the server is not
   reachable. On Pages the server is unreachable by design, so no call is made.
-- **Shell cache `archiver-shell-v5.7.0`.** The service worker deletes only its
+- **Shell cache `archiver-shell-v7.1.0`.** The service worker deletes only its
   own older `archiver-shell-*` caches. Other origins' caches and the model
   cache are not touched.
-- **Answer cache is tied to the grounding policy** (`grounding-5.7`). An answer
-  stored under an older policy is regenerated, not replayed.
+- **There is no answer cache since 7.1.** Every answer is written by the model.
 - **Cross-origin isolation bootstrap is kept.** The one-time service-worker
   bootstrap still supplies the COOP/COEP headers that Pages cannot send.
 - **Search no longer pays for a server that is not there.** The browser-search
@@ -127,8 +126,8 @@ and from then on:
 
 - **Server sync** (session mirroring, settings store) is skipped silently —
   chats still save and reload from this browser.
-- **Live web search** needs the optional backend and cannot retrieve sources on
-  Pages; local knowledge and on-device generation remain available.
+- **Live web search** goes from the browser straight to the sources listed in the
+  README. The optional backend's own search is not used.
 - **Settings → Export archive** says it needs the server and points at the
   per-conversation Download, which is browser-local.
 - There is no startup warning toast; the local app opens immediately. Actions

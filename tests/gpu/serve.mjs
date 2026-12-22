@@ -7,9 +7,9 @@ export function serve(port, root) {
     let p = decodeURIComponent(req.url.split('?')[0]);
     if (!p.startsWith('/Archiver/')) { res.writeHead(404); res.end(); return; }
     p = p.slice('/Archiver'.length); if (p.endsWith('/')) p += 'index.html';
-    const crash = p === '/__crash.js' && new URL('./crash.js', import.meta.url).pathname;
-    const file = crash || path.join(root, p);
-    if ((!crash && !file.startsWith(root + path.sep)) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); res.end(); return; }
+    const extra = p === '/__unpaced.js' && new URL('./unpaced.js', import.meta.url).pathname;
+    const file = extra || path.join(root, p);
+    if ((!extra && !file.startsWith(root + path.sep)) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); res.end(); return; }
     res.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream' });
     fs.createReadStream(file).pipe(res);
   });
