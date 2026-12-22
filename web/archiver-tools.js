@@ -528,6 +528,7 @@
     var m = t.match(/\b(?:news|headlines|happening|happened)\b.*?\b(?:about|on|in|from|with|regarding|for)\s+(?:the\s+)?(.+?)(?:\s+(?:today|now|right now|this week|lately|recently))?$/i)
       || t.match(/^(?:what(?:'?s| is) the\s+)?(?:the\s+)?(?:any\s+)?(?:latest|recent|todays|today'?s|breaking|top|current)?\s*(.+?)\s+(?:news|headlines)\b/i);
     var topic = m ? m[1].replace(/^(?:the|any|latest|recent|today'?s|breaking|top|current|some|what'?s|is|in|world|global)\s*/i, '').trim() : '';
+    topic = topic.replace(/^(?:what(?:'?s| is| are)?|tell me|give me|show me|is there|any|the|in|latest|recent)(?:\s+(?:is|are|in|on|the|any|some|latest|recent|today'?s))*(?:\s+|$)/i, '');
     if (/^(?:the world|world|today|now|news|latest|recent|any|the|what|whats|current|breaking|top)?$/i.test(topic)) topic = '';
     return { topic: topic };
   }

@@ -32,7 +32,7 @@ const goes = (q, before) => { const r = T.route(q, { now, before }); return r.ne
   for (const [q, want] of [
     ['100 usd to aud', 'currency {"amount":100,"from":"USD","to":"AUD"}'], ['how much is 50 euros in australian dollars', 'currency {"amount":50,"from":"EUR","to":"AUD"}'], ['usd to aud', 'currency {"amount":1,"from":"USD","to":"AUD"}'],
     ["what's the weather in brisbane tomorrow", 'weather {"place":"brisbane","when":"tomorrow"}'], ['will it rain today', 'weather {"place":"","when":"today"}'], ['is it hot in dubai right now', 'weather {"place":"dubai","when":""}'],
-    ['what does ephemeral mean', 'define {"word":"ephemeral"}'], ['latest news', 'news {"topic":""}'], ['news about brisbane', 'news {"topic":"brisbane"}'], ["what's happening in ukraine", 'news {"topic":"ukraine"}'],
+    ['what does ephemeral mean', 'define {"word":"ephemeral"}'], ['latest news', 'news {"topic":""}'], ['what is in the news today', 'news {"topic":""}'], ['any brisbane news', 'news {"topic":"brisbane"}'], ['news about brisbane', 'news {"topic":"brisbane"}'], ["what's happening in ukraine", 'news {"topic":"ukraine"}'],
     /* Things that look like a tool and are not. */
     ['1939-1945', 'none'], ['what was d-day', 'none'], ['24/7', 'none'], ['9/11', 'none'], ['write a poem about rain', 'none'], ['why is the sky blue', 'none'], ['what is the meaning of life', 'none'],
     ['what is the temperature of the sun', 'none'], ['hello', 'none'], ['how much is a ps5', 'none'], ['tell me a story about the weather', 'none']

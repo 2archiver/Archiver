@@ -6,12 +6,12 @@
    1. the model loads onto the GPU and answers;
    2. a prompt long enough to trip WebKit's three-second watchdog when read in one go is
       answered, and the GPU is still there afterwards;
-   3. the GPU process is made to crash from another worker, and the next question is
-      answered on the GPU again, without a page reload;
+   3. the browser's GPU process is killed, and the next question is answered on the GPU
+      again, without a page reload;
    4. the on-page GPU test passes. */
 import { webkit, chromium } from 'playwright';
 import assert from 'node:assert/strict';
-import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
+import fs from 'node:fs'; import { execFileSync } from 'node:child_process'; import os from 'node:os'; import path from 'node:path';
 import { serve } from './serve.mjs';
 
 const [, , site = '_site', shots = 'shots'] = process.argv;
@@ -70,15 +70,15 @@ try {
   s = await state(); say('after long', s);
   assert.equal(s.backend, 'webgpu');
 
-  /* Bring the GPU process down the way a stock runtime does: queue far more than three
-     seconds of work at once, from a worker of its own. */
-  const crash = await page.evaluate(() => new Promise((resolve) => {
-    const w = new Worker('__crash.js');
-    w.onerror = (e) => resolve('worker error: ' + e.message);
-    w.onmessage = (e) => { resolve(e.data); w.terminate(); }; setTimeout(() => { resolve("timeout"); w.terminate(); }, 70000);
-  }));
-  say('crash', crash); await page.waitForTimeout(2000); say('state after crash', await state());
-  assert.match(crash, /lost/, 'the GPU process was brought down');
+  /* End the GPU process of this test's own browser. To the page that is what a watchdog
+     kill or a crash looks like. (Queueing seconds of work did not do it reliably: a full
+     Metal queue blocks the thread the watchdog runs on, and heavier work took the whole
+     browser down.) */
+  const gpus = execFileSync('ps', ['-axo', 'pid=,command=']).toString().split('\n').filter((l) => /ms-playwright/.test(l) && /WebKit\.GPU|--type=gpu-process/.test(l)).map((l) => l.trim().split(/\s+/)[0]);
+  say('gpu processes', gpus);
+  assert.ok(gpus.length, 'the browser has a GPU process to end');
+  for (const pid of gpus) process.kill(Number(pid), 'SIGKILL');
+  await page.waitForTimeout(2500); say('state after crash', await state());
   {
     a = await ask('Write one sentence about a lighthouse.'); say('after crash', a);
     s = await state(); say('after crash state', s);
