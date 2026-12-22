@@ -34,6 +34,8 @@ for (const [i, item] of QUESTIONS.entries()) {
   for (const b of item.before || []) { const r = await ask(b, history, web === 'on'); history.push({ role: 'user', content: b }, { role: 'archiver', content: r.text }); }
   const r = await ask(item.q, history, web === 'on');
   const miss = (item.has || []).filter((x) => !x.test(r.text)).map(String).concat((item.not || []).filter((x) => x.test(r.text)).map((x) => 'not ' + x));
+  /* A forecast or a price with no source behind it is made up, however plausible it reads. */
+  if ((item.kind === 'live' || item.id === 'follow-weather') && item.has && !r.sources.length) miss.push('no source');
   const counts = (item.has || item.not) && true; if (counts) { checked++; if (!miss.length) good++; }
   rows.push({ id: item.id, kind: item.kind, ok: counts ? !miss.length : null, q: item.q, ...r });
   console.log('ASK ' + label + ' | ' + item.id + ' | ' + (counts ? (miss.length ? 'MISS ' + miss.join(' ') : 'ok') : 'read') + ' | ' + r.runtime + ' | ' + r.ms + ' ms, first ' + r.first + ', prompt ' + r.prompt + ' | ' + JSON.stringify(r.text.slice(0, 700)) + ' | ' + r.sources.join('; ') + (r.check && (r.check.missing || r.check.extra) ? ' | CHECK ' + JSON.stringify(r.check) : '') + (r.steps || []).filter((s) => /written again|made up|not state|not in the notes|Tried |but |tool’s own/.test(s)).map((s) => ' | STEP ' + s.slice(0, 220)).join(''));

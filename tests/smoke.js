@@ -139,26 +139,19 @@ console.log('\n-- answer style --');
   say(!/\n#{1,4}\s/.test(t), 'no headings inside an answer');
 }
 
-console.log('\n-- chat with search, no model loaded --');
+console.log('\n-- chat with search, no model possible --');
 (async () => {
   let pieces = 0;
   A.__ctx.__fetch = async () => ({ ok: true, json: async () => ({
     results: [{ title: 'Battle of Kursk', extract: 'x', url: 'https://en.wikipedia.org/wiki/Battle_of_Kursk',
-                source: 'Wikipedia', confidence: 0.9, quote: 'The Battle of Kursk was a major battle.' }],
-    report: { reading: 'battle of kursk', headline: 'The Battle of Kursk was a major battle.',
-              voice: 'One source cleared the bar.', confidence: 'well supported', sources: 1, consensus: [] },
-    confidence: 'high', corrected: '', query: 'kursk'
+                source: 'Wikipedia', quote: 'The Battle of Kursk was a major battle.' }],
+    report: null, query: 'battle of kursk'
   })});
-  const out = await A.chat('battle of kursk', [], { search: true, onDelta: () => pieces++ });
+  const out = await A.chat('search for battle of kursk', [], { search: true, onDelta: () => pieces++ });
   say(pieces > 0, 'streamed at least one delta');
-  say(/\*\*Sources\*\*/.test(out), 'fixed source heading');
-  say(/\[1\] \*\*/.test(out), 'numbered source lines');
-  say(out.includes('en.wikipedia.org'), 'source carries its url');
-  say(!/From the web/i.test(out), 'old heading gone');
-
-  const iRead = out.search(/Arkven reads this as|I read that as/);
-  const iSrc = out.indexOf('**Sources**');
-  say(iRead >= 0 && iSrc > iRead, 'interpretation precedes its sources', `read@${iRead} src@${iSrc}`);
+  say(/major battle/.test(out), 'what was found is shown');
+  say(/not a written answer/.test(out), 'and is not passed off as a written answer');
+  say(A.sources().some((s) => s.url === 'https://en.wikipedia.org/wiki/Battle_of_Kursk'), 'the page is listed as a source');
 
   console.log(`\n${bad ? bad + ' FAILURES' : 'all checks passed'}\n`);
   process.exit(bad ? 1 : 0);

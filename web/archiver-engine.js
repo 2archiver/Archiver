@@ -261,7 +261,14 @@
      scored match that also covers the question. Returns null otherwise. */
   function strongCardFor(text) {
     const hits = exactIndex.get(coreKey(text));
-    if (hits && hits.length) return { card: hits[0], how: 'exact' };
+    if (hits && hits.length) {
+      /* Several cards can answer to the same words: "compound interest" is also a phrase
+         on the card about saving money. The card that is mainly about it wins. */
+      const key = coreKey(text), asked = norm(text);
+      const rank = (c) => (coreKey(c.q[0]) === key ? 2 : 0) + (c.q.some((p) => norm(p) === asked) ? 1 : 0);
+      const best = hits.reduce((a, b) => (rank(b) > rank(a) ? b : a));
+      return { card: best, how: 'exact' };
+    }
     /* 6.1.2: a single word is answered only by a card that has it as a phrase
        of its own. Covered by one shared word, "test" got the DNA-test card and
        "car" the self-driving card; with no exact card it goes to the model. */
@@ -289,7 +296,7 @@
     const name = entityNames.get(topic.entityId);
     if (!name) return text;
     if (!/\b(he|him|his|she|her|hers|it|its|they|them|their|theirs)\b/i.test(foldKey(text))) return text;
-    const rest = foldKey(text).replace(PRONOUN_G, ' ').replace(/\s+/g, ' ').trim();
+    const rest = foldKey(text).replace(PRONOUN_G, ' ').replace(/\b(?:write|wrote|written|make|made|have|had|has|get|got)\b/g, ' ').replace(/\s+/g, ' ').trim();
     return (name + ' ' + rest).trim();
   }
 
@@ -2537,12 +2544,12 @@ const HELP = [
   function aboutText(kind) {
     const id = identityState();
     const label = id.activeModelLabel || id.selectedModelLabel || 'a small open Qwen model';
-    let out = 'Arkven is a website that runs a language model inside the browser, on this device. The model is ' + label
+    let out = 'I am Arkven, a website that runs a language model inside the browser, on this device. My model is ' + label
       + ', an open model made by Qwen. Arkven did not train it. '
       + (id.active ? 'It is running on this device’s ' + (id.backend === 'wasm' ? 'CPU' : 'GPU') + ' right now. ' : '') + 'This is version ' + VERSION + '.';
     if (kind === 'help') {
-      out += ' It can chat, explain, write, summarise pasted text and write small pieces of code. It has exact tools for maths, units, dates, time zones and counting letters.'
-        + ' With Web on it can search the web, check the weather, exchange rates, word definitions and the news, and read some links. It also has ' + index.length.toLocaleString('en-GB') + ' built-in fact cards.'
+      out += ' I can chat, explain, write, summarise pasted text and write small pieces of code. I have exact tools for maths, units, dates, time zones and counting letters.'
+        + ' With Web on I can search the web, check the weather, exchange rates, word definitions and the news, and read some links. I also have ' + index.length.toLocaleString('en-GB') + ' built-in fact cards.'
         + ' Typing “teach: question = answer” adds a card. Chats stay in this browser.';
     }
     return out;
@@ -2553,11 +2560,12 @@ const HELP = [
   const ASKS_RE = /\?\s*$|^(?:who|what|when|where|which|why|how|is|are|was|were|did|does|do|can|has|have|explain|describe|define|tell me about|info on|information on|history of|compare|difference between)\b/i;
 
   /* Does this message want the web? Only questions about the world do. */
+  const TASTE_RE = /^(?:is|are|do you (?:like|love|hate|prefer|think)|which (?:is|do you))\b.*\b(?:good|bad|better|worse|best|worst|overrated|underrated|cool|fun|boring|worth it|like|love|hate|prefer|think)\b[^?]{0,40}\??$/i;
   function wantsSearch(t, kind, approach) {
     if (kind !== 'question' || t.length > 300 || PASTED_RE.test(t)) return false;
     if (['writing', 'code', 'translation', 'calculation', 'extraction'].includes(approach) && !isFactualQuery(t)) return false;
     if (isFactualQuery(t) || FRESH_FACT_RE.test(t)) return true;
-    if (PERSONAL_RE.test(t)) return false;
+    if (PERSONAL_RE.test(t) || (TASTE_RE.test(t) && t.length < 90)) return false;
     if (ASKS_RE.test(t)) return true;
     const words = t.split(/\s+/);
     return words.length <= 6 && informationWords(normalise(t)).length > 0;
@@ -2622,20 +2630,31 @@ const HELP = [
     }
     if (routed.facts.length) return { kind, approach, evidence, missing, parsed, web };
 
-    if (parsed.compare) {
+    const lookup = entityFollowUp(parsed.query || t);
+    const contextual = resolve(parsed.query || t).text;
+    /* A card written about exactly this question beats two cards about its halves. */
+    const direct = directCardFor(parsed.compare ? t : lookup);
+    if (parsed.compare && !direct) {
       audit.intent = 'comparison';
       for (const side of parsed.compare) {
         const m = search(side);
         if (m && m.entry && m.score >= ANSWER_AT && entityGuardOk(m.entry, side)) addCard(m.entry, 'one side of the comparison');
       }
     }
-    const lookup = entityFollowUp(parsed.query || t);
-    const contextual = resolve(parsed.query || t).text;
-    const direct = parsed.compare ? null : directCardFor(lookup);
     if (direct) { addCard(direct.card, direct.how + ' match'); topic = direct.card; }
-    else if (!parsed.compare) for (const card of notesFor(contextual).cards.slice(0, SMALL_DEVICE || activeBackend === 'wasm' ? 2 : 3)) addCard(card, 'related');
+    else if (approach === 'writing' || approach === 'code') {
+      /* "Write an email to my boss" matched the card on how emails are written, and the
+         reply was advice about emails. A request to write uses a card only for its subject. */
+      const about = t.match(/\b(?:about|on|explaining|describing)\s+(?:the\s+)?(.{3,60}?)[.?!]*$/i);
+      const card = about && strongCardFor(about[1]);
+      if (card) addCard(card.card, 'the subject to write about');
+    }
+    /* Cards that are only near the subject. They help when there is nothing better, and
+       mislead a small model when there is, so they wait until everything else has run. */
+    const nearby = direct || parsed.compare || approach === 'writing' || approach === 'code' ? []
+      : notesFor(contextual).cards.slice(0, SMALL_DEVICE || activeBackend === 'wasm' ? 1 : 2);
 
-    const steps = routed.net;
+    const steps = nearby.length && !web && routed.net[0] && ['define', 'fact'].includes(routed.net[0].tool) ? [] : routed.net;
     let settled = false;
     if (steps.length && !web) {
       const what = { weather: 'the weather', currency: 'today’s exchange rate', zone: 'that place’s time zone', define: 'the dictionary', fact: 'Wikidata', news: 'the news', read: 'that link' }[steps[0].tool];
@@ -2656,14 +2675,14 @@ const HELP = [
           tracePlan('Look it up with the ' + got.items[0].tool + ' tool, then write the answer from what came back.');
         } else {
           traceStep('Tried ' + got.failed.name + ', but ' + got.failed.why + '.');
-          if (got.failed.kind === 'offline' || ['weather', 'currency', 'read', 'zone'].includes(step.tool)) { missing.push({ why: got.failed.name.charAt(0).toUpperCase() + got.failed.name.slice(1) + ' could not be used: ' + got.failed.why + '.' }); settled = true; }
+          if (got.failed.kind === 'offline' || ['weather', 'currency', 'read', 'zone'].includes(step.tool) || (step.tool === 'news' && !step.args.topic)) { missing.push({ why: got.failed.name.charAt(0).toUpperCase() + got.failed.name.slice(1) + ' could not be used: ' + got.failed.why + '.' }); settled = true; }
         }
       }
     }
 
     const fresh = FRESH_FACT_RE.test(t) || SOURCE_REQUEST_RE.test(t);
     const need = explicit || (wantsSearch(t, kind, approach) && (fresh || !direct));
-    if (web && !settled && need) {
+    if (web && !settled && need && !(direct && !fresh && !explicit)) {
       if (opts.onStatus) opts.onStatus('Searching the web…');
       const query = resolveAnaphora(Tools.core(t));
       const searchFn = (window.Archiver && typeof window.Archiver.webSearch === 'function') ? window.Archiver.webSearch : webSearch;
@@ -2682,17 +2701,18 @@ const HELP = [
         const why = (typeof navigator !== 'undefined' && navigator.onLine === false) ? 'this device is offline'
           : got.error ? String(got.error).replace(/[.\s]+$/, '') : 'nothing that came back was about the question';
         traceStep('Searched the web, but ' + why + '.' + (got.errors && got.errors.length ? ' (' + got.errors.slice(0, 2).join('; ').slice(0, 160) + ')' : ''));
-        if (!evidence.length) missing.push({ why: 'A web search found nothing usable for this: ' + why + '.' });
+        if (!evidence.length) missing.push({ why: 'A web search found nothing usable for this: ' + why + '.', nothing: true });
       }
     } else if (!web && fresh && !missing.length && !['writing', 'code', 'translation'].includes(approach)) {
       missing.push({ why: 'This may have changed recently and Web is off, so it was not checked. Turning on Web, under the message box, lets Arkven look it up.', off: true });
-    } else if (!web && !evidence.length) {
+    } else if (!web && !evidence.length && need) {
       traceStep('Web is off, so nothing was fetched.');
     }
+    if (!evidence.length && !missing.some((m) => !m.nothing)) for (const card of nearby) addCard(card, 'near the subject');
     if (!evidence.length && !missing.length && isFactualQuery(t)) {
       missing.push({ why: web ? 'No card or web page was found about this.' : 'No stored card covers this, and Web is off, so it was not looked up. Turning on Web, under the message box, lets Arkven look it up.', off: !web });
     }
-    if (!evidence.length) traceStep('No stored card or page covers this, so the answer comes from the model’s own knowledge.');
+    if (!evidence.length && !missing.length && wantsSearch(t, kind, approach)) traceStep('No stored card or page covers this, so the answer comes from the model’s own knowledge.');
     tracePlan(evidence.length ? 'Write the answer from the ' + evidence.length + ' source' + (evidence.length === 1 ? '' : 's') + ' found, keeping names, dates and numbers as they are.'
       : approach + ' request: ' + responseApproach(t).replace(/^[A-Z][a-z]+ request: |^[A-Z][a-z]+: /, ''));
     return { kind, approach, evidence, missing, parsed, web };
@@ -2704,7 +2724,7 @@ const HELP = [
     return [
       'You are Arkven, a friendly and sharp assistant that runs privately on this ' + (SMALL_DEVICE ? 'phone' : 'computer') + '.',
       '• Answer the message directly, in plain natural words. Start with the answer itself.',
-      '• Match the length, format and tone that was asked for. A short question gets a short answer.',
+      '• Write full sentences. Match the length, format and tone that was asked for.',
       '• When notes are given, write the answer from them. Copy names, dates and numbers exactly. Do not add facts that are not in the notes.',
       '• Without notes, use what you know, and say so if you are not sure. Never invent sources, quotes or links.',
       '• Give a real opinion when asked for one. No lectures, no filler, no sign-off.',
@@ -2720,16 +2740,25 @@ const HELP = [
   function userTurn(t, found, notes, previous) {
     const shape = found.parsed && found.parsed.format ? FORMAT_LINE[found.parsed.format](found.parsed.count) : '';
     const gap = found.missing.map((m) => m.why).join(' ');
-    if (found.kind === 'text' && found.parsed.reply && found.parsed.reply.kind === 'format' && previous) return 'Text:\n' + previous.slice(0, 2400) + '\n\nRequest: ' + t + '\nDo this to the text above.';
+    if (found.kind === 'text' && found.parsed.reply && found.parsed.reply.kind === 'format' && previous) {
+      const how = /bullet/i.test(t) ? 'as three short bullet points' : /one sentence/i.test(t) ? 'as one sentence' : 'in one or two short sentences, with only the main point';
+      return 'Text:\n' + previous.slice(0, 2400) + '\n\nRewrite the text above ' + how + '.';
+    }
+    if (found.kind === 'question' && found.evidence.length === 1 && found.evidence[0].kind === 'tool' && !found.evidence[0].net) {
+      return 'Message: ' + t + '\n\nThe correct result, already worked out: ' + found.evidence[0].text + '\n\nTell the reader this result in one short sentence. Do not change it or work it out again.';
+    }
     if (notes) {
       const exact = found.evidence.some((e) => e.exact && e.exact.length);
       return 'Notes:\n' + notes + (gap ? '\n- ' + gap : '') + '\n\nMessage: ' + t + '\n\n'
-        + (found.kind === 'self' || found.kind === 'help' ? 'Answer the message as Arkven, using the notes.'
-          : exact ? 'The notes hold the exact answer. State it in one friendly sentence, with the same numbers.'
+        + (found.kind === 'self' || found.kind === 'help' ? 'Answer the message as Arkven, saying "I", using the notes.'
+          : exact ? 'The notes hold the exact answer. State it in one or two full sentences, with the same names and numbers.'
             : found.approach === 'writing' ? 'Write what the message asks for. The notes are background.'
-              : 'Answer the message using only the notes. Keep every name, date and number the same.') + shape;
+              : shape ? 'Answer from the notes. Keep every name, date and number the same.'
+                : 'Answer from the notes in two to five full sentences. Include the main facts. Keep every name, date and number the same.') + shape;
     }
-    if (gap) return 'Message: ' + t + '\n\nNote: ' + gap + '\nTell the reader this in your own words, in one or two sentences. Do not guess the facts.';
+    if (gap) return 'Message: ' + t + '\n\nNote: ' + gap + '\n' + (found.missing.some((m) => m.nothing) ? 'Say that you could not find anything reliable about this, so you do not know. Suggest checking the spelling or pasting a source.' : 'Tell the reader this in your own words, in one or two sentences.') + ' Do not guess the facts.';
+    if (found.kind === 'talk') return t + '\n\n(This is small talk. Reply with one short, friendly sentence.)';
+    if (found.kind === 'opinion' || (TASTE_RE.test(t) && t.length < 90)) return t + '\n\nPick a side and give your reason in two or three sentences.';
     return t + (shape ? '\n' + shape.trim() : '');
   }
 
@@ -2737,12 +2766,12 @@ const HELP = [
   const plainNumber = (s) => String(s).replace(/[,\s\u00a0\u202f](?=\d{3}(?:\D|$))/g, '').replace(/[.,]$/, '');
   const numbersIn = (s) => (String(s || '').replace(/(\d)[\u00a0\u202f](?=\d{3}(?:\D|$))/g, '$1,').match(/\d[\d,]*(?:\.\d+)?/g) || []).map(plainNumber);
   function checkFacts(answer, found, question) {
-    const facts = found.evidence.filter((e) => e.kind !== 'app');
+    const facts = found.evidence.filter((e) => e.kind !== 'app' && e.given);
     const out = { missing: [], extra: [] };
     if (!facts.length || found.approach === 'writing' || found.approach === 'code' || found.kind === 'talk') return out;
     const flat = (s) => String(s).toLowerCase().replace(/(\d),(?=\d{3})/g, '$1').replace(/\s+/g, ' ');
     for (const e of facts) for (const x of (e.exact || [])) if (!flat(answer).includes(flat(x))) out.missing.push(x);
-    const allowed = numbersIn(facts.map((e) => e.given || e.text).join(' ') + ' ' + question + ' ' + new Date().getFullYear() + ' ' + (previousAnswer || ''));
+    const allowed = numbersIn(facts.map((e) => e.given).join(' ') + ' ' + question + ' ' + new Date().getFullYear() + ' ' + (previousAnswer || ''));
     for (const n of numbersIn(answer)) {
       if (n.replace(/\D/g, '').length < 2) continue;
       const v = Number(n);
@@ -2763,6 +2792,25 @@ const HELP = [
       .replace(/\s?\[(?:W|C)?(\d{1,2})\](?!\()/g, (m, n) => (Number(n) >= 1 && Number(n) <= sources.length ? m : (removed++, '')))
       .replace(/(^|[\s(<])(https?:\/\/[^\s<>"\]]+)/g, (m, lead, url) => (known.has(url.replace(/[).,;!?]+$/, '')) ? m : (removed++, lead.trim() ? lead : ''))))).join('');
     return { text: removed ? out.replace(/[ \t]+([.,;:!?])/g, '$1').replace(/[ \t]{2,}/g, ' ') : answer, removed };
+  }
+
+  /* The last 60 characters or more have been written twice before, close together. */
+  const loopLines = (s) => String(s).split(/\n+|[.!?]\s+/).map((x) => x.replace(/^\s*(?:\d+[.)]|[-*•])\s*/, '').trim().toLowerCase()).filter((x) => x.length > 24);
+  function looping(text) {
+    if (text.length < 240) return false;
+    const lines = loopLines(text.slice(-1600)), last = lines[lines.length - 2];
+    return !!last && lines.slice(0, -1).filter((x) => x === last).length >= 2;
+  }
+  function withoutLoop(text) {
+    const seen = new Set(), out = [];
+    for (const line of String(text).split('\n')) {
+      const key = loopLines(line).join(' ');
+      if (key && seen.has(key)) continue;
+      if (key) seen.add(key);
+      out.push(line);
+    }
+    while (out.length > 1 && !/[.!?)"”]\s*$/.test(out[out.length - 1])) out.pop();
+    return out.join('\n').trim();
   }
 
   /* When no model can run at all, the reader still gets what was found, and is told that
@@ -2937,15 +2985,20 @@ const HELP = [
           onPiece: piece => {
             if (piece && !firstPieceAt) firstPieceAt = clock();
             if (gate) gate.push(piece); else record(piece);
+            if (looping(rawOut)) { looped = true; interruptGeneration(); }
           },
           onRead: d => {
             if (opts.onStatus && d.total > 64 && d.done < d.total) opts.onStatus('Reading… ' + Math.round(d.done / d.total * 100) + '%');
             else if (opts.onStatus && d.done >= d.total) opts.onStatus('Writing…');
           }
         };
+        let looped = false;
         try {
           await generateStream(msgs, params);
         } catch (err) {
+          /* A small model can fall into writing the same lines for ever. It is stopped at
+             the first full repeat, and what it wrote before that is kept. */
+          if (looped && !(opts.signal && opts.signal.aborted)) { traceStep('The model began to repeat itself and was stopped.'); return withoutLoop(shaper.finish()); }
           /* The GPU stopped. If the reader has seen nothing yet, start the model again
              (the controller tries the GPU once more, then the CPU) and ask the same
              question. If text is already on the screen, say so instead. */
@@ -2961,10 +3014,10 @@ const HELP = [
           return runOnce(msgs, Math.min(limit, Math.floor(contextBudget() / 2)), 'again', temperature);
         }
         if (gate) gate.finish();
-        return shaper.finish();
+        return looped ? withoutLoop(shaper.finish()) : shaper.finish();
       };
       let generated = await runOnce(messages, maxTokens, wantsThinking);
-      if (!audit.thinking && THINK_TAG_BLOCK_RE.test(rawOut)) {
+      if (audit.planBy !== 'model' && THINK_TAG_BLOCK_RE.test(rawOut)) {
         const tagMatch = THINK_TAG_BLOCK_RE.exec(rawOut);
         const inner = tagMatch && tagMatch[1].replace(/[*_`]/g, '').replace(/\s+/g, ' ').trim();
         if (inner) {
@@ -3128,6 +3181,8 @@ const HELP = [
     identity: identityState,
     answerPolicy: ANSWER_POLICY,
     isFactualQuery,
+    /* Would this message be looked up on the web, with Web on? */
+    wantsWeb: (t) => wantsSearch(String(t || ''), messageKind(String(t || '')), approachKind(t)),
     reset: () => {
       lastSources = [];
       lastReport = null;

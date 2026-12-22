@@ -80,6 +80,14 @@
   function rankTokens(text) {
     return String(text || '').toLowerCase().replace(/[^a-z0-9\u00c0-\u024f]+/g, ' ').trim().split(/\s+/).filter(Boolean);
   }
+  var ASKING = /^(?:cause|caused|causes|happen|happened|work|works|worked|do|difference|between|mean|means|meaning|explain|describe|first|main|reason|reasons|history|use|used|made|make|makes|get|become|became|can|could|should|would|has|have|had|it|its|his|her|their|he|she|they|there|this|that|some|any|many|much|please|vs|versus)$/;
+  function keywords(q) {
+    /* "who first climbed Mount Everest": the article is Mount Everest. */
+    var did = String(q || '').match(/^who\s+(?:first\s+)?(?!is\b|was\b|are\b|were\b)[a-z]+\s+(.+)$/i);
+    if (did) q = did[1];
+    var words = String(q || '').replace(/[?!.,"“”]+/g, ' ').trim().split(/\s+/).filter(function (w) { var k = w.toLowerCase().replace(/'s$/, ''); return k && !RANK_STOP.test(k) && !ASKING.test(k); });
+    return words.join(' ');
+  }
   function rankHits(hits, query) {
     var q = String(query || '');
     var terms = rankTokens(q).filter(function (t) { return !RANK_STOP.test(t); });
@@ -227,13 +235,15 @@
     /* Wikipedia's search API first, then its extracts in one request for every
        title at once. Two round trips total, not one per result. */
     async function wikipedia() {
-      var hits = await wikiSearchApi(q);
-      if (!hits.length) {
-        var subject = extractSubject(q);
-        if (subject) hits = await wikiSearchApi(subject);
-      }
+      /* The subject on its own finds the article about it. The whole question finds pages
+         that happen to share its words: "what caused the chernobyl disaster" led with
+         "Effects of the Chernobyl disaster". */
+      var why = /^why\b/i.test(q);           // "why is the sky blue" is not about the colour called sky blue
+      var short = why ? q : keywords(q);
+      var hits = await wikiSearchApi(short || q);
+      if (!hits.length && short !== q) hits = await wikiSearchApi(q);
       providers.wikipedia = hits.length;
-      hits = rankHits(hits, q).slice(0, n);
+      hits = (why ? hits : rankHits(hits, /\b(?:won|wins?)\b/i.test(q) ? q : short || q)).slice(0, n);
       var titles = hits.map(function (h) { return h.title; }).filter(Boolean).slice(0, n);
       if (!titles.length) return;
       var exUrl = 'https://en.wikipedia.org/w/api.php?action=query&prop=extracts|info&exintro=1&explaintext=1'

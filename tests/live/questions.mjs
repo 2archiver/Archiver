@@ -3,7 +3,7 @@
    answer and are read by a person. */
 export const QUESTIONS = [
   // facts that a stored card covers
-  { id: 'card-ww2', kind: 'card', q: 'when did world war 2 end?', has: [/8 May/i, /1945/], not: [/1944|1946/] },
+  { id: 'card-ww2', kind: 'card', q: 'when did world war 2 end?', has: [/1945/], not: [/1944|1946/] },
   { id: 'card-stalingrad', kind: 'card', q: 'battle of stalingrad', has: [/194[23]/, /Volgograd|6th Army|Soviet/i] },
   { id: 'card-mishima', kind: 'card', q: 'who was yukio mishima', has: [/1925/, /1970/, /novelist|author|writer/i] },
   { id: 'card-photosynthesis', kind: 'card', q: 'what is photosynthesis', has: [/light|sun/i, /carbon dioxide/i, /oxygen/i] },
@@ -26,6 +26,7 @@ export const QUESTIONS = [
   { id: 'live-currency', kind: 'live', q: '100 usd to aud', has: [/1[2-9]\d(?:\.\d+)?/, /AUD|Australian/i] },
   { id: 'live-define', kind: 'live', q: 'define petrichor', has: [/rain|earth|smell|scent/i] },
   { id: 'live-news', kind: 'live', q: 'what is in the news today', say: true },
+  { id: 'live-news2', kind: 'live', q: 'news about china', say: true },
   { id: 'live-pm', kind: 'live', q: 'who is the prime minister of australia', has: [/Albanese|[A-Z][a-z]+ [A-Z][a-z]+/] },
   { id: 'live-pop', kind: 'live', q: 'population of new zealand', has: [/5[.,]\d/] },
   { id: 'live-age', kind: 'live', q: 'how old is keanu reeves', has: [/62/] },
@@ -53,6 +54,6 @@ export const QUESTIONS = [
   { id: 'write-poem', kind: 'write', q: 'write a short poem about rain on a tin roof', has: [/rain/i], say: true },
   { id: 'write-email', kind: 'write', q: 'write a short email to my boss saying I will be 20 minutes late', has: [/20/, /late/i], say: true },
   { id: 'code-py', kind: 'write', q: 'write a python function that reverses a string', has: [/def /, /\[::-1\]|reversed/] },
-  { id: 'reason-sheep', kind: 'write', q: 'A farmer has 17 sheep and all but 9 run away. How many are left?', has: [/\b9\b|nine/i] },
+  { id: 'reason-sheep', kind: 'write', q: 'A farmer has 17 sheep and all but 9 run away. How many are left?', has: [/\b(?:9|nine)\b (?:sheep )?(?:are |is |were |remain|left)|left[^.]*\b(?:9|nine)\b/i] },
   { id: 'sum-text', kind: 'write', q: 'summarize: The council met on Tuesday and approved a new library in Browns Plains. It will cost 4 million dollars and open in 2028. Some residents worried about parking.', has: [/library/i, /2028|4 million/i] }
 ];

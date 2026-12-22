@@ -12,13 +12,12 @@
    * Exact work happens on the device. Network tools run only while Web is on.
 
    Sources, all keyless and all readable by a page on another site (checked in a browser
-   by tests/live/sources.mjs):
+   by tests/live/ask.mjs):
      Open-Meteo      weather and place names    CC BY 4.0, non-commercial use
      Frankfurter     exchange rates             free, daily central-bank rates
      Wikidata        single facts               CC0
      Wiktionary      definitions                CC BY-SA
-     Wikipedia       the front page's news list CC BY-SA
-     GDELT           news headlines             free with a citation and link
+     Wikipedia       the news lists             CC BY-SA
      GitHub          a repository's README      the repository's own licence
      Hacker News     a linked discussion        Algolia's public search API            */
 (function (root) {
@@ -96,7 +95,7 @@
     var v = 1; for (var k = 2; k <= n; k++) v *= k; return v;
   }
 
-  var MATH_LEAD = /^(?:what(?:'?s| is| are)|whats|calculate|calc|compute|work out|solve|evaluate|how much is|how many is|find)\s+/i;
+  var MATH_LEAD = /^(?:what(?:'?s| is| are)?|whats|calculate|calc|compute|work out|solve|evaluate|how much is|how many is|find)\s+/i;
   function math(text) {
     var raw = core(text).replace(/[?=\s.!]+$/, function (x) { return x.indexOf('!') >= 0 && !/[?.]/.test(x) ? '!' : ''; }).replace(/\s+(?:is|equals?|equal to|makes?)$/i, '');
     var t = raw.replace(MATH_LEAD, '').replace(/^the\s+/i, '').replace(/(\d),(?=\d{3}(?:\D|$))/g, '$1').toLowerCase();
@@ -105,7 +104,7 @@
     var NUM = '\\$?(-?\\d+(?:\\.\\d+)?)';
     if ((m = t.match(new RegExp('^' + NUM + '\\s*(?:%|percent)\\s+(?:discount\\s+)?(?:off|discount on)\\s+(?:of\\s+)?' + NUM + '$')))) {
       a = +m[1]; b = +m[2];
-      return fact('maths', a + '% off ' + fmt(b) + ' is ' + fmt(b * (1 - a / 100)) + '. The discount is ' + fmt(b * a / 100) + '.', [fmt(b * (1 - a / 100))]);
+      return fact('maths', a + '% off ' + fmt(b) + ' is ' + fmt(b * (1 - a / 100)) + '.', [fmt(b * (1 - a / 100))]);
     }
     if ((m = t.match(new RegExp('^(?:a\\s+)?' + NUM + '\\s*(?:%|percent)\\s+tip\\s+(?:on|for|of)\\s+(?:a\\s+)?' + NUM + '(?:\\s+(?:bill|meal|dinner))?$')))) {
       a = +m[1]; b = +m[2];
@@ -322,7 +321,7 @@
       return fact('dates', 'From today, ' + longDate(today) + ', to ' + longDate(a) + ' is ' + plural(n, 'day')
         + (asked !== 'days' || n >= 21 ? ' (' + Math.floor(n / 7) + ' weeks and ' + plural(n % 7, 'day') + ')' : '') + '.', [fmt(n)]);
     }
-    if ((m = t.match(/^how (?:many days|long)(?: has it been| is it| ago was)? (?:since|from) (.+)$/)) && (a = parseDate(m[1], now, -1)) && a <= today) {
+    if ((m = t.match(/^(?:how (?:many days|long)(?: has it been| is it| ago was)?|days) (?:since|from) (.+)$/)) && (a = parseDate(m[1], now, -1)) && a <= today) {
       n = Math.round((today - a) / DAY_MS);
       return fact('dates', 'Since ' + longDate(a) + ' it has been ' + plural(n, 'day') + (n > 730 ? ', or ' + ageOn(a, today) + ' full years' : '') + '.', [fmt(n)]);
     }
@@ -547,6 +546,7 @@
     [/\b(?:when was|what year was)\s+(.+?)\s+(?:founded|established|created|formed|started)$/i, 'P571', 'founded'],
     [/\bwho (?:founded|started|created)\s+(.+)$/i, 'P112|P170|P178', 'founder'],
     [/\bwho (?:wrote|is the author of|authored)\s+(.+)$/i, 'P50', 'author'],
+    [/\bwho won\s+(?:the\s+)?(.+)$/i, 'P1346', 'winner'],
     [/\bwho directed\s+(.+)$/i, 'P57', 'director'],
     [/\b(?:when did|when was|what year did|what year was)\s+(.+?)\s+(?:come out|released?|premiere)$/i, 'P577', 'release date'],
     [/\b(?:what(?:'?s| is) the )?currency (?:of|in|used in)\s+(.+)$/i, 'P38', 'currency'],
@@ -745,29 +745,50 @@
       }
       return [{ tool: 'facts', text: text, exact: exact, source: { title: clean(page.title), url: 'https://www.wikidata.org/wiki/' + id, source: 'Wikidata' }, page: page.title }];
     },
+    /* With no topic: the news list on Wikipedia's front page. With one: the last days of
+       Wikipedia's current-events log, whose every line links the newspaper it came from,
+       and then recent Hacker News stories, which covers technology. */
     news: async function (a, ctx) {
-      var items = [], failed = null, now = ctx.now || new Date();
+      var items = [], failed = null, now = ctx.now || new Date(), d, k;
       if (!a.topic) {
-        try {
-          var y = new Date(+now), path = y.getUTCFullYear() + '/' + ('0' + (y.getUTCMonth() + 1)).slice(-2) + '/' + ('0' + y.getUTCDate()).slice(-2);
-          var f = await get('https://en.wikipedia.org/api/rest_v1/feed/featured/' + path, ctx.signal);
-          ((f && f.news) || []).slice(0, 5).forEach(function (n) {
-            var link = (n.links || [])[0] || {};
-            items.push({ tool: 'news', text: cut(clean(n.story).replace(/\s+([,.;])/g, '$1').replace(/\s*\(pictured\)/i, ''), 260), source: { title: clean(link.normalizedtitle || (link.titles && link.titles.normalized) || 'In the news'), url: safeUrl(link.content_urls && link.content_urls.desktop && link.content_urls.desktop.page) || 'https://en.wikipedia.org/wiki/Portal:Current_events', source: 'Wikipedia news' } });
-          });
-        } catch (e) { if (e.name === 'AbortError') throw e; failed = e; }
-        if (items.length) return items;
-      }
-      try {
-        var g = await get('https://api.gdeltproject.org/api/v2/doc/doc?mode=artlist&maxrecords=12&timespan=3d&sort=hybridrel&format=json&query=' + q((a.topic ? (/\s/.test(a.topic) ? '"' + a.topic.replace(/"/g, '') + '"' : a.topic) : 'world') + ' sourcelang:english'), ctx.signal, 'json', 9000);
-        var seen = {};
-        ((g && g.articles) || []).forEach(function (n) {
-          var t = clean(n.title).replace(/\s+([,.;:!?])/g, '$1'), key = t.toLowerCase().slice(0, 50), u = safeUrl(n.url);
-          if (!t || !u || seen[key] || items.length >= 5) return; seen[key] = 1;
-          items.push({ tool: 'news', text: cut(t, 200) + ' (' + clean(n.domain) + ', ' + String(n.seendate || '').replace(/^(\d{4})(\d\d)(\d\d).*$/, '$3/$2/$1') + ')', source: { title: cut(t, 120), url: u, source: clean(n.domain) + ' via GDELT' } });
+        d = await get('https://en.wikipedia.org/w/api.php?action=query&prop=extracts&explaintext=1&titles=Template:In_the_news&format=json&origin=*', ctx.signal, 'json', 10000);
+        var pages = (d && d.query && d.query.pages) || {};
+        (Object.keys(pages).map(function (x) { return pages[x].extract || ''; })[0] || '').split('\n').forEach(function (line) {
+          line = clean(line.replace(/\s*\([^)]*pictured[^)]*\)/gi, ''));
+          if (line.length > 25 && items.length < 6) items.push({ tool: 'news', text: cut(line, 260), source: { title: 'In the news', url: 'https://en.wikipedia.org/wiki/Portal:Current_events', source: 'Wikipedia' } });
         });
-      } catch (e2) { if (e2.name === 'AbortError') throw e2; failed = e2; }
-      if (!items.length) throw failed || ToolError('no recent headlines about “' + clean(a.topic) + '” were found', 'none');
+        if (!items.length) throw ToolError('the news list was empty', 'none');
+        items.forEach(function (x, n) { if (n) x.source = null; });
+        return items;
+      }
+      var want = terms(a.topic), days = [];
+      for (k = 0; k < 7; k++) { var x = new Date(+now - k * DAY_MS); days.push('Portal:Current events/' + x.getUTCFullYear() + ' ' + title(MONTHS[x.getUTCMonth()]) + ' ' + x.getUTCDate()); }
+      try {
+        d = await get('https://en.wikipedia.org/w/api.php?action=query&prop=revisions&rvprop=content&rvslots=main&formatversion=2&format=json&origin=*&titles=' + days.map(q).join('|'), ctx.signal, 'json', 10000);
+        var byTitle = {};
+        ((d && d.query && d.query.pages) || []).forEach(function (p) { byTitle[p.title] = p.revisions && p.revisions[0] && p.revisions[0].slots && p.revisions[0].slots.main.content || ''; });
+        days.forEach(function (name) {
+          (byTitle[name] || '').split('\n').forEach(function (line) {
+            if (!/^\*/.test(line) || items.length >= 4) return;
+            var ext = line.match(/\[(https?:\/\/[^\s\]]+)\s+\(?([^\])]+)\)?\]/), text = clean(line.replace(/^\*+/, '').replace(/\[https?:[^\]]*\]/g, ' ').replace(/\[\[(?:[^|\]]*\|)?([^\]]*)\]\]/g, '$1').replace(/\{\{[^}]*\}\}/g, ' ').replace(/'{2,}/g, ''));
+            if (text.length < 40) return;
+            var bag = terms(text), hit = want.filter(function (w) { return bag.indexOf(w) >= 0; }).length;
+            if (!hit || hit < want.length * 0.6) return;
+            items.push({ tool: 'news', text: name.split('/')[1].replace(/^\d+ (\w+) (\d+)$/, '$2 $1') + ': ' + cut(text, 260), source: { title: cut(text, 110), url: (ext && safeUrl(ext[1])) || 'https://en.wikipedia.org/wiki/Portal:Current_events', source: ext ? clean(ext[2]).slice(0, 40) : 'Wikipedia' } });
+          });
+        });
+      } catch (e) { if (e.name === 'AbortError') throw e; failed = e; }
+      if (!items.length) {
+        try {
+          d = await get('https://hn.algolia.com/api/v1/search_by_date?tags=story&hitsPerPage=12&numericFilters=points%3E10&query=' + q(a.topic), ctx.signal);
+          ((d && d.hits) || []).forEach(function (h) {
+            var t = clean(h.title), bag = terms(t), u = safeUrl(h.url) || 'https://news.ycombinator.com/item?id=' + h.objectID, when = new Date(h.created_at);
+            if (items.length >= 4 || +now - when > 14 * DAY_MS || !want.every(function (w) { return bag.indexOf(w) >= 0; })) return;
+            items.push({ tool: 'news', text: when.getUTCDate() + ' ' + title(MONTHS[when.getUTCMonth()]) + ': ' + cut(t, 200), source: { title: cut(t, 110), url: u, source: 'Hacker News' } });
+          });
+        } catch (e2) { if (e2.name === 'AbortError') throw e2; failed = failed || e2; }
+      }
+      if (!items.length) throw failed || ToolError('they had nothing recent about “' + clean(a.topic).slice(0, 60) + '”', 'none');
       return items;
     },
     read: async function (a, ctx) {
@@ -789,12 +810,19 @@
         }
         var page = pageText(text); text = page.text; name = page.title || host;
       }
-      text = String(text || '');
+      text = plainMarkdown(String(text || ''));
       if (clean(text).length < 40) throw ToolError('there was no readable text at that address', 'none');
       return [{ tool: 'page', text: '', long: text, about: a.about, source: { title: cut(clean(name), 120), url: a.url, source: host } }];
     }
   };
   function safeUrl(u) { try { var x = new URL(String(u)); return /^https?:$/.test(x.protocol) && !x.username ? x.href : ''; } catch (_) { return ''; } }
+
+  /* A README opens with badges, logos and link lists. Keep the sentences. */
+  function plainMarkdown(text) {
+    return text.replace(/```[\s\S]*?```/g, '\n').replace(/<!--[\s\S]*?-->/g, ' ')
+      .replace(/\[!\[[^\]]*\]\([^)]*\)\]\([^)]*\)/g, ' ').replace(/!\[[^\]]*\]\([^)]*\)/g, ' ').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+      .replace(/<[^>\n]{1,400}>/g, ' ').replace(/^\s*[|:-]{3,}.*$/gm, '').replace(/[*_`]{1,3}/g, '');
+  }
 
   /* HTML to text with the browser's own parser. A document made this way is inert: it
      runs no scripts and loads nothing. */
@@ -824,6 +852,9 @@
   var STOP = /^(?:a|an|the|of|in|on|at|to|for|and|or|is|was|were|are|be|been|did|does|do|has|have|had|who|what|where|when|which|why|how|it|its|he|she|his|her|they|them|their|this|that|these|those|with|by|from|about|as|me|my|you|your|i|we|tell|explain|much|many|can|could|would|should|will|there|not|but|if|so|than|then|also|into|page|article|summarise|summarize|summary|say|says|read)$/;
   function terms(s) { return (String(s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').match(/[\p{L}\p{N}]+/gu) || []).filter(function (w) { return !STOP.test(w); }).map(stem); }
   function stem(w) { return w.length > 4 ? w.replace(/(?:ing|edly|ed|ies|es|s|ly)$/, '') : w; }
+  /* The words an article uses for what a question asks. */
+  var ALSO = { climb: ['ascent', 'summit'], caus: ['due', 'led', 'result', 'because', 'fail'], won: ['win', 'winner', 'beat', 'defeat', 'victory'], win: ['won', 'beat'], wrote: ['author', 'written', 'novel'], write: ['author', 'novel', 'publish'],
+    invent: ['inventor', 'patent', 'develop'], discover: ['discovery'], work: ['operat', 'proces', 'transfer', 'compress'], die: ['death', 'died'], born: ['birth'], why: ['because', 'due', 'reason', 'caus', 'scatter'], differ: ['whereas', 'unlike', 'while'] };
   /* The parts of a long text that bear on a question: BM25 over short runs of
      sentences, best first, returned in the order they stand in the text. */
   function passages(text, question, max) {
@@ -840,9 +871,12 @@
     });
     if (!chunks.length) return cut(clean(text), max);
     chunks = chunks.slice(0, 1200);
-    var want = terms(question).filter(function (w, i, all) { return all.indexOf(w) === i; }), df = {}, bags = chunks.map(function (c) { var b = {}; terms(c).forEach(function (w) { b[w] = (b[w] || 0) + 1; }); want.forEach(function (w) { if (b[w]) df[w] = (df[w] || 0) + 1; }); return b; });
+    if (!terms(question).length) return cut(chunks.slice(0, 8).map(clean).join(' '), max);
+    var want = terms(question).filter(function (w, i, all) { return all.indexOf(w) === i; }), extra = {}, df = {}, bags = chunks.map(function (c) { var b = {}; terms(c).forEach(function (w) { b[w] = (b[w] || 0) + 1; }); want.forEach(function (w) { if (b[w]) df[w] = (df[w] || 0) + 1; }); return b; });
+    want.concat(/\bwhy\b/i.test(question) ? ['why'] : []).forEach(function (w) { (ALSO[w] || []).forEach(function (x) { extra[stem(x)] = 1; }); });
     var scored = chunks.map(function (c, i) {
-      var s = 0; want.forEach(function (w) { if (bags[i][w]) s += Math.log(1 + (chunks.length - df[w] + 0.5) / (df[w] + 0.5)) * (bags[i][w] * 2.2) / (bags[i][w] + 1.2 * (0.4 + 0.6 * c.length / 300)); });
+      var s = 0; Object.keys(extra).forEach(function (w) { if (bags[i][w]) s += 0.8; });
+      if (/^\s*who\b/i.test(question) && /[A-Z][a-z]+ [A-Z][a-z]+/.test(c)) s += 0.5; want.forEach(function (w) { if (bags[i][w]) s += Math.log(1 + (chunks.length - df[w] + 0.5) / (df[w] + 0.5)) * (bags[i][w] * 2.2) / (bags[i][w] + 1.2 * (0.4 + 0.6 * c.length / 300)); });
       return { c: c, i: i, s: s + (i === 0 ? 0.6 : i === 1 ? 0.2 : 0) };
     }).sort(function (a, b) { return b.s - a.s || a.i - b.i; });
     var out = [], size = 0;
