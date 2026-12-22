@@ -30,7 +30,7 @@ for (const f of ['index.html', 'manifest.json', 'favicon.svg', 'apple-touch-icon
 for (const f of ['static/archiver-knowledge.js', 'static/archiver-engine.js', 'static/archiver-worker.js',
                  'static/archiver-prep.js', 'static/archiver-quiet.js', 'static/archiver-browser-search.js',
                  'static/archiver-sha256.js', 'static/archiver-hash-worker.js',
-                 'static/discord-banner.jpg', 'static/vendor/wllama-3.6.1.wasm', 'static/vendor/web-llm-0.2.80.js'])
+                 'static/discord-banner.jpg', 'static/vendor/wllama-3.6.1.wasm', 'static/vendor/web-llm-0.2.89.js'])
   check(has(f), `static/ carries ${f}`);
 
 /* ---- the CPU runtime ships both builds, from this site ---- */
@@ -88,7 +88,7 @@ check(engine.includes('quietThreads(') && prep.includes('ArchiverQuiet'),
   'engine and controller use the quiet-mode CPU policy');
 check(engine.includes('ArchiverBrowserSearch.search(query, limit, signal, onStatus)'),
   'engine: a static-host 404 falls back to browser search even if the module installed late');
-check(engine.includes("ANSWER_POLICY = 'grounding-6.2'"),
+check(engine.includes("ANSWER_POLICY = 'grounding-7.0'"),
   'engine: answers cached under the 5.5 grounding rule are not served again');
 check(!/cdn\.jsdelivr|unpkg\.com/.test(engine + prep), 'no CDN hosts in the engine or the controller');
 

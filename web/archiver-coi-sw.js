@@ -1,4 +1,4 @@
-/* Archiver — same-origin service worker for the static GitHub Pages build.
+/* Arkven — same-origin service worker for the static GitHub Pages build.
 
    Two jobs, both scoped to this app's directory (/Archiver/ on Pages):
 
@@ -33,7 +33,7 @@
 'use strict';
 
 var CACHE_PREFIX = 'archiver-shell-';
-var CACHE_VERSION = '6.2.0';
+var CACHE_VERSION = '7.0.0';
 var SHELL_CACHE = CACHE_PREFIX + 'v' + CACHE_VERSION;
 var NETWORK_WAIT_MS = 4000;
 var ISOLATION = [
@@ -165,8 +165,8 @@ function serveNavigation(request) {
     // Nothing cached and no network: say so plainly, rather than a browser error page.
     return network.catch(function () {
       return new Response(
-        '<!doctype html><meta charset="utf-8"><title>Archiver is offline</title>' +
-        '<p>Archiver has not been opened on this device yet, so its app shell is not stored here. ' +
+        '<!doctype html><meta charset="utf-8"><title>Arkven is offline</title>' +
+        '<p>Arkven has not been opened on this device yet, so its app shell is not stored here. ' +
         'Connect once and reload.</p>',
         { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } }
       );

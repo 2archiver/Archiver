@@ -300,7 +300,7 @@ function hubRoute(origin, url, init, ctx, plan) {
 
 /* --------------------------------------------------------- workers (real hash) */
 
-function makeWorkerClass(ctx, origin, blobUrls) {
+function makeWorkerClass(ctx, origin, blobUrls, opts) {
   return class FakeWorker {
     constructor(url) {
       this.url = String(url);
@@ -320,6 +320,15 @@ function makeWorkerClass(ctx, origin, blobUrls) {
         this.onmessage = null;
         this.onerror = null;
         this.messageerror = null;
+      } else if (/archiver-gpu-probe\.js/.test(this.url)) {
+        /* The real probe, run against the test's navigator.gpu. A worker has no document. */
+        const child = this._child = vm.createContext({ console, Promise, Error, Object, String, Math, Date, setTimeout, clearTimeout, performance });
+        child.self = child;
+        child.navigator = opts && opts.workerGPU ? Object.assign({}, ctx.navigator, { gpu: opts.workerGPU(origin) }) : ctx.navigator;
+        child.postMessage = (msg) => this._emit('message', { data: msg });
+        vm.runInContext(fs.readFileSync(path.join(WEB, 'archiver-gpu-probe.js'), 'utf8'), child, { filename: 'archiver-gpu-probe.js' });
+        this.onmessage = null;
+        this.onerror = null;
       } else if (blobUrls && blobUrls.has(this.url)) {
         const src = blobUrls.get(this.url);
         this._child = vm.createContext({ console, Uint8Array, ArrayBuffer, Object, Date, Math, Promise, Error, setTimeout, clearTimeout, URL, DOMException });
@@ -344,6 +353,7 @@ function makeWorkerClass(ctx, origin, blobUrls) {
     addEventListener(type, fn) { (this.listeners[type] = this.listeners[type] || []).push(fn); }
     removeEventListener(type, fn) { this.listeners[type] = (this.listeners[type] || []).filter(f => f !== fn); }
     postMessage(msg) {
+      if (msg && msg.arkven === 'port') { this.port = msg.port; this.pace = msg.pace; return; }
       if (!this._child) return;
       origin.hashJobs = (origin.hashJobs || 0) + 1;
       const child = this._child;
@@ -486,6 +496,7 @@ async function createBrowser(options) {
     readyState: 'complete',
     get visibilityState() { return visibility.state; },
     addEventListener(type, fn) { if (type === 'visibilitychange') visibility.listeners.push(fn); },
+    removeEventListener(type, fn) { visibility.listeners = visibility.listeners.filter(f => f !== fn); },
     body: null
   };
   ctx.location = { href: ORIGIN, protocol: 'http:', origin: 'http://localhost' };
@@ -527,7 +538,9 @@ async function createBrowser(options) {
   ctx.navigator.locks = opts.noLocks ? undefined : makeLocks(origin);
   ctx.matchMedia = (q) => ({ matches: /coarse/.test(q) ? !!opts.touch : false });
   if (opts.requestIdle) ctx.requestIdleCallback = (fn, o) => setTimeout(() => fn({ didTimeout: false }), 0);
-  ctx.Worker = makeWorkerClass(ctx, origin, blobUrls);
+  ctx.Worker = makeWorkerClass(ctx, origin, blobUrls, opts);
+  /* Enough of MessageChannel for the model worker's own line to the page. */
+  ctx.MessageChannel = class { constructor() { const a = this.port1 = {}; this.port2 = { postMessage: (d) => a.onmessage && a.onmessage({ data: d }) }; } };
   ctx.fetch = async (input, init) => {
     const url = typeof input === 'string' ? input : input.url;
     if (typeof opts.fetch === 'function') {
@@ -584,7 +597,7 @@ async function createBrowser(options) {
   const imports = [];
   const importer = async (specifier) => {
     imports.push(String(specifier));
-    if (/web-llm-0\.2\.80\.js$/.test(specifier)) return webllmSynthetic;
+    if (/web-llm-0\.2\.89\.js$/.test(specifier)) return webllmSynthetic;
     if (/wllama-3\.6\.1\.js$/.test(specifier)) {
       const m = new vm.SyntheticModule(Object.keys(wllamaNS).filter(k => k !== 'default'), function () {
         for (const k of Object.keys(wllamaNS)) if (k !== 'default') this.setExport(k, wllamaNS[k]);
@@ -596,7 +609,7 @@ async function createBrowser(options) {
     throw new Error('unexpected import ' + specifier);
   };
   ctx.__imports = imports;
-  const files = ['archiver-sha256.js', 'archiver-quiet.js', 'archiver-prep.js', 'archiver-knowledge.js', 'archiver-comprehension.js', 'archiver-engine.js'];
+  const files = ['archiver-sha256.js', 'archiver-quiet.js', 'archiver-prep.js', 'archiver-gpu.js', 'archiver-knowledge.js', 'archiver-comprehension.js', 'archiver-engine.js'];
   if (opts.browserSearch) files.push('archiver-browser-search.js');
   for (const file of files) {
     if (file === 'archiver-knowledge.js' && opts.skipKnowledge) continue;

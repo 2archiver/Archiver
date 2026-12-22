@@ -1,4 +1,4 @@
-/* Archiver — streams a stored model file through SHA-256 off the main thread.
+/* Arkven — streams a stored model file through SHA-256 off the main thread.
 
    Request:  { id, blob, chunk? }      (blob = a File/Blob read from storage)
    Replies:  { id, type: 'progress', done, total }   throttled

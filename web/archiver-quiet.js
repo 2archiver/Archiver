@@ -1,4 +1,4 @@
-/* Archiver 5.7 — quiet mode: keep the interface responsive while a local model
+/* Arkven — quiet mode: keep the interface responsive while a local model
    is loaded.
 
    The complaint this answers: "Edge on the laptop makes everything very slow

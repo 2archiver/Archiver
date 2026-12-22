@@ -7,7 +7,7 @@ installs or downloads anything by hand.
 
 | Runtime | Files | Used when | License |
 |---|---|---|---|
-| WebLLM 0.2.80 (WebGPU) | `web-llm-0.2.80.js`, `.js.gz` | The browser returns a usable WebGPU adapter | Apache-2.0 |
+| WebLLM 0.2.89 (WebGPU) | `web-llm-0.2.89.js`, `.js.gz` | The browser returns a usable WebGPU adapter | Apache-2.0 |
 | wllama 3.6.1 (llama.cpp → WebAssembly) | `wllama-3.6.1.js`, `.wasm`, `.js.gz`, `.wasm.gz` | No usable WebGPU adapter, but WebAssembly workers exist | MIT |
 
 The WASM runtime is not a nice-to-have. Safari on iOS and iPadOS ships WebGPU
@@ -18,13 +18,13 @@ and no browser flag. It is slower, and the UI says so.
 
 ## WebLLM
 
-`web-llm-0.2.80.js` is the **unmodified** `package/lib/index.js` from
-`@mlc-ai/web-llm@0.2.80` on npm. Its Apache-2.0 license is included as
-`web-llm-0.2.80.LICENSE`. Upstream: <https://github.com/mlc-ai/web-llm>.
+`web-llm-0.2.89.js` is the **unmodified** `package/lib/index.js` from
+`@mlc-ai/web-llm@0.2.89` on npm. Its Apache-2.0 license is included as
+`web-llm-0.2.89.LICENSE`. Upstream: <https://github.com/mlc-ai/web-llm>.
 
-- Package: <https://registry.npmjs.org/@mlc-ai/web-llm/-/web-llm-0.2.80.tgz>
-- Archive SHA-256: `e344a81e022edddde47f76ba89786105491113a33aed5d50a127fc836953aed1`
-- JavaScript SHA-256: `ef77cc550c47c441f0243d7d173864548164814a9565c1a9a0b8b57f82167199`
+- Package: <https://registry.npmjs.org/@mlc-ai/web-llm/-/web-llm-0.2.89.tgz>
+- Archive SHA-256: `26cfeff1c687dbe3257a6e41db86a1ea454644e05a928e05c66f6fc7cafffd4a`
+- JavaScript SHA-256: `2655840c7eb90cd8b310a3e3394a91fae30d20012fd8274e9291d688e88325b5`
 
 Reproduce with `python scripts/vendor_webllm.py`.
 

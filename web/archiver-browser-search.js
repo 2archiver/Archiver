@@ -1,4 +1,4 @@
-/* Archiver 5.7 — browser-side search. Used everywhere the app has no server:
+/* Arkven — browser-side search. Used everywhere the app has no server:
    GitHub Pages, and any host that answers 404 for api/search.
 
    Sources are browser-reachable and CORS-enabled:

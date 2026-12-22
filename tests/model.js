@@ -11,7 +11,7 @@
 const assert = require('node:assert/strict');
 const { createBrowser, createOrigin, fakeGGUF, sha256Hex } = require('./harness.js');
 
-const GPU_RUNTIME = '/static/vendor/web-llm-0.2.80.js';
+const GPU_RUNTIME = '/static/vendor/web-llm-0.2.89.js';
 const WASM_RUNTIME = '/static/vendor/wllama-3.6.1.js';
 const WASM_BINARY = '/static/vendor/wllama-3.6.1.wasm';
 const COMPAT_JS = '/static/vendor/wllama-compat-3.6.1.js';
@@ -130,7 +130,7 @@ async function fixture(options) {
     get config() { return origin.webllm.configs[origin.webllm.configs.length - 1]; },
     get payload() { return origin.webllm.payloads[origin.webllm.payloads.length - 1]; },
     get interrupted() { return origin.webllm.interrupts; },
-    get terminated() { return origin.workers.filter(w => w.terminated).length; },
+    get terminated() { return origin.workers.filter(w => w.terminated && /archiver-worker\.js/.test(w.url)).length; },
     fetch: null,
     wasm: {
       get attempts() { return wllamaLog.instances.length; },
@@ -173,8 +173,8 @@ async function check(name, fn) {
   console.log('On-device engine (tests/model.js)');
   /* ---------------- WebGPU backend (unchanged fast path) ---------------- */
   const { A, stats, storage } = await fixture();
-  assert.equal(A.version, '6.2');
-  assert.equal(A.name, 'Archiver 6.2');
+  assert.equal(A.version, '7.0');
+  assert.equal(A.name, 'Arkven 7.0');
   assert.equal(Array.from(A.status().backendCandidates).join(','), 'webgpu,wasm', 'both runtimes are available here');
   for (const q of ['hello', '2+2', 'compare Python and JavaScript', 'summarize: One. Two.']) await A.chat(q, []);
   assert.equal(stats.imports.length, 0, 'instant tasks do not download a model');
@@ -187,12 +187,12 @@ async function check(name, fn) {
   assert.equal(generated, 1); assert.ok(progress > 0);
   assert.equal(stats.attempts, 1, 'complex request starts model automatically');
   assert.equal(stats.imports[0], GPU_RUNTIME, 'the GPU runtime is same-origin');
-  assert.equal(stats.id, models[0]); assert.equal(stats.config.appConfig.useIndexedDBCache, false);
+  assert.equal(stats.id, models[0]); assert.equal(stats.config.appConfig.cacheBackend, 'cache');
   assert.equal(stats.config.appConfig.model_list.length, 1, 'no larger catalogue fallback');
   assert.equal(A.mode(), 'neural'); assert.equal(A.status().aiState, 'ready');
   assert.equal(A.status().backend, 'webgpu');
   assert.equal(A.status().contextBudget, 4096);
-  assert.match(A.reply('who are you').text, /Archiver 6\.2/, 'the app is named with its version');
+  assert.match(A.reply('who are you').text, /Arkven 7\.0/, 'the app is named with its version');
   assert.match(A.reply('who are you').text, /\*\*Qwen 2\.5 0\.5B Instruct\*\*/, 'the loaded model is named');
   assert.match(A.reply('who are you').text, /WebGPU/);
   assert.ok(!A.reply('who are you').text.includes('${'));
@@ -386,7 +386,7 @@ async function check(name, fn) {
     assert.ok(!/no_think/.test(w.stats.wasm.payload.messages[0].content), 'Qwen 2.5 is not sent a Qwen 3-only /no_think token');
     assert.equal(w.stats.wasm.payload.chat_template_kwargs, undefined, 'and no Qwen 3 template switch');
     assert.match(w.A.reply('who are you').text, /WebAssembly/);
-    assert.match(w.A.trace().steps.join(' | '), /Safari\/CPU prompt compaction/, 'the trail notes Safari CPU prompt compaction');
+    assert.match(w.A.trace().steps.join(' | '), /short persona/, 'the trail notes Safari CPU prompt compaction');
     assert.match(w.A.trace().steps.join(' | '), /WebAssembly/, 'the trail says which runtime answered');
     assert.equal(w.A.trace().runtime, 'on-device cpu');
     assert.equal(w.stats.wasm.payload.stream, true);
@@ -447,28 +447,98 @@ async function check(name, fn) {
 
   /* ---------------- GPU: one controlled transition, and no others ---------------- */
 
-  await check('a GPU device lost during use moves to the CPU runtime once, stopping the GPU first', async () => {
-    const g = await fixture({ chunks: ['Hello from the GPU.'] });
+  const gpuWorker = (g) => g.origin.workers.find(w => !w.terminated && /archiver-worker\.js/.test(w.url));
+
+  await check('a GPU that stops is started again in a new worker; a second stop moves to the CPU', async () => {
+    const g = await fixture({ timeouts: { gpuRestartMs: 5 } });
     await g.A.chat(GENERATIVE, []);
     assert.equal(g.A.status().backend, 'webgpu');
-    const worker = g.origin.workers.find(w => !w.terminated && /archiver-worker\.js/.test(w.url));
-    assert.ok(worker, 'the WebGPU worker exists');
-    worker._emit('error', { message: 'WebGPU device was lost' });
-    await until(() => g.A.status().backend === 'wasm' || g.A.status().aiState === 'error', 3000);
-    assert.equal(g.A.status().backend, 'wasm', 'the answer now comes from the CPU runtime');
-    const events = g.stats.wasm.log.events;
-    assert.ok(g.origin.webllm.engines[0] && g.origin.webllm.unloads >= 1, 'the old GPU engine was unloaded first');
-    assert.ok(g.origin.workers.find(w => /archiver-worker\.js/.test(w.url) && w.terminated), 'and its worker terminated');
-    assert.equal(events[0], 'new:0', 'the transition begins with a new CPU instance only after the GPU stopped');
+    const first = gpuWorker(g);
+    assert.ok(first && first.port, 'the worker was handed its own line to the page');
+    first.port.postMessage({ type: 'lost', reason: 'destroyed', message: 'device gone' });
+    await until(() => g.origin.webllm.ids.length === 2 && g.A.status().aiState === 'ready', 3000);
+    assert.equal(g.A.status().backend, 'webgpu', 'back on the GPU');
+    assert.ok(first.terminated, 'the old worker was ended');
+    const second = gpuWorker(g);
+    assert.ok(second && second !== first, 'a new worker, so Safari gives it a new GPU connection');
+    assert.ok(second.pace && second.pace.targetMs < 600, 'and it reads prompts in smaller pieces');
+    second.port.postMessage({ type: 'lost', reason: 'destroyed', message: 'device gone' });
+    await until(() => g.A.status().backend === 'wasm', 3000);
+    assert.equal(g.stats.wasm.log.events[0], 'new:0', 'the CPU runtime starts only after the GPU stopped');
+    assert.match(g.A.gpu.state().reason, /stopped the GPU \(device gone\)/, 'Diagnostics has the real reason');
     assert.equal(g.A.mode(), 'neural');
+    /* The page stays on the CPU after a release, until the reader asks for the GPU. */
+    await g.A.unload('idle');
+    await g.A.chat('write a poem about sand', []);
+    assert.equal(g.A.status().backend, 'wasm');
+    await g.A.gpu.retry();
+    assert.equal(g.A.status().backend, 'webgpu', 'Try the GPU again starts over');
+    assert.equal(g.A.gpu.state().reason, '');
   });
 
-  await check('a GPU fault at start-up transitions to the CPU runtime without trying another GPU model', async () => {
-    const g = await fixture({ gpuPlan: [{ match: /Qwen2\.5-0\.5B-Instruct-q4f16_1/, error: 'WebGPU device was lost during initialization', once: true }] });
+  await check('a GPU that stops while reading the question: the question is asked again, once', async () => {
+    const g = await fixture({ timeouts: { gpuRestartMs: 5 } });
+    await g.A.chat(GENERATIVE, []);
+    const eng = g.origin.webllm.engines[0];
+    eng.chat.completions.create = () => new Promise(() => {});      // WebLLM waits for ever on a dead GPU
+    const statuses = [];
+    const pending = g.A.chat('write a poem about the moon', [], { onStatus: s => statuses.push(s) });
+    await sleep(30);
+    const w = gpuWorker(g);
+    w.port.postMessage({ type: 'read', done: 200, total: 800, tokens: 100, ms: 300 });
+    w.port.postMessage({ type: 'lost', reason: 'destroyed', message: '' });
+    assert.equal(await pending, 'A generated answer.');
+    assert.ok(statuses.includes('Reading… 25%'), 'reading progress is shown');
+    assert.equal(g.A.status().backend, 'webgpu');
+    assert.ok(g.A.trace().steps.some(x => /stopped before the first word/.test(x)), 'the audit says what happened');
+  });
+
+  await check('a GPU taken away in the background is a release, not a fault', async () => {
+    const g = await fixture();
+    await g.A.chat(GENERATIVE, []);
+    g.ctx.__visibility.state = 'hidden';
+    gpuWorker(g).port.postMessage({ type: 'lost', reason: 'destroyed', message: '' });
+    await sleep(20);
+    assert.equal(g.Prep.snapshot().phase, 'cached');
+    g.ctx.__visibility.state = 'visible';
+    await g.A.chat('write a poem about frost', []);
+    assert.equal(g.A.status().backend, 'webgpu');
+    assert.equal(gpuWorker(g).pace, null, 'no fault was counted');
+  });
+
+  await check('a GPU fault at start-up: one more try, then the CPU, never another GPU model', async () => {
+    const once = await fixture({ timeouts: { gpuRestartMs: 5 }, gpuPlan: [{ match: /Qwen2\.5-0\.5B-Instruct-q4f16_1/, error: 'WebGPU device was lost during initialization', once: true }] });
+    await once.A.chat(GENERATIVE, []);
+    assert.equal(once.A.status().backend, 'webgpu', 'the second try worked');
+    const g = await fixture({ timeouts: { gpuRestartMs: 5 }, gpuPlan: [{ match: /./, error: 'WebGPU device was lost during initialization' }] });
     const answer = await g.A.chat(GENERATIVE, []);
     assert.ok(answer.length > 0);
     assert.equal(g.A.status().backend, 'wasm');
+    assert.equal(g.origin.webllm.ids.length, 2);
     assert.equal(g.origin.webllm.ids.filter(id => /Qwen3/.test(id)).length, 0, 'no Qwen3 attempt on the GPU for a GPU fault');
+    assert.match(g.A.gpu.state().reason, /could not start on it: WebGPU device was lost/);
+  });
+
+  await check('a phone that closed the page twice during a GPU start gets the CPU, and can ask for the GPU again', async () => {
+    const origin = createOrigin();
+    origin.local.set('archiver.gpu.v1', JSON.stringify({ crashes: 1, open: { what: 'start', at: 1, id: 'x' } }));
+    const g = await fixture({ origin });
+    await g.A.chat(GENERATIVE, []);
+    assert.equal(g.A.status().backend, 'wasm');
+    assert.match(g.A.gpu.state().reason, /closed this page 2 times/);
+    await g.A.gpu.retry();
+    assert.equal(g.A.status().backend, 'webgpu');
+    await g.A.chat('write a poem about ink', []);
+    assert.equal(g.A.gpu.state().ledger.crashes || 0, 0);
+    assert.equal(g.A.gpu.state().ledger.open, undefined, 'nothing is left open after an answer');
+  });
+
+  await check('a phone gets half the GPU context and the short persona', async () => {
+    const g = await fixture({ ua: 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1' });
+    await g.A.chat(GENERATIVE, []);
+    assert.equal(g.A.status().contextBudget, 2048);
+    assert.ok(g.stats.payload.messages[0].content.includes(g.A.SAFARI_CPU_PERSONA));
+    assert.equal(g.stats.payload.max_tokens, 512);
   });
 
   await check('a network failure while starting WebGPU tries the fallback model, not the CPU transition', async () => {
@@ -556,19 +626,19 @@ async function check(name, fn) {
   assert.equal(label('Qwen2.5-0.5B-Instruct-q4f16_1-MLC'), 'Qwen 2.5 0.5B Instruct');
   assert.equal(label('Qwen3-0.6B-q4f16_1-MLC'), 'Qwen 3 0.6B');
   const persona = (await fixture()).A.PERSONA;
-  assert.ok(!/Archiver\u2019s own|our own model/i.test(persona), 'the persona makes no ownership claim about the model');
+  assert.ok(!/(?:Archiver|Arkven)\u2019s own|our own model/i.test(persona), 'the persona makes no ownership claim about the model');
   assert.match(persona, /open Qwen model/);
 
   /* ---------------- the status surface ---------------- */
   const idle = await fixture();
   const st = idle.A.status();
-  assert.equal(st.version, '6.2');
+  assert.equal(st.version, '7.0');
   assert.ok(st.prep && st.prep.phase === 'idle', 'the controller state is reported');
   assert.equal(idle.stats.imports.length, 0, 'opening the page starts no runtime');
   const diag = await idle.A.diagnostics();
-  assert.equal(diag.runtime.webgpuRuntime, 'WebLLM 0.2.80');
+  assert.equal(diag.runtime.webgpuRuntime, 'WebLLM 0.2.89');
   assert.equal(diag.runtime.cpuRuntime, 'wllama 3.6.1 (llama.cpp WebAssembly)');
-  assert.match(diag.runtime.models.primary, /not trained by Archiver/);
+  assert.match(diag.runtime.models.primary, /not trained by Arkven/);
   assert.ok(diag.storage && Array.isArray(diag.storage.entries));
 
   /* ---------------- 5.5: identity follows the runtime that is actually running ---------------- */
@@ -576,7 +646,7 @@ async function check(name, fn) {
   await check('identity: nothing loaded says so and names no model as running', async () => {
     const f = await fixture();
     const id = f.A.status().identity;
-    assert.equal(id.line, 'Archiver 6.2 · No model loaded.');
+    assert.equal(id.line, 'Arkven 7.0 · No model loaded.');
     assert.equal(id.active, false);
     assert.equal(f.A.status().modelPretty, null, 'no model label without a running model');
     const text = f.A.reply('what model are you').text;
@@ -590,10 +660,10 @@ async function check(name, fn) {
     const f = await fixture();
     await f.A.chat(GENERATIVE, []);
     const id = f.A.status().identity;
-    assert.equal(id.line, 'Archiver 6.2 · Qwen 2.5 0.5B Instruct · GPU (WebGPU)');
+    assert.equal(id.line, 'Arkven 7.0 · Qwen 2.5 0.5B Instruct · GPU (WebGPU)');
     assert.equal(id.quantization, 'q4f16_1');
     assert.equal(id.runtimeName, 'WebLLM');
-    assert.equal(id.runtimeVersion, '0.2.80');
+    assert.equal(id.runtimeVersion, '0.2.89');
     assert.equal(id.artifactRevision, null, 'a revision is not claimed when none is known');
     assert.equal(f.A.status().modelPretty, 'Qwen 2.5 0.5B Instruct');
     const before = f.stats.attempts;
@@ -610,7 +680,7 @@ async function check(name, fn) {
     const f = await fixture({ noGPU: true });
     await f.A.chat(GENERATIVE, []);
     const id = f.A.status().identity;
-    assert.equal(id.line, 'Archiver 6.2 · Qwen 2.5 0.5B Instruct · CPU (WebAssembly)');
+    assert.equal(id.line, 'Arkven 7.0 · Qwen 2.5 0.5B Instruct · CPU (WebAssembly)');
     assert.equal(id.quantization, 'Q4_0');
     assert.equal(id.runtimeName, 'wllama (llama.cpp WebAssembly)');
     assert.match(f.stats.wasm.payload.messages[0].content, /CPU \(WebAssembly\)/, 'the compact CPU prompt carries it too');
@@ -621,7 +691,7 @@ async function check(name, fn) {
     for (const url of WASM_SOURCES_PRIMARY) f.origin.hub.delete(url);   // Qwen 2.5 cannot be published: the fallback is the next choice
     await f.A.chat(GENERATIVE, []);
     const id = f.A.status().identity;
-    assert.equal(id.line, 'Archiver 6.2 · Qwen 3 0.6B · CPU (WebAssembly)');
+    assert.equal(id.line, 'Arkven 7.0 · Qwen 3 0.6B · CPU (WebAssembly)');
     assert.equal(id.activeModelId, 'Qwen3-0.6B');
     assert.equal(id.quantization, 'Q4_0');
     assert.match(f.A.reply('what version are you').text, /Qwen 3 0\.6B/);
@@ -634,7 +704,7 @@ async function check(name, fn) {
     await f.A.chat(GENERATIVE, []);
     await f.A.unload();
     assert.equal(f.A.status().identity.active, false);
-    assert.equal(f.A.status().identity.line, 'Archiver 6.2 · No model loaded.');
+    assert.equal(f.A.status().identity.line, 'Arkven 7.0 · No model loaded.');
     assert.match(f.A.reply('who are you').text, /No model is loaded/);
   });
 
@@ -646,7 +716,7 @@ async function check(name, fn) {
     assert.equal(st.identity.active, false, 'a candidate is not an active model');
     assert.equal(st.modelPretty, null, 'modelPretty describes only the running model');
     assert.equal(st.identity.selectedModelLabel, 'Qwen 2.5 0.5B Instruct');
-    assert.equal(st.identity.line, 'Archiver 6.2 · No model loaded.');
+    assert.equal(st.identity.line, 'Arkven 7.0 · No model loaded.');
     f.A.cancelLoad();
     await pending;
     assert.equal(f.A.status().identity.active, false, 'a cancelled preparation publishes no identity');
@@ -928,7 +998,7 @@ async function check(name, fn) {
   });
 
   console.log('\n' + passed + ' sections passed, ' + failed + ' failed');
-  if (failed) process.exit(1);
+  process.exit(failed ? 1 : 0);   // idle-release timers would otherwise keep the process for minutes
 })().catch((err) => {
   console.error('model suite crashed', err);
   process.exit(1);

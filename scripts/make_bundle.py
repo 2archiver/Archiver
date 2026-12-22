@@ -17,7 +17,7 @@ Binary and vendored files need care, because this repository ships both:
 * Every digest is of the **raw bytes on disk**, exactly what `sha256sum` prints
   and what the vendor scripts pin. Reading text first and hashing the result
   would silently disagree with them.
-* Text is decoded without newline translation. `web/vendor/web-llm-0.2.80.js`
+* Text is decoded without newline translation. `web/vendor/web-llm-0.2.89.js`
   contains CRLF line endings upstream; translating them would produce a file
   that is not the vendored build and would not match its checksum.
 * Small binaries are embedded as base64. Large vendored artifacts — the 8.5 MB
@@ -46,7 +46,7 @@ EMBED_BINARY_MAX_BYTES = 1024 * 1024
 # them byte-identically. Anything binary and *not* listed here is embedded
 # regardless of size, so an unreproducible asset can never be dropped.
 BINARY_RECIPES = {
-    "web/vendor/web-llm-0.2.80.js.gz": "python scripts/vendor_webllm.py",
+    "web/vendor/web-llm-0.2.89.js.gz": "python scripts/vendor_webllm.py",
     "web/vendor/wllama-3.6.1.wasm": "python scripts/vendor_wllama.py",
     "web/vendor/wllama-3.6.1.wasm.gz": "python scripts/vendor_wllama.py",
 }

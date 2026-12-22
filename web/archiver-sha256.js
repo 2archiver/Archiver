@@ -1,4 +1,4 @@
-/* Archiver — incremental SHA-256 for model files (no crypto.subtle buffering).
+/* Arkven — incremental SHA-256 for model files (no crypto.subtle buffering).
 
    crypto.subtle.digest needs the whole file in memory, which is the wrong
    shape for a model that is hundreds of megabytes on a phone. This module

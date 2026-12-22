@@ -44,7 +44,7 @@ def test_both_inference_runtimes_are_shipped(client):
     the WASM runtime has to be served from the same origin with the MIME type
     WebAssembly.instantiateStreaming requires."""
     for name, media in (
-        ("web-llm-0.2.80.js", "application/javascript"),
+        ("web-llm-0.2.89.js", "application/javascript"),
         ("wllama-3.6.1.js", "application/javascript"),
         ("wllama-3.6.1.wasm", "application/wasm"),
     ):
@@ -65,7 +65,7 @@ def test_both_inference_runtimes_are_shipped(client):
     engine = client.get("/static/archiver-engine.js").text
     prep = client.get("/static/archiver-prep.js").text
     assert "ABS(Prep.RUNTIME.webllm.file)" in engine and "ABS(Prep.RUNTIME.wllama.file)" in engine
-    for name in ("web-llm-0.2.80.js", "wllama-3.6.1.js", "wllama-3.6.1.wasm"):
+    for name in ("web-llm-0.2.89.js", "wllama-3.6.1.js", "wllama-3.6.1.wasm"):
         assert f"static/vendor/{name}" in prep, name
     assert client.get("/static/vendor/does-not-exist.js").status_code == 404
     # Licenses and notes in the same directory still come from the static mount.
@@ -144,7 +144,7 @@ def test_bundled_runtime_cache_and_integrity(client):
     from hashlib import sha256
     expected = "ef77cc550c47c441f0243d7d173864548164814a9565c1a9a0b8b57f82167199"
     for encoding, compressed in (("gzip", True), ("identity", False), ("gzip;q=0", False)):
-        response = client.get("/static/vendor/web-llm-0.2.80.js", headers={"Accept-Encoding": encoding})
+        response = client.get("/static/vendor/web-llm-0.2.89.js", headers={"Accept-Encoding": encoding})
         assert response.status_code == 200
         assert sha256(response.content).hexdigest() == expected
         assert (response.headers.get("content-encoding") == "gzip") == compressed
@@ -152,7 +152,7 @@ def test_bundled_runtime_cache_and_integrity(client):
         assert response.headers["vary"] == "Accept-Encoding"
         assert "set-cookie" not in response.headers
     client.cookies.clear()
-    response = client.get("/static/vendor/web-llm-0.2.80.js")
+    response = client.get("/static/vendor/web-llm-0.2.89.js")
     assert "set-cookie" not in response.headers
 
 
@@ -264,7 +264,7 @@ def test_no_render_yaml():
     worker = (root / "web/archiver-worker.js").read_text()
     assert "esm.run" not in engine + worker
     prep = (root / "web/archiver-prep.js").read_text()
-    assert "vendor/web-llm-0.2.80.js" in prep and "vendor/web-llm-0.2.80.js" in worker
+    assert "vendor/web-llm-0.2.89.js" in prep and "vendor/web-llm-0.2.89.js" in worker
     # 4.1: client-side search timeout is 75 s, not 12 s.
     assert "SEARCH_TIMEOUT_MS = 75000" in engine
 

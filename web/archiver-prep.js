@@ -1,4 +1,4 @@
-/* Archiver 5.7 — one controller for every path that puts a model into this browser.
+/* Arkven — one controller for every path that puts a model into this browser.
 
    Before 5.4, five functions (warm, warmNow, prepare, load, retryAI) each decided
    for themselves when to download, and the boot path had its own user-agent
@@ -37,7 +37,7 @@
 (function (root) {
   'use strict';
 
-  var VERSION = '6.2';
+  var VERSION = '7.0';
   var MB = 1024 * 1024;
 
   /* Pinned runtimes. Files are versioned and served by app/main.py (VENDOR_ASSETS)
@@ -45,18 +45,19 @@
      route table together. */
   var RUNTIME = {
     version: VERSION,
-    webllm: { file: 'static/vendor/web-llm-0.2.80.js', version: '0.2.80' },
+    webllm: { file: 'static/vendor/web-llm-0.2.89.js', version: '0.2.89' },
     wllama: { file: 'static/vendor/wllama-3.6.1.js', version: '3.6.1' },
     wllamaWasm: 'static/vendor/wllama-3.6.1.wasm',
     wllamaCompatJs: 'static/vendor/wllama-compat-3.6.1.js',
     wllamaCompatWasm: 'static/vendor/wllama-compat-3.6.1.wasm',
     gpuWorker: 'static/archiver-worker.js',
+    gpuProbe: 'static/archiver-gpu-probe.js',
     hashWorker: 'static/archiver-hash-worker.js'
   };
 
   /* Model catalogue. Qwen2.5-0.5B-Instruct is the default on both runtimes; the
      Qwen3-0.6B entries are fallbacks only. Both are open models published by their
-     authors (Qwen, ggml-org, unsloth, MLC). Archiver does not train or modify them. */
+     authors (Qwen, ggml-org, unsloth, MLC). Arkven does not train or modify them. */
   var CATALOG = {
     webgpu: {
       primary: ['Qwen2.5-0.5B-Instruct-q4f16_1-MLC', 'Qwen2.5-0.5B-Instruct-q4f32_1-MLC'],
@@ -89,11 +90,12 @@
      is a total download time: a healthy transfer may run as long as it needs. */
   var TIMEOUTS = {
     headMs: 15000,          // size lookup before a download
-    probeMs: 8000,          // bounded GPU probe on init
+    probeMs: 13000,         // bounded GPU check on init (two workers, one after the other)
     stallMs: 45000,         // no bytes for this long = stalled attempt
     initStallMs: 180000,    // initialization without any progress = watchdog
     cachedInitStallMs: 45000, // 6.1.2: a WebGPU start from cached files reports progress
                               // every few seconds; silence this long means it is stuck
+    gpuRestartMs: 800,      // Safari needs a moment to start a new GPU process
     backoffMs: [2000, 5000, 12000],   // bounded retries for transient errors
     statusThrottleMs: 250
   };
@@ -319,6 +321,8 @@
     rate: 0,                 // bytes per second, smoothed
     verified: null,          // 'sha256' | 'size' | 'webllm-keys' | null
     durable: null,           // true when weights can be stored; false = this session only
+    gpuCode: '',             // the last GPU check: 'ok', or what stopped it (archiver-gpu-probe.js)
+    gpuReason: '',           // the same in one sentence; '' while the GPU is usable
     persist: 'unknown',      // 'granted' | 'denied' | 'unsupported' | 'unknown'
     auto: true,
     quiet: true,             // 5.7: yield CPU to the interface while a model is loaded
@@ -1152,6 +1156,7 @@
           return cfg.initWebGPU(record, {
             signal: initSignal || op.signal,
             fresh: op.fresh,
+            gentle: gpuFaults > 0,   // after a fault, read prompts in smaller pieces
             touch: touch,
             onProgress: function (pct, text) {
               touch();
@@ -1231,6 +1236,10 @@
   var run = null;          // the operation in flight: { source, allowDownload, allowInit, abort, signal, promise }
   var handle = null;       // { backend, value, modelId } while a runtime is ready
   var transitions = 0;     // GPU → WASM transitions in this page session (at most one)
+  var gpuFaults = 0;       // GPU faults in this page session: the first restarts the GPU, the next moves on
+  var gpuFaultAt = 0;
+  var gpuGivenUp = false;  // after the move to the CPU, stay there until "Try the GPU again" or a new visit
+  var settling = null;     // a stopped GPU being cleared away; nothing starts before it is done
   var initPromise = null;  // resolves once startup storage probe finishes
 
   function waitForInit() {
@@ -1245,7 +1254,7 @@
     var probe = cfg.probeGPU ? cfg.probeGPU() : Promise.resolve({ ok: false, reason: 'no GPU probe' });
     var timer = null;
     var bound = new Promise(function (resolve) {
-      timer = setTimeout(function () { resolve({ ok: false, reason: 'The WebGPU check did not finish in time.' }); }, cfg.timeouts.probeMs);
+      timer = setTimeout(function () { resolve({ ok: false, code: 'timeout', reason: 'The GPU check did not finish in time.' }); }, cfg.timeouts.probeMs);
     });
     return Promise.race([Promise.resolve(probe).catch(function (e) {
       return { ok: false, reason: (e && e.message) || 'The WebGPU check failed.' };
@@ -1256,8 +1265,11 @@
     if (handle) return true;
     await waitForInit();
     setPhase('checking', { reason: 'Checking which runtime this browser can use.', error: null });
-    var gpu = op.forceWasm ? { ok: false, reason: 'Switched from WebGPU to the CPU runtime.' } : await gpuProbe();
-    if (!gpu.ok && gpu.reason) S.gpuReason = gpu.reason;
+    if (gpuGivenUp) op.forceWasm = true;
+    var gpu = op.forceWasm ? { ok: false, code: 'switched', reason: S.gpuReason || 'Switched from the GPU to the CPU runtime.' } : await gpuProbe();
+    if (op.signal.aborted) throw abortError();
+    S.gpuReason = gpu.ok ? '' : gpu.reason || '';
+    if (!op.forceWasm) S.gpuCode = gpu.ok ? 'ok' : gpu.code || 'error';
     if (gpu.ok) {
       try {
         var ready = await prepareWebGPU(op, gpu);
@@ -1266,14 +1278,27 @@
       } catch (err) {
         if (isAbort(err)) throw err;
         var category = categorize(err);
+        /* One more try on the GPU after a fault, in a new worker: on Safari only a new
+           worker gets a working GPU back. Not when memory ran out: that would fail the
+           same way. */
+        if (category === 'gpu' && gpuFaults === 0 && !/memory|does not include|exceeds|limit/i.test(String(err.message))) {
+          gpuFaults++;
+          await stopGPU();
+          setPhase('checking', { reason: 'The GPU stopped while starting. Trying it once more.' });
+          await sleep(cfg.timeouts.gpuRestartMs, op.signal);
+          return pipeline(op);
+        }
         // One controlled transition: a GPU fault, runtime/shader/limit error,
         // timeout, or unavailable WebGPU artifact moves to the verified WASM
         // runtime. Network, storage and cancel never do; those surface as they are.
         if ((category === 'gpu' || category === 'runtime' || category === 'timeout' || category === 'source') &&
             transitions === 0 && cfg.wasmSupported && cfg.wasmSupported()) {
           transitions++;
+          gpuGivenUp = true;
+          S.gpuCode = 'start-failed';
+          S.gpuReason = 'The GPU is there, but the model could not start on it: ' + (err.message || err);
           await stopGPU();
-          setPhase('checking', { reason: 'WebGPU could not start the model. Switching to the CPU runtime.' });
+          setPhase('checking', { reason: 'The GPU could not start the model. Switching to the CPU runtime.' });
           return pipeline(Object.assign({}, op, { forceWasm: true }));
         }
         throw err;
@@ -1329,7 +1354,7 @@
         return { phase: 'paused', reason: 'Paused. Prepare now resumes; a download restarts from the beginning.', error: null };
       }
       if (op.abortReason === 'lifecycle') {
-        return { phase: 'paused', reason: 'Paused while the page was closing. It resumes the next time you open Archiver.', error: null };
+        return { phase: 'paused', reason: 'Paused while the page was closing. It resumes the next time you open Arkven.', error: null };
       }
       return { phase: 'idle', reason: 'Preparation stopped. Prepare now starts it again.', error: null };
     }
@@ -1350,6 +1375,7 @@
       pausedReason: want.pausedReason || ''
     };
     if (handle) return Promise.resolve(true);
+    if (settling) return settling.then(function () { return ensure(wanted); });
     if (run) {
       if (covers(run, wanted)) return run.promise;
       return run.promise.then(function () { return ensure(wanted); }, function () { return ensure(wanted); });
@@ -1474,6 +1500,17 @@
     return ensure({ source: 'retry', allowDownload: true, allowInit: true, fresh: true });
   }
 
+  /* "Try the GPU again": forget the faults of this page session and start over. */
+  function tryGPU() {
+    transitions = 0;
+    gpuFaults = 0;
+    gpuGivenUp = false;
+    S.gpuReason = '';
+    S.gpuCode = '';
+    var stop = run ? (cancel('cancel'), run.promise.catch(function () {})) : Promise.resolve();
+    return stop.then(function () { return release(); }).then(retry);
+  }
+
   function setAuto(on) {
     setPreference('auto', !!on);
     S.auto = !!on;
@@ -1487,13 +1524,29 @@
   function reportRuntimeLost(reason) {
     var old = handle;
     handle = null;
+    if (gpuFaultAt && now() - gpuFaultAt > 600000) gpuFaults = 0;   // ten quiet minutes: a new story
+    if (old && old.backend === 'webgpu' && gpuFaults === 0) {
+      gpuFaults++;
+      gpuFaultAt = now();
+      setPhase('checking', { backend: null, reason: 'The GPU stopped. Starting it again.', error: null });
+      var ended = cfg.teardown ? Promise.resolve(cfg.teardown(old.backend, old.value)).catch(function () {}) : Promise.resolve();
+      settling = ended.then(function () { return sleep(cfg.timeouts.gpuRestartMs); }).then(function () { settling = null; });
+      settling.then(function () {
+        return ensure({ source: 'restart', allowDownload: true, allowInit: true });
+      });
+      return;
+    }
+    S.gpuCode = 'lost';
+    S.gpuReason = String(reason || 'The GPU stopped.');
     var canTransition = !!old && old.backend === 'webgpu' && transitions === 0 && cfg.wasmSupported && cfg.wasmSupported();
     // Stop the old worker first and wait for it, then start the one WASM transition.
     var stopped = old && cfg.teardown ? Promise.resolve(cfg.teardown(old.backend, old.value)).catch(function () {}) : Promise.resolve();
     if (canTransition) {
       transitions++;
-      setPhase('checking', { backend: null, reason: 'WebGPU stopped responding. Switching to the CPU runtime.', error: null });
-      stopped.then(function () { return ensure({ source: 'transition', allowDownload: true, allowInit: true, forceWasm: true }); });
+      gpuGivenUp = true;
+      settling = stopped.then(function () { settling = null; });
+      setPhase('checking', { backend: null, reason: 'The GPU stopped twice. Switching to the CPU runtime.', error: null });
+      settling.then(function () { return ensure({ source: 'transition', allowDownload: true, allowInit: true, forceWasm: true }); });
       return;
     }
     setPhase('failed', { backend: null, reason: '', error: { category: 'gpu', message: String(reason || 'The runtime stopped.') } });
@@ -1666,6 +1719,7 @@
     },
     release: release,
     reportRuntimeLost: reportRuntimeLost,
+    tryGPU: tryGPU,
     handle: function () { return handle; },
     inFlight: function () { return !!run; },
     inventory: inventory,

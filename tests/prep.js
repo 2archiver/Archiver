@@ -585,7 +585,7 @@ function hubFile(origin, url, bytes, extra) {
     assert.ok(b.Prep.CATALOG.wasm.fallback.every(a => a.id === 'Qwen3-0.6B'));
     assert.equal(b.Prep.CATALOG.wasm.fallback[0].url, QWEN3_Q4);
     assert.equal(b.Prep.RUNTIME.wllama.version, '3.6.1');
-    assert.equal(b.Prep.RUNTIME.webllm.version, '0.2.80');
+    assert.equal(b.Prep.RUNTIME.webllm.version, '0.2.89');
     assert.equal(b.Prep.RUNTIME.wllamaCompatWasm, 'static/vendor/wllama-compat-3.6.1.wasm');
   });
 

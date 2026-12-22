@@ -376,7 +376,7 @@
       q: ['what is an llm', 'what is a large language model', 'large language model', 'llm',
           'what is webllm', 'what is webgpu', 'how do you run an llm in a browser',
           'can an llm run in a browser', 'what is a transformer', 'how do llms work'],
-      a: 'A large language model is a neural network trained on enormous amounts of text to predict the next token. Its knowledge comes entirely from that pretraining, which is why you cannot "add" knowledge to one by editing code — you either train it, fine-tune it, or give it text to read at inference time (retrieval). Retrieval — giving the model relevant text at query time — is how Archiver stays grounded without retraining.',
+      a: 'A large language model is a neural network trained on enormous amounts of text to predict the next token. Its knowledge comes entirely from that pretraining, which is why you cannot "add" knowledge to one by editing code — you either train it, fine-tune it, or give it text to read at inference time (retrieval). Retrieval — giving the model relevant text at query time — is how Arkven stays grounded without retraining.',
       tags: ['tech', 'llm']
     }
   ];
@@ -1351,18 +1351,18 @@
   const LIGHT = [
     { id: 'render-free-economics', q: ['how can they afford free services', 'how does render afford free tier', 'render free tier economics', 'why does render sleep after 15 minutes', 'render free cold start', 'how can they afford it', 'render how can they afford it', 'how can they afford free', 'render free economics', 'why does render free sleep'], a: 'Render affords free by making idle cheap: free Web Services sleep after ~15 min inactivity and wake on next request with ~30s cold start. You share underlying capacity, and you pay when you need always-on, a database, more RAM, or scale. Free is the funnel — try, build, then upgrade. If your app can tolerate sleep, free stays honest.', tags: ['render'] },
     
-    { id: 'archiver-who', q: ['who is archiver', 'what is archiver', 'who is the archiver', 'tell me about archiver',
+    { id: 'archiver-who', q: ['who is arkven', 'what is arkven', 'tell me about arkven', 'who made arkven', 'what does arkven do', 'arkven assistant', 'who is archiver', 'what is archiver', 'who is the archiver', 'tell me about archiver',
           'what is the archiver', 'who made archiver', 'what does archiver do', 'archiver assistant'],
-      a: 'I am Archiver 5.5: local knowledge and text tools, with automatically managed on-device language generation. The model that writes generated answers is an open Qwen model (Qwen 2.5 0.5B on WebGPU or WebAssembly); Archiver did not train it. Live WEB search is available when you ask. I do not have consciousness. Chats and memory can sync to the app server; taught cards are stored in the browser. Ask who are you for current runtime capabilities.',
-      tags: ['archiver', 'self', 'identity'] },
-    { id: 'archiver-compare-light', q: ['compare yourself to similar small models', 'compare archiver to tinyllama', 'compare archiver to phi-3', 'compare archiver to gemma', 'how do you compare to small models', 'small models on render free'], a: 'Archiver 5.3 uses instant retrieval and automatically managed browser-side model inference (Qwen 2.5 0.5B). Small local models have narrower capabilities than large hosted assistants. Fitting a model depends on actual available RAM, GPU memory and runtime overhead, not just its download size. Do not assume a model will fit a free hosting tier.', tags: ['render','archiver'] },
-    { id: 'light-tinyllama', q: ['what is tinyllama', 'tinyllama 1.1b', 'tiny llama model'], a: 'TinyLlama 1.1B is a small language-model family. Quantization reduces weight storage, but runtime memory also includes working buffers and the context cache. Do not assume it fits a free web-service instance or that swap is available. Archiver instead keeps inference in the browser.', tags: ['model','render'] },
-    { id: 'light-phi3', q: ['what is phi-3 mini', 'phi-3 3.8b', 'phi 3 mini render'], a: 'Phi-3 mini is a 3.8-billion-parameter model from Microsoft. It needs substantially more runtime memory than its quantized weight file alone. Select hosting based on measured peak memory and latency, not a workspace plan name; Archiver does not run it on the Render server.', tags: ['model','render'] },
+      a: 'I am Arkven, called Archiver before version 7: local knowledge and text tools, with automatically managed on-device language generation. The model that writes generated answers is an open Qwen model (Qwen 2.5 0.5B on WebGPU or WebAssembly); Arkven did not train it. Live WEB search is available when you ask. I do not have consciousness. Chats and memory can sync to the app server; taught cards are stored in the browser. Ask who are you for current runtime capabilities.',
+      tags: ['arkven', 'archiver', 'self', 'identity'] },
+    { id: 'archiver-compare-light', q: ['compare yourself to similar small models', 'compare arkven to tinyllama', 'compare archiver to tinyllama', 'compare arkven to phi-3', 'compare archiver to phi-3', 'compare arkven to gemma', 'compare archiver to gemma', 'how do you compare to small models', 'small models on render free'], a: 'Arkven uses instant retrieval and automatically managed browser-side model inference (Qwen 2.5 0.5B). Small local models have narrower capabilities than large hosted assistants. Fitting a model depends on actual available RAM, GPU memory and runtime overhead, not just its download size. Do not assume a model will fit a free hosting tier.', tags: ['render','archiver'] },
+    { id: 'light-tinyllama', q: ['what is tinyllama', 'tinyllama 1.1b', 'tiny llama model'], a: 'TinyLlama 1.1B is a small language-model family. Quantization reduces weight storage, but runtime memory also includes working buffers and the context cache. Do not assume it fits a free web-service instance or that swap is available. Arkven instead keeps inference in the browser.', tags: ['model','render'] },
+    { id: 'light-phi3', q: ['what is phi-3 mini', 'phi-3 3.8b', 'phi 3 mini render'], a: 'Phi-3 mini is a 3.8-billion-parameter model from Microsoft. It needs substantially more runtime memory than its quantized weight file alone. Select hosting based on measured peak memory and latency, not a workspace plan name; Arkven does not run it on the Render server.', tags: ['model','render'] },
     { id: 'light-gemma2', q: ['what is gemma 2 2b', 'gemma 2b model', 'gemma 2 render'], a: 'Gemma 2 2B is a small model from Google, distributed under the Gemma terms rather than Apache 2.0. Runtime memory depends on quantization, context size and inference software. A weight file smaller than available RAM does not guarantee the model will fit or run quickly.', tags: ['model','render'] },
-    { id: 'light-qwen25', q: ['what is qwen2.5 0.5b', 'qwen 0.5b 1.5b', 'qwen2.5 render', 'what qwen model does archiver use', 'which model powers archiver'], a: 'Qwen2.5 includes 0.5B and 1.5B instruction-tuned models. Archiver 5.3 runs Qwen 2.5 0.5B Instruct in the browser by default, via WebGPU (4K context) or WebAssembly on CPU (2K context), and falls back to Qwen 3 0.6B only if the Qwen 2.5 files are unavailable. The first transfer is a few hundred MB; runtime memory is additional. This is browser inference, not a model running on Render Free.', tags: ['model','render'] },
-    { id: 'light-qwen3', q: ['what is qwen3 0.6b', 'qwen 3 0.6b'], a: 'Qwen 3 0.6B is the compact 0.6-billion-parameter instruction and reasoning model from the Qwen 3 family. Archiver 5.3 keeps it only as an automatic fallback: the default in-browser model is the lighter Qwen 2.5 0.5B Instruct, and Qwen 3 0.6B loads only if the Qwen 2.5 files are missing or blocked. Against Qwen 2.5 0.5B it brings stronger instruction following and optional reasoning, at a higher GPU-memory cost (about 1.4 GB against about 0.9 GB in WebLLM\'s catalogue, q4f16).', tags: ['model','archiver'] },
+    { id: 'light-qwen25', q: ['what is qwen2.5 0.5b', 'qwen 0.5b 1.5b', 'qwen2.5 render', 'what qwen model does arkven use', 'which model powers arkven', 'what qwen model does archiver use', 'which model powers archiver'], a: 'Qwen2.5 includes 0.5B and 1.5B instruction-tuned models. Arkven runs Qwen 2.5 0.5B Instruct in the browser by default, on the GPU through WebGPU (4K context, 2K on phones) or on the CPU through WebAssembly (2K context), and falls back to Qwen 3 0.6B only if the Qwen 2.5 files are unavailable. The first transfer is a few hundred MB; runtime memory is additional. This is browser inference, not a model running on Render Free.', tags: ['model','render'] },
+    { id: 'light-qwen3', q: ['what is qwen3 0.6b', 'qwen 3 0.6b'], a: 'Qwen 3 0.6B is the compact 0.6-billion-parameter instruction and reasoning model from the Qwen 3 family. Arkven keeps it only as an automatic fallback: the default in-browser model is the lighter Qwen 2.5 0.5B Instruct, and Qwen 3 0.6B loads only if the Qwen 2.5 files are missing or blocked. Against Qwen 2.5 0.5B it brings stronger instruction following and optional reasoning, at a higher GPU-memory cost (about 1.4 GB against about 0.9 GB in WebLLM\'s catalogue, q4f16).', tags: ['model','archiver'] },
     { id: 'light-smollm2', q: ['what is smollm2', 'smollm2 1.7b', 'smollm 1.7b render'], a: 'SmolLM2 is a family of small language models from Hugging Face, including a 1.7B variant. Quantization can reduce its weight size but does not eliminate runtime overhead. Do not promise that the 1.7B model fits a free web-service instance without measuring peak memory for the chosen runtime and context.', tags: ['model','render'] },
-    { id: 'light-hermes3', q: ['what is hermes 3 8b', 'hermes 8b render'], a: 'Hermes 3 8B is a fine-tuned Llama 3.1 8B model. Even quantized inference requires several GB of memory plus runtime and context overhead. It is not the compact browser model used by Archiver and should not be assumed suitable for a free, low-memory web service.', tags: ['model','render'] },
+    { id: 'light-hermes3', q: ['what is hermes 3 8b', 'hermes 8b render'], a: 'Hermes 3 8B is a fine-tuned Llama 3.1 8B model. Even quantized inference requires several GB of memory plus runtime and context overhead. It is not the compact browser model used by Arkven and should not be assumed suitable for a free, low-memory web service.', tags: ['model','render'] },
   ];
 
   const HIST25_NAP1 = [
@@ -1917,7 +1917,7 @@
 
   /* New cards for 3.4 — food, sports, brands, geography, science, culture, everyday */
 /* ========================================================================
-   MORE34 — 100 new knowledge cards for Archiver 3.4
+   MORE34 — 100 new knowledge cards for Arkven 3.4
    Food & drink, sports, brands, modern life, geography, and more.
    ========================================================================== */
 
@@ -3269,7 +3269,7 @@ const MORE34 = [
       id: 'ai-rag',
       q: ['what is rag', 'what is retrieval augmented generation', 'rag meaning',
           'how do ai systems use my documents', 'retrieval augmented generation explained'],
-      a: 'Retrieval-augmented generation (RAG) fetches relevant documents from a store at query time and asks the model to answer using only that evidence. It grounds the answer in sources you control and reduces fabrication, at the cost of a retrieval step. Archiver uses a small offline corpus in the same spirit — retrieve, then answer.',
+      a: 'Retrieval-augmented generation (RAG) fetches relevant documents from a store at query time and asks the model to answer using only that evidence. It grounds the answer in sources you control and reduces fabrication, at the cost of a retrieval step. Arkven uses a small offline corpus in the same spirit — retrieve, then answer.',
       tags: ['ai', 'tech']
     },
     {
@@ -3283,7 +3283,7 @@ const MORE34 = [
       id: 'ai-quantization',
       q: ['what is quantization in ai', 'what does q4 mean in models', 'what is a quantized model',
           'why are llm weights quantized', 'q4 q8 model meaning'],
-      a: 'Quantization shrinks a model\'s numerical weights from 16-bit to lower precision such as 4-bit (Q4) or 8-bit (Q8). It cuts memory and speeds up inference so a model fits on a phone or laptop, with a small, usually acceptable, loss of accuracy. Archiver runs 4-bit and 8-bit models in the browser for exactly this reason.',
+      a: 'Quantization shrinks a model\'s numerical weights from 16-bit to lower precision such as 4-bit (Q4) or 8-bit (Q8). It cuts memory and speeds up inference so a model fits on a phone or laptop, with a small, usually acceptable, loss of accuracy. Arkven runs 4-bit and 8-bit models in the browser for exactly this reason.',
       tags: ['ai', 'tech']
     },
     {
@@ -3297,7 +3297,7 @@ const MORE34 = [
       id: 'ai-webgpu',
       q: ['what is webgpu', 'webgpu vs webgl', 'can browsers run ai', 'what is gpu inference in browser',
           'how does on device ai work'],
-      a: 'WebGPU is a browser API that exposes modern GPUs for general computation, not just graphics. It lets a web page run neural-network inference on the device\'s own graphics chip — which is how an in-browser assistant like Archiver can generate answers without sending your text to a server.',
+      a: 'WebGPU is a browser API that exposes modern GPUs for general computation, not just graphics. It lets a web page run neural-network inference on the device\'s own graphics chip — which is how an in-browser assistant like Arkven can generate answers without sending your text to a server.',
       tags: ['ai', 'tech', 'browser']
     },
     {

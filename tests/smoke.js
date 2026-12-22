@@ -156,7 +156,7 @@ console.log('\n-- chat with search, no model loaded --');
   say(out.includes('en.wikipedia.org'), 'source carries its url');
   say(!/From the web/i.test(out), 'old heading gone');
 
-  const iRead = out.search(/Archiver reads this as|I read that as/);
+  const iRead = out.search(/Arkven reads this as|I read that as/);
   const iSrc = out.indexOf('**Sources**');
   say(iRead >= 0 && iSrc > iRead, 'interpretation precedes its sources', `read@${iRead} src@${iSrc}`);
 

@@ -10,9 +10,9 @@ import tarfile
 import gzip
 from urllib.request import urlopen
 
-VERSION = "0.2.80"
+VERSION = "0.2.89"
 URL = f"https://registry.npmjs.org/@mlc-ai/web-llm/-/web-llm-{VERSION}.tgz"
-ARCHIVE_SHA256 = "e344a81e022edddde47f76ba89786105491113a33aed5d50a127fc836953aed1"
+ARCHIVE_SHA256 = "26cfeff1c687dbe3257a6e41db86a1ea454644e05a928e05c66f6fc7cafffd4a"
 ROOT = Path(__file__).resolve().parents[1] / "web" / "vendor"
 
 

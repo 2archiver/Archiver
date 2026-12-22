@@ -3,7 +3,7 @@
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 const base = process.env.BASE_URL || 'http://127.0.0.1:8000';
-const runtime = '/static/vendor/web-llm-0.2.80.js';
+const runtime = '/static/vendor/web-llm-0.2.89.js';
 const mockRuntime = `
 export const prebuiltAppConfig = { model_list: [
   { model_id: 'Qwen2.5-0.5B-Instruct-q4f16_1-MLC' },
@@ -47,7 +47,7 @@ export async function CreateWebWorkerMLCEngine(worker, model, config) {
         limits: { maxStorageBufferBindingSize: 256 * 1024 * 1024, maxBufferSize: 256 * 1024 * 1024 },
         requestDevice: async () => ({ pushErrorScope() {}, popErrorScope: async () => null,
           createBuffer: () => ({ destroy() {} }), destroy() {} }) }) } }));
-    await context.route('**/static/vendor/web-llm-0.2.80.js', route => route.fulfill({ contentType: 'application/javascript', body: mockRuntime }));
+    await context.route('**/static/vendor/web-llm-0.2.89.js', route => route.fulfill({ contentType: 'application/javascript', body: mockRuntime }));
     await context.route('**/api/chat/prepare', () => {});
     const page = await context.newPage();
     const errors = [];

@@ -25,7 +25,9 @@ export const PACE = {
   firstTokens: 16,     // the first piece, before anything has been measured
   minTokens: 8,
   maxTokens: 512,
-  targetMs: 450        // well inside three seconds, even if the next piece runs 4x slower
+  targetMs: 500,       // inside three seconds even if the next piece runs five times slower
+  settle: 2            // the first pieces after a start also build the shaders, so a slow
+                       // one says little about the speed of the next: hold, do not shrink
 };
 
 /* The next piece: aim at targetMs, never more than double, react at once when a piece
@@ -47,7 +49,7 @@ export function pacePrefill(pipeline, options) {
   const forward = pipeline.embedAndForward.bind(pipeline);
   const cap = Math.max(1, pipeline.prefillChunkSize);
   const pace = Object.assign({}, PACE, o.pace);
-  const state = { tokens: Math.min(pace.firstTokens, cap), longestMs: 0, pieces: 0, readTokens: 0, readMs: 0 };
+  const state = { tokens: Math.min(pace.firstTokens, cap), settle: pace.settle, longestMs: 0, pieces: 0, readTokens: 0, readMs: 0 };
 
   pipeline.embedAndForward = async function (input, length, ...rest) {
     /* One token is a decode step, and image input cannot be cut: both go straight through. */
@@ -56,7 +58,11 @@ export function pacePrefill(pipeline, options) {
     const tvm = pipeline.tvm;
     let logits = null;
     for (let at = 0; at < ids.length;) {
-      if (typeof o.stopped === 'function' && o.stopped()) throw new DOMException('Stopped', 'AbortError');
+      if (typeof o.stopped === 'function' && o.stopped()) {
+        /* A half-read prompt must not stay in the key/value cache for the next question. */
+        if (typeof pipeline.resetChat === 'function') pipeline.resetChat();
+        throw new DOMException('Stopped', 'AbortError');
+      }
       const piece = ids.slice(at, at + Math.min(state.tokens, cap));
       const last = at + piece.length >= ids.length;
       const t0 = performance.now();
@@ -76,7 +82,12 @@ export function pacePrefill(pipeline, options) {
       state.readTokens += piece.length;
       state.readMs += ms;
       state.longestMs = Math.max(state.longestMs, ms);
-      if (piece.length >= 4) state.tokens = Math.min(cap, nextPiece(piece.length, ms, pace));
+      if (piece.length >= 4) {
+        const next = nextPiece(piece.length, ms, pace);
+        const settling = state.settle > 0 && ms < 2000;
+        if (state.settle > 0) state.settle--;
+        state.tokens = Math.min(cap, settling ? Math.max(next, state.tokens) : next);
+      }
       if (typeof o.onChunk === 'function') o.onChunk({ tokens: piece.length, ms, done: at, total: ids.length });
     }
     return logits;

@@ -676,7 +676,7 @@ async def ensure_user_cookie(request: Request, call_next):
 # together, or the browser will ask for a file this server does not serve.
 VENDOR_ASSETS = {
     # WebGPU path (WebLLM).
-    "web-llm-0.2.80.js": "application/javascript",
+    "web-llm-0.2.89.js": "application/javascript",
     # WebAssembly path (llama.cpp via wllama) — what Safari without WebGPU gets.
     "wllama-3.6.1.js": "application/javascript",
     # application/wasm is not cosmetic: WebAssembly.instantiateStreaming refuses

@@ -1,4 +1,4 @@
-/* Archiver 5 — client diagnostics and storage-reset notice.
+/* Arkven — client diagnostics and storage-reset notice.
 
    Opens with #diag in the URL, Ctrl/Cmd+Shift+D, or the "Diagnostics" button
    in Settings. Prints what a bug report needs: browser, WebGPU adapter info and
@@ -143,7 +143,7 @@
     const engine = safe(() => window.Archiver && window.Archiver.status && window.Archiver.status(), null);
     const lines = [];
     const push = (k, v) => lines.push(k + ': ' + (typeof v === 'object' ? JSON.stringify(v) : v));
-    push('Archiver', (window.Archiver && window.Archiver.version) || 'unknown');
+    push('Arkven', (window.Archiver && window.Archiver.version) || 'unknown');
     push('Browser', b.name + (b.ios ? ' (iOS/iPadOS WebKit)' : ''));
     push('User agent', b.ua);
     push('Secure context', window.isSecureContext);
@@ -255,7 +255,7 @@
       paint();
     };
     forget.onclick = async () => {
-      if (!confirm('Delete the chats saved in this browser? Chats synced to the Archiver server are not affected. Settings are kept.')) return;
+      if (!confirm('Delete the chats saved in this browser? Chats synced to the Arkven server are not affected. Settings are kept.')) return;
       const n = clearLocalChats();
       forget.textContent = 'Forgot ' + n + ' item' + (n === 1 ? '' : 's');
       pre.textContent = await report();

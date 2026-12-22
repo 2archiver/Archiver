@@ -246,7 +246,7 @@ def main() -> int:
         if not (out / name).is_file():
             fail(f"missing {name} in built site")
 
-    vendor = ["static/vendor/web-llm-0.2.80.js", "static/vendor/wllama-3.6.1.js",
+    vendor = ["static/vendor/web-llm-0.2.89.js", "static/vendor/wllama-3.6.1.js",
               "static/vendor/wllama-3.6.1.wasm", "static/vendor/wllama-compat-3.6.1.js",
               "static/vendor/wllama-compat-3.6.1.wasm"]
     for name in vendor:
