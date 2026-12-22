@@ -3339,7 +3339,7 @@ const HELP = [
              (the controller tries the GPU once more, then the CPU) and ask the same
              question. If text is already on the screen, say so instead. */
           if (!(err && err.lost)) throw err;
-          if (display.shown > 0) throw new Error('The GPU stopped in the middle of this answer. The model is starting again; press Regenerate in a moment.');
+          if (display.shown > 0) throw new Error('The GPU stopped in the middle of this answer. The model is starting again; press Ask again in a moment.');
           if (allowGate === 'again') throw new Error('The GPU stopped twice on this question. The CPU runtime takes over; ask again in a moment.');
           traceStep('The GPU stopped before the first word: ' + err.message + ' The model was started again and the question repeated.');
           if (opts.onStatus) opts.onStatus('The GPU stopped. Starting the model again…');
