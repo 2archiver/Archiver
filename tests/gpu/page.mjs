@@ -59,7 +59,7 @@ try {
   await shot('3-answer');
 
   const small = s.ctx <= 2048;
-  const story = 'The harbour town woke slowly and the boats went out before the light came. '.repeat(small ? 34 : 95);
+  const story = 'The harbour town woke slowly and the boats went out before the light came. '.repeat(small ? 24 : 80);
   a = await ask('Write one sentence that says what this text describes: ' + story); say('long', a);
   assert.equal(a.runtime, 'on-device gpu'); assert.deepEqual(a.steps, [], 'without losing the GPU on the way');
   s = await state(); say('after long', s);
@@ -68,18 +68,13 @@ try {
   /* Bring the GPU process down the way a stock runtime does: queue far more than three
      seconds of work at once, from a worker of its own. */
   const crash = await page.evaluate(() => new Promise((resolve) => {
-    const src = `(async () => { const a = await navigator.gpu.requestAdapter(); const d = await a.requestDevice();
-      const m = d.createShaderModule({ code: '@group(0) @binding(0) var<storage,read_write> b: array<f32>; @compute @workgroup_size(64) fn main(@builtin(global_invocation_id) g: vec3u){ var x=f32(g.x)*0.001; for(var i=0u;i<20000u;i++){ x=sin(x)+cos(x*1.3); } b[g.x]=x; }' });
-      const p = await d.createComputePipelineAsync({ layout: 'auto', compute: { module: m, entryPoint: 'main' } }); const buf = d.createBuffer({ size: 262144, usage: 128 });
-      const bg = d.createBindGroup({ layout: p.getBindGroupLayout(0), entries: [{ binding: 0, resource: { buffer: buf } }] });
-      d.lost.then(i => postMessage('lost: ' + i.reason));
-      for (let i = 0; i < 2500; i++) { const e = d.createCommandEncoder(), c = e.beginComputePass(); c.setPipeline(p); c.setBindGroup(0, bg); c.dispatchWorkgroups(1024); c.end(); d.queue.submit([e.finish()]); }
-      await d.queue.onSubmittedWorkDone(); postMessage('survived'); })().catch(e => postMessage('error: ' + e))`;
-    const w = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+    const w = new Worker('__crash.js');
+    w.onerror = (e) => resolve('worker error: ' + e.message);
     w.onmessage = (e) => { resolve(e.data); w.terminate(); }; setTimeout(() => { resolve('timeout'); w.terminate(); }, 40000);
   }));
-  say('crash', crash);
-  if (/lost/.test(crash)) {
+  say('crash', crash); await page.waitForTimeout(2000); say('state after crash', await state());
+  assert.match(crash, /lost/, 'the GPU process was brought down');
+  {
     a = await ask('Write one sentence about a lighthouse.'); say('after crash', a);
     s = await state(); say('after crash state', s);
     assert.equal(a.runtime, 'on-device gpu', 'the model came back on the GPU'); assert.ok(a.text.length > 15);

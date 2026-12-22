@@ -44,9 +44,26 @@ engine.reload = async (...args) => {
       stopped: () => engine.interruptSignal === true,
       onChunk: (c) => tell({ type: 'read', done: c.done, total: c.total, tokens: c.tokens, ms: Math.round(c.ms) })
     });
+    await rehearse(pipeline);
   }
   return out;
 };
+
+/* The first pass through the model also builds the GPU's own version of every shader,
+   which took over a second in WebKit. Doing it here, on a few throwaway tokens, makes it
+   part of loading and not of the reader's first question, and leaves the pacing with a
+   measured speed to start from. */
+async function rehearse(pipeline) {
+  const ids = Array.from({ length: 96 }, (_, i) => 100 + i);
+  const tvm = pipeline.tvm;
+  tvm.beginScope();
+  try {
+    await pipeline.embedAndForward([ids], ids.length);
+    await pipeline.embedAndForward([[100]], 1);
+    await pipeline.device.sync();
+  } finally { tvm.endScope(); }
+  pipeline.resetChat();
+}
 
 self.onmessage = (event) => {
   const data = event.data;
