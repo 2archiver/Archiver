@@ -45,6 +45,7 @@ REQUIRED_PATHS = (
     "archiver-coi-sw.js",
     "static/archiver-engine.js",
     "static/archiver-browser-search.js",
+    "static/archiver-tools.js",
     "static/archiver-prep.js",
     "static/archiver-worker.js",
     "static/archiver-gpu.js",

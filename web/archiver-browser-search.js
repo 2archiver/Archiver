@@ -4,7 +4,13 @@
    Sources are browser-reachable and CORS-enabled:
      * Wikipedia (action=query&list=search + extracts, origin=*)
      * Wikipedia OpenSearch (a cheaper second attempt, same site)
+     * Mwmbl, a non-profit general web search (no key: 1,000 searches a month and one a
+       second for each visitor's address; results are CC BY-NC-SA)
      * Hacker News (Algolia API)
+
+   7.1: the leading Wikipedia page is read in full and only the parts that bear on the
+   question are kept (ArkvenTools.passages). An article's opening paragraph is often not
+   where the answer is, and a small model cannot answer from what it was not given.
 
    5.7 rewrote this module around three measured complaints:
 
@@ -213,7 +219,8 @@
         source: item.source || 'web',
         quote: quote.slice(0, 1200),
         short: short,
-        extract: extract.slice(0, 1200)
+        extract: extract.slice(0, 1200),
+        rank: item.rank || 0
       });
     }
 
@@ -239,6 +246,7 @@
         if (isAborted(signal, err)) throw new DOMException('Stopped', 'AbortError');
         errors.push('wikipedia-extracts: ' + errorText(err));
       }
+      var full = await readLeading(titles[0]);
       var byTitle = {};
       Object.keys(pages).forEach(function (id) {
         var p = pages[id];
@@ -248,10 +256,51 @@
         var p = byTitle[h.title] || {};
         var extract = String(p.extract || '').replace(/\s+/g, ' ').trim();
         var snippet = decodeHtml(h.snippet || '');
-        var body = extract || snippet;
+        var body = (h.title === titles[0] && full) || extract || snippet;
         var pageUrl = p.fullurl || ('https://en.wikipedia.org/wiki/' + encodeURIComponent(String(h.title).replace(/ /g, '_')));
-        add({ title: h.title, url: pageUrl, source: 'Wikipedia', quote: body, short: body, extract: body });
+        add({ title: h.title, url: pageUrl, source: 'Wikipedia', quote: body, short: body, extract: body, rank: h.title === titles[0] ? 3 : 1 });
       });
+    }
+
+    /* The whole leading article, cut down to the passages about the question. Optional:
+       without it the article's opening is used, as before. */
+    async function readLeading(name) {
+      var tools = root.ArkvenTools;
+      if (!tools || !name) return '';
+      try {
+        var d = await timedFetch('https://en.wikipedia.org/w/api.php?action=query&prop=extracts&explaintext=1&redirects=1&titles='
+          + encodeURIComponent(name) + '&format=json&origin=*', signal, ms, 0);
+        var all = (d && d.query && d.query.pages) || {};
+        var text = Object.keys(all).map(function (k) { return all[k].extract || ''; })[0] || '';
+        text = text.split(/\n==+ (?:See also|References|Notes|External links|Further reading|Bibliography|Sources) ==+/)[0];
+        return text.length > 200 ? tools.passages(text, q, 1100) : '';
+      } catch (err) {
+        if (isAborted(signal, err)) throw new DOMException('Stopped', 'AbortError');
+        return '';
+      }
+    }
+
+    /* The wider web. One request a question, which is what its keyless plan allows. A
+       result has to share most of the question's words, because a small index returns
+       something for everything. */
+    async function mwmbl() {
+      var data = await timedFetch('https://api.mwmbl.org/api/v2/search/?q=' + encodeURIComponent(extractSubject(q) || q), signal, ms, 0);
+      var list = Array.isArray(data) ? data : (data && (data.results || data.items)) || [];
+      var words = rankTokens(q).filter(function (t) { return !RANK_STOP.test(t); });
+      var flat = function (v) { return Array.isArray(v) ? v.map(function (x) { return x && x.value != null ? x.value : String(x || ''); }).join('') : String(v || ''); };
+      var kept = 0;
+      list.slice(0, 20).forEach(function (r) {
+        if (kept >= 3) return;
+        var title = decodeHtml(flat(r.title)), body = decodeHtml(flat(r.extract || r.content || r.description)), url = String(r.url || '');
+        if (!/^https?:\/\//.test(url) || /\.wikipedia\.org\//.test(url) || body.length < 60) return;
+        var bag = rankTokens(title + ' ' + body);
+        var hit = words.filter(function (w) { return bag.indexOf(w) !== -1; }).length;
+        if (!words.length || hit / words.length < 0.6) return;
+        kept++;
+        var host = ''; try { host = new URL(url).hostname.replace(/^www\./, ''); } catch (_) { return; }
+        add({ title: title || host, url: url, source: host, quote: body, short: body, extract: body, rank: 2 });
+      });
+      providers.mwmbl = kept;
     }
 
     async function wikiSearchApi(term) {
@@ -325,8 +374,20 @@
         errors.push('hackernews: ' + errorText(e));
       }
     })();
-    await Promise.all([wikiAttempt, hnAttempt]);
+    var webAttempt = (async function () {
+      try { await mwmbl(); } catch (e) {
+        if (isAborted(signal, e)) throw new DOMException('Stopped', 'AbortError');
+        errors.push('mwmbl: ' + errorText(e));
+      }
+    })();
+    await Promise.all([wikiAttempt, hnAttempt, webAttempt]);
+    /* Best evidence first, whatever order the answers arrived in: the page that was read,
+       then the wider web, then other Wikipedia pages, then discussions. */
+    results = results.map(function (r, i) { return { r: r, i: i }; })
+      .sort(function (a, b) { return (b.r.rank - a.r.rank) || (a.i - b.i); }).map(function (x) { delete x.r.rank; return x.r; });
     if (signal && signal.aborted) throw new DOMException('Stopped', 'AbortError');
+    /* The source that matters most is the one named when nothing came back. */
+    errors.sort(function (a, b) { return (/^wikipedia/.test(b) ? 1 : 0) - (/^wikipedia/.test(a) ? 1 : 0); });
 
     if (!results.length) {
       return {
@@ -359,7 +420,7 @@
       headline: headline,
       voice: voice,
       take: '',
-      plan: 'Browser search: query Wikipedia and Hacker News directly from this page, lead with the strongest source, and cite the rest.',
+      plan: 'Browser search: ask Wikipedia, Mwmbl and Hacker News directly from this page and lead with the strongest source.',
       confidence: top.length >= 2 ? 'moderate' : 'low',
       consensus: [],
       sources: top.length,

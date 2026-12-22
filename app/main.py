@@ -308,7 +308,7 @@ If no live sources are usable, you may still give a best-effort answer from
 general knowledge but label it _unverified_ in one short phrase, and never
 invent citations or URLs for it.
 No verbose sign-offs."""
-PERSONA = _RETIRED_PERSONA_57.replace("Archiver 5.7", "Arkven 7.0").replace("Archiver", "Arkven")
+PERSONA = _RETIRED_PERSONA_57.replace("Archiver 5.7", "Arkven 7.1").replace("Archiver", "Arkven")
 
 # Persona values shipped by earlier versions. A bank still carrying one of these
 # has never been customised by its owner, so it is safe to upgrade it in place;
@@ -552,7 +552,7 @@ async def lifespan(app: FastAPI):
         app.state.store.close()
 
 
-app = FastAPI(title="Arkven", version="7.0", lifespan=lifespan)
+app = FastAPI(title="Arkven", version="7.1", lifespan=lifespan)
 # Security headers (COOP/COEP/CSP/CORP), per-IP rate limits, a request body
 # cap and a global in-flight cap — see app/hardening.py. Added first so it is
 # the outermost layer and also covers the cookie middleware below.
@@ -1019,7 +1019,7 @@ async def health(request: Request):
     """
     st = request.app.state
     return {
-        "ok": True, "app": "Arkven", "version": "7.0", "db": DB_PATH,
+        "ok": True, "app": "Arkven", "version": "7.1", "db": DB_PATH,
         "stats": store(request).stats(user_id=get_user_id(request)),
         # Ephemeral hosts have no persistent disk: the DB is recreated on every
         # restart/redeploy. The browser compares db_created_at with the value

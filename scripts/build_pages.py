@@ -240,6 +240,7 @@ def main() -> int:
     required = ["index.html", "manifest.json", "favicon.svg", "apple-touch-icon.png",
                 "archiver-coi-sw.js", "static/archiver-engine.js", "static/archiver-worker.js",
                 "static/archiver-prep.js", "static/archiver-quiet.js",
+                "static/archiver-tools.js",
                 "static/archiver-sha256.js", "static/archiver-hash-worker.js",
                 "static/archiver-browser-search.js", "static/archiver-gpu.js",
                 "static/archiver-gpu-probe.js", "static/archiver-gpu-pace.js",
