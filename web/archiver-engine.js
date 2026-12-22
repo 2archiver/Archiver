@@ -2694,7 +2694,11 @@ const HELP = [
       lastReport = got.report || null;
       lastCorrected = got.corrected || '';
       const all = usableSources(got.results);
-      const kept = all.filter((s) => onTopic(s, got.query || query));
+      let kept = all.filter((s) => onTopic(s, got.query || query));
+      /* "Who first climbed Everest" has one answer, and the encyclopedia page about
+         Everest has it. A second page mostly gives a small model other names to pick. */
+      if (kept.length > 1 && /^(?:who|when|where|which|what year)\b/i.test(Tools.core(t)) && kept[0].source === 'Wikipedia'
+        && Tools.terms(kept[0].title).every((w) => Tools.terms(query).includes(w))) kept = kept.slice(0, 1);
       if (kept.length) {
         traceStep('Searched the web for “' + String(got.query || query).slice(0, 90) + '” and kept ' + kept.length + ' page' + (kept.length === 1 ? '' : 's') + ': ' + kept.map((s) => s.title + ' (' + s.source + ')').join(', ') + '.');
         tracePlan('Search the web, keep the parts of the pages that bear on the question, and write the answer from them.');
@@ -2983,6 +2987,7 @@ const HELP = [
       else turns.push({ ...m });
     }
     const messages = [{ role: 'system', content: sys }, ...turns];
+    audit.given = lines.join('\n');
     audit.budget = { context: ctxBudget, promptTokens: used, maxTokens, historyTurns: retained.length };
     traceStep('Built the prompt: about ' + used + ' tokens, with ' + lines.length + ' note' + (lines.length === 1 ? '' : 's') + ' and ' + retained.length + ' earlier message' + (retained.length === 1 ? '' : 's') + '. Room for ' + maxTokens + ' in the answer.');
     traceStep('The model ran on this device’s ' + (activeBackend === 'wasm' ? 'CPU' : 'GPU') + '. The conversation was not sent to any AI service.');

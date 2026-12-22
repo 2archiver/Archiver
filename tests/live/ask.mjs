@@ -26,7 +26,7 @@ const ask = (q, history, on) => page.evaluate(async ([q, history, on]) => {
   try { text = await Archiver.chat(q, history, { search: on, onDelta() {}, onReset() {} }); } catch (e) { text = 'ERROR ' + e.message; }
   clearTimeout(timer);
   const tr = Archiver.trace() || {};
-  return { text, ms: Math.round(performance.now() - t), runtime: tr.runtime, first: tr.output && tr.output.firstMs, prompt: tr.budget && tr.budget.promptTokens, check: tr.check, steps: tr.steps, sources: Archiver.sources().map((s) => s.title + ' (' + s.source + ')') };
+  return { text, ms: Math.round(performance.now() - t), runtime: tr.runtime, first: tr.output && tr.output.firstMs, prompt: tr.budget && tr.budget.promptTokens, check: tr.check, steps: tr.steps, given: tr.given, sources: Archiver.sources().map((s) => s.title + ' (' + s.source + ')') };
 }, [q, history, on]);
 for (const [i, item] of QUESTIONS.entries()) {
   if (i % of !== k) continue;
@@ -39,6 +39,7 @@ for (const [i, item] of QUESTIONS.entries()) {
   const counts = (item.has || item.not) && true; if (counts) { checked++; if (!miss.length) good++; }
   rows.push({ id: item.id, kind: item.kind, ok: counts ? !miss.length : null, q: item.q, ...r });
   console.log('ASK ' + label + ' | ' + item.id + ' | ' + (counts ? (miss.length ? 'MISS ' + miss.join(' ') : 'ok') : 'read') + ' | ' + r.runtime + ' | ' + r.ms + ' ms, first ' + r.first + ', prompt ' + r.prompt + ' | ' + JSON.stringify(r.text.slice(0, 700)) + ' | ' + r.sources.join('; ') + (r.check && (r.check.missing || r.check.extra) ? ' | CHECK ' + JSON.stringify(r.check) : '') + (r.steps || []).filter((s) => /written again|made up|not state|not in the notes|Tried |but |tool’s own/.test(s)).map((s) => ' | STEP ' + s.slice(0, 220)).join(''));
+  if (miss.length) console.log('ASK ' + label + ' given | ' + item.id + ' | ' + JSON.stringify(String(r.given || '').slice(0, 2600)));
 }
 console.log('ASK ' + label + ' TOTAL ' + good + ' of ' + checked + ' checked answers right');
 await ctx.close(); server.close(); process.exit();

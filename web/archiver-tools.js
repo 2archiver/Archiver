@@ -893,10 +893,12 @@
       if (firstTo && firstTo.test(c)) s += 2;
       return { c: c, i: i, s: s + (i === 0 ? 0.6 : i === 1 ? 0.2 : 0) };
     }).sort(function (a, b) { return b.s - a.s || a.i - b.i; });
+    /* One fact is wanted: only the parts nearly as good as the best one. */
+    var keep = /^\s*(?:who|when|where|which|what year)\b/i.test(question) ? 0.6 : 0.35;
     var out = [], size = 0;
     for (var k = 0; k < scored.length; k++) {
       var c = clean(scored[k].c); if (!c) continue;
-      if (out.length && (size + c.length > max || scored[k].s < scored[0].s * 0.35)) { if (size + 80 > max || scored[k].s < scored[0].s * 0.35) break; continue; }
+      if (out.length && (size + c.length > max || scored[k].s < scored[0].s * keep)) { if (size + 80 > max || scored[k].s < scored[0].s * keep) break; continue; }
       out.push({ i: scored[k].i, c: cut(c, max) }); size += c.length + 1;
     }
     return out.sort(function (a, b) { return a.i - b.i; }).map(function (x) { return x.c; }).join(' ');
