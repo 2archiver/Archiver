@@ -52,6 +52,7 @@ try {
     font: document.fonts.check('16px Archivo'), title: Math.round(r('h1').height), plumage: document.querySelector('#plumage').width }; });
   say('layout', layout);
   assert.ok(layout.overflow <= 0 && layout.send >= 0 && layout.lastAsk >= 0 && layout.font && layout.plumage > 300, 'the start page fits an iPhone 14 screen');
+  say('selftest before the model', await page.evaluate(() => Archiver.gpu.selftest()));
   const t0 = Date.now();
   await page.evaluate(() => { Archiver.load().catch(() => {}); });
   let s = await until('the model starting', (x) => x.ready === 'ready' || x.phase === 'failed', 420000);
@@ -68,6 +69,7 @@ try {
   a = await ask('Write one sentence that says what this text describes: ' + story); say('long', a);
   assert.equal(a.runtime, 'on-device gpu'); assert.deepEqual(a.steps, [], 'without losing the GPU on the way');
   s = await state(); say('after long', s);
+  say('selftest beside the model', await page.evaluate(() => Archiver.gpu.selftest())); say('state after it', await state());
   assert.equal(s.backend, 'webgpu');
 
   /* The real fault: the stock runtime reads a long prompt in one go in a worker of its own.

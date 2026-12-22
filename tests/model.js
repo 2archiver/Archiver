@@ -816,6 +816,24 @@ async function check(name, fn) {
     assert.ok(/earned\.$/.test(cut), cut);
   });
 
+  await check('a date put together from two others is caught, and the right one passes', async () => {
+    const wrong = await fixture({ chunks: ['World War II ended on 15 September 1945.'] });
+    let resets = 0;
+    const out = await wrong.A.chat('when did world war 2 end', [], { onReset: () => resets++ });
+    assert.ok(resets >= 1, 'it was written again'); assert.match(out, /Not in the sources: 15 September/, out);
+    const right = await fixture({ chunks: ['Japan announced its surrender on August 15, 1945.'] });
+    resets = 0;
+    assert.doesNotMatch(await right.A.chat('when did world war 2 end', [], { onReset: () => resets++ }), /Not in the sources/);
+    assert.equal(resets, 0);
+  });
+
+  await check('a sum told as a story is worked out, not looked up', async () => {
+    const f = await fixture(); let asked = 0;
+    f.stats.fetch = async () => { asked++; throw new TypeError('Failed to fetch'); };
+    await f.A.chat('A farmer has 17 sheep and all but 9 run away. How many are left?', [], { search: true });
+    assert.equal(asked, 0); assert.match(given(f), /Work it out in short steps/);
+  });
+
   await check('an answer about Arkven names Arkven', async () => {
     const f = await fixture({ chunks: ['I am a website that runs a model.'] });
     let resets = 0;

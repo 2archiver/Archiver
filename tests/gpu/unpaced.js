@@ -1,7 +1,7 @@
 /* Test only, served by serve.mjs next to the site and never part of it: the stock runtime
    without Arkven's pacing, reading a long prompt in one go. That is what makes WebKit end
    its GPU process, so this is the real fault and not an imitation of it. */
-import { MLCEngine, prebuiltAppConfig } from './vendor/web-llm-0.2.89.js';
+import { MLCEngine, prebuiltAppConfig } from './static/vendor/web-llm-0.2.89.js';
 const rd = GPUAdapter.prototype.requestDevice;
 GPUAdapter.prototype.requestDevice = async function (d) {
   const device = await rd.call(this, d);
