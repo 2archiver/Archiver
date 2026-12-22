@@ -1,0 +1,23 @@
+name: GPU lab
+on:
+  push:
+    branches: [arkven-lab]
+jobs:
+  webkit:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-26, pw: 1.65.1 }
+          - { os: macos-26, pw: 1.66.1 }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - run: |
+          sw_vers; defaults read /Applications/Safari.app/Contents/Info CFBundleShortVersionString; system_profiler SPDisplaysDataType | head -20
+          mkdir -p /tmp/v89 && cd /tmp/v89 && npm pack @mlc-ai/web-llm@0.2.89 && tar xzf *.tgz
+      - run: npm install --no-save playwright@${{ matrix.pw }} && npx playwright install webkit
+      - run: node tests/gpu/lab.mjs

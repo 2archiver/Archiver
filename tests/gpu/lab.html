@@ -1,0 +1,10 @@
+<!doctype html><meta charset=utf-8><title>gpu lab</title><canvas id=c></canvas>
+<script>
+window.go = (qs, ms) => new Promise((resolve) => {
+  const w = new Worker('/lab/lab-worker.js?' + qs, { type: 'module' }); window.w = w; const log = [];
+  const t = setTimeout(() => { resolve({ error: 'worker timeout', log: log.slice(-4) }); w.terminate(); }, ms || 240000);
+  w.onmessage = e => { if (e.data.result) { clearTimeout(t); resolve(e.data.result); if (!window.keep) w.terminate(); } else log.push(e.data.progress || JSON.stringify(e.data)); };
+  w.onerror = e => { clearTimeout(t); resolve({ error: 'worker error ' + e.message, log: log.slice(-4) }); };
+});
+window.pageAdapter = async () => { try { if (!navigator.gpu) return 'no navigator.gpu'; const a = await navigator.gpu.requestAdapter(); return a ? 'adapter' : 'null'; } catch (e) { return 'threw ' + e; } };
+</script>
