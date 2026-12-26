@@ -1,0 +1,5 @@
+{ "asks": [
+  { "name": "v71", "ref": "9044704", "set": "nq-dev:60", "shards": 6 },
+  { "name": "v71", "ref": "9044704", "set": "svamp-dev:30", "shards": 2 },
+  { "name": "v71", "ref": "9044704", "set": "dev", "shards": 3 }
+] }

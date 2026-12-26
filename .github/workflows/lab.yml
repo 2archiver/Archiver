@@ -1,0 +1,70 @@
+# Asks the built page question sets with the real model and the real web. Runs only on the
+# branch it is written for; which sets run is in .github/lab.json.
+name: Lab
+on:
+  push:
+    branches: [arkven-smarter]
+permissions:
+  contents: read
+concurrency: { group: 'lab-${{ github.ref }}', cancel-in-progress: true }
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs: { asks: '${{ steps.p.outputs.asks }}', scripts: '${{ steps.p.outputs.scripts }}', suite: '${{ steps.p.outputs.suite }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        run: |
+          node -e '
+            const c = JSON.parse(require("fs").readFileSync(".github/lab.json", "utf8")), out = [];
+            for (const a of c.asks || []) for (let k = 0; k < (a.shards || 1); k++) out.push({ name: a.name, ref: a.ref || "", set: a.set, web: a.web || "on", lab: JSON.stringify(a.lab || {}), shard: k + "/" + (a.shards || 1) });
+            console.log("asks=" + JSON.stringify(out)); console.log("scripts=" + JSON.stringify(c.scripts || [])); console.log("suite=" + Boolean(c.suite));' >> "$GITHUB_OUTPUT"
+  ask:
+    needs: plan
+    if: needs.plan.outputs.asks != '[]'
+    strategy:
+      fail-fast: false
+      max-parallel: 18
+      matrix: { include: '${{ fromJSON(needs.plan.outputs.asks) }}' }
+    name: ${{ matrix.name }} ${{ matrix.set }} ${{ matrix.shard }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - run: npm install --no-save playwright@1.66.1 && npx playwright install --with-deps chromium
+      - if: matrix.ref != ''
+        run: git worktree add ../old ${{ matrix.ref }} && cd ../old && python3 scripts/build_pages.py --out "$GITHUB_WORKSPACE/_site"
+      - if: matrix.ref == ''
+        run: python3 scripts/build_pages.py --out _site
+      - run: node tests/live/ask.mjs _site "${{ matrix.name }}" ${{ matrix.web }} ${{ matrix.shard }}
+        env: { ASK_SET: '${{ matrix.set }}', ASK_LAB: '${{ matrix.lab }}' }
+  script:
+    needs: plan
+    if: needs.plan.outputs.scripts != '[]'
+    strategy: { fail-fast: false, matrix: { run: '${{ fromJSON(needs.plan.outputs.scripts) }}' } }
+    name: script ${{ matrix.run }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - run: ${{ matrix.run }}
+  suite:
+    needs: plan
+    if: needs.plan.outputs.suite == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - run: pip install ruff && make lint
+      - run: python3 -m venv .venv && .venv/bin/pip install -r requirements.txt pytest
+      - run: npm install --no-save jsdom
+      - run: make test

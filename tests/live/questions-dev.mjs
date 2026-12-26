@@ -1,0 +1,31 @@
+/* The set 7.2 was tuned on. Its score is not evidence; questions-fresh.mjs and the public
+   sets (tests/live/public.mjs) are. */
+export const QUESTIONS = [
+  { id: 'd-telephone', kind: 'web', q: 'who invented the telephone', has: [/Bell/] },
+  { id: 'd-krakatoa', kind: 'web', q: 'when did krakatoa erupt', has: [/1883/] },
+  { id: 'd-everest', kind: 'web', q: 'who first climbed mount everest?', has: [/Hillary/i, /Tenzing|Norgay/i] },
+  { id: 'd-goldfish', kind: 'web', q: 'how long do goldfish live', has: [/\d/, /year/i] },
+  { id: 'd-radio', kind: 'web', q: 'who invented the radio', has: [/Marconi/] },
+  { id: 'd-seinfeld', kind: 'web', q: 'who plays kramer in seinfeld', has: [/Richards/] },
+  { id: 'd-sopranos', kind: 'web', q: 'how many seasons does the sopranos have', has: [/\b6\b|\bsix\b/i] },
+  { id: 'd-silver', kind: 'web', q: 'chemical symbol for silver', has: [/\bAg\b/] },
+  { id: 'd-egypt', kind: 'web', q: 'what language is spoken in egypt', has: [/Arabic/] },
+  { id: 'd-hastings', kind: 'web', q: 'what year was the battle of hastings', has: [/1066/] },
+  { id: 'd-ps2', kind: 'web', q: 'when was the playstation 2 released', has: [/2000/] },
+  { id: 'd-nullarbor', kind: 'web', q: 'what is the biggest state in australia', has: [/Western Australia/] },
+  { id: 'd-dog', kind: 'web', q: 'why do dogs wag their tails', has: [/commun|emotion|happy|excite/i] },
+  { id: 'd-lava', kind: 'web', q: 'what is dlss', has: [/upscal|resolution|deep learning/i] },
+  { id: 'd2-book', kind: 'two', q: 'who wrote dracula and when was it published', has: [/Stoker/, /1897/] },
+  { id: 'd2-film', kind: 'two', q: 'who directed alien and what year did it come out', has: [/Scott/, /1979/] },
+  { id: 'd2-cap', kind: 'two', q: 'what is the capital of poland and how many people live there', has: [/Warsaw/, /1[.,][6-9]/] },
+  { id: 'dh-pop', kind: 'hop', q: 'what is the population of the capital of spain', has: [/3[.,][2-6]/] },
+  { id: 'dh-born', kind: 'hop', q: 'when was the author of dune born', has: [/1920/] },
+  { id: 'ds-sheep', kind: 'sum', q: 'A farmer has 17 sheep and all but 9 run away. How many are left?', has: [/\b(?:9|nine)\b (?:sheep )?(?:are |is |were |remain|left)|left[^.]*\b(?:9|nine)\b/i] },
+  { id: 'ds-train', kind: 'sum', q: 'A train leaves with 40 people. 12 get off and 7 get on. How many are on it now?', has: [/\b35\b/] },
+  { id: 'ds-cost', kind: 'sum', q: 'A movie ticket is $18 and popcorn is $9. How much for 4 tickets and 2 popcorns?', has: [/\b90\b/] },
+  { id: 'ds-read', kind: 'sum', q: 'I read 15 pages a day. How many days to finish a 240 page book?', has: [/\b16\b/] },
+  { id: 'df-tolkien', kind: 'follow', before: ['who was isaac newton'], q: 'when was he born?', has: [/164[23]/] },
+  { id: 'dc-email', kind: 'write', q: 'write a short email to my boss saying I will be 20 minutes late', has: [/20/, /late|delay/i] },
+  { id: 'dt-sum', kind: 'write', q: 'summarize: The council met on Tuesday and approved a new library in Millbrook. It will cost 4 million dollars and open in 2028. Some residents worried about parking.', has: [/library/i, /2028|4 million/i], not: [/Tuesday, 2028/] },
+  { id: 'dx-fake', kind: 'none', q: 'when was the battle of Quonset Marrow', not: [/\b(?:was|were) fought (?:on|in)\b/i], has: [/not|n't|couldn|unable|no /i] }
+];
