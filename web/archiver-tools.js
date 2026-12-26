@@ -858,69 +858,160 @@
 
   /* -------------------------------------------------------------- passages --- */
 
-  var STOP = /^(?:a|an|the|of|in|on|at|to|for|and|or|is|was|were|are|be|been|did|does|do|has|have|had|who|what|where|when|which|why|how|it|its|he|she|his|her|they|them|their|this|that|these|those|with|by|from|about|as|me|my|you|your|i|we|tell|explain|much|many|can|could|would|should|will|there|not|but|if|so|than|then|also|into|page|article|summarise|summarize|summary|say|says|read)$/;
+  var STOP = /^(?:a|an|the|of|in|on|at|to|for|and|or|is|was|were|are|be|been|being|did|does|do|has|have|had|who|whom|whose|what|where|when|which|why|how|it|its|he|she|his|her|they|them|their|this|that|these|those|with|by|from|about|as|me|my|you|your|i|we|tell|explain|much|many|can|could|would|should|will|there|not|but|if|so|than|then|also|into|page|article|summarise|summarize|summary|say|says|read|name|called|s|t)$/;
   function terms(s) { return (String(s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').match(/[\p{L}\p{N}]+/gu) || []).filter(function (w) { return !STOP.test(w); }).map(stem); }
   function stem(w) { return w.length > 4 ? w.replace(/(?:ing|edly|ed|ies|es|s|ly)$/, '') : w; }
   /* The words an article uses for what a question asks. */
-  var ALSO = { climb: ['ascent', 'summit'], caus: ['due', 'led', 'result', 'because', 'fail'], won: ['win', 'winner', 'beat', 'defeat', 'victory'], win: ['won', 'beat'], wrote: ['author', 'written', 'novel'], write: ['author', 'novel', 'publish'],
+  var ALSO = { play: ['starring', 'cast', 'portray', 'role', 'actor', 'voiced'], sing: ['sung', 'vocal', 'recorded', 'song', 'artist'], sang: ['sung', 'vocal', 'recorded', 'artist'], win: ['won', 'winner', 'beat', 'champion', 'title'], end: ['final', 'last', 'ended', 'until'], start: ['began', 'begin', 'first', 'founded'], begin: ['began', 'started', 'first'], made: ['created', 'produced', 'developed', 'manufactur'], make: ['created', 'produced', 'developed', 'manufactur'], live: ['lifespan', 'lived', 'inhabit', 'population'], speak: ['language', 'spoken'], money: ['currency'], big: ['largest', 'area'], biggest: ['largest', 'area'], tall: ['height'], high: ['height', 'elevation'], releas: ['came', 'premier', 'launch', 'published'], com: ['released', 'premier'], old: ['born', 'age'], locat: ['situated', 'lies', 'in'], found: ['established', 'created'], erupt: ['eruption', 'explosion'], sink: ['sank', 'sunk'], fall: ['fell', 'collapse'], marri: ['wife', 'husband', 'spouse'], wife: ['married', 'spouse'], husband: ['married', 'spouse'], climb: ['ascent', 'summit'], caus: ['due', 'led', 'result', 'because', 'fail'], won: ['win', 'winner', 'beat', 'defeat', 'victory', 'champion'], wrote: ['author', 'written', 'novel'], write: ['author', 'novel', 'publish'],
     invent: ['inventor', 'patent', 'develop'], discover: ['discovery'], work: ['transfer', 'convert', 'principl', 'mechanism'], die: ['death', 'died'], born: ['birth'], why: ['because', 'due', 'reason', 'caus', 'scatter'], differ: ['whereas', 'unlike', 'while'] };
-  /* The parts of a long text that bear on a question: BM25 over short runs of
-     sentences, best first, returned in the order they stand in the text. */
-  function passages(text, question, max, subject) {
-    var chunks = [], lead = 0;
-    String(text || '').split(/\n+/).forEach(function (para) {
-      if (!lead && chunks.length && /^==/.test(para)) lead = chunks.length;   // an article's opening ends at its first heading
-      para = para.replace(/^=+.*=+$/, '').replace(/^#+\s*/, '').trim();
-      if (para.length < 30) return;
+  /* An article as short pieces that each make sense alone: one to three sentences of
+     prose, or a run of list lines ("Bryan Cranston as Walter White") under its heading. */
+  function pieces(text, name) {
+    var out = [], section = '', lead = true, list = '';
+    function put(t) { t = t.trim(); if (t.length >= 12) out.push({ text: t, section: section, page: name || '', lead: lead, at: out.length }); }
+    function flush() { if (list) { put(list); list = ''; } }
+    String(text || '').split(/\n+/).forEach(function (line) {
+      var h = line.match(/^\s*(={2,6})\s*(.*?)\s*\1\s*$/) || line.match(/^\s*(#{1,6})\s+(.*)$/);
+      if (h) { flush(); if (out.length || h[1][0] === '=') lead = false; section = clean(h[2]); return; }
+      line = line.trim(); if (!line) return;
+      if (line.length < 90 && !/[.!?]["”)]*$/.test(line)) {
+        if (list && list.length + line.length > 300) flush();
+        list += (list ? '; ' : '') + line; return;
+      }
+      flush();
       var run = '';
-      (para.match(/[^.!?]+(?:[.!?]+["')\]]*(?=\s|$)|[.!?](?=\S)|$)/g) || [para]).forEach(function (s) {
-        if (run && run.length + s.length > 420) { chunks.push(run.trim()); run = ''; }
-        run += s;
-      });
-      if (run.trim()) chunks.push(run.trim());
+      sentences(line).forEach(function (s) { if (run && run.length + s.length > 340) { put(run); run = ''; } run += s; });
+      if (run.trim()) put(run);
     });
-    if (!chunks.length) return cut(clean(text), max);
-    chunks = chunks.slice(0, 1200);
-    if (!terms(question).length) return cut(chunks.slice(0, 8).map(clean).join(' '), max);
-    var want = terms(question).filter(function (w, i, all) { return all.indexOf(w) === i; }), extra = {}, df = {}, bags = chunks.map(function (c) { var b = {}; terms(c).forEach(function (w) { b[w] = (b[w] || 0) + 1; }); want.forEach(function (w) { if (b[w]) df[w] = (df[w] || 0) + 1; }); return b; });
-    want.concat(/\bwhy\b/i.test(question) ? ['why'] : []).forEach(function (w) { (ALSO[w] || []).forEach(function (x) { extra[stem(x)] = 1; }); });
-    /* "who first climbed": the sentence about the first ascent, not the many about somebody
-       who was the first from one country. */
-    /* "how does a refrigerator work": the opening explains it, and "work" itself finds
-       every factory with Works in its name. */
-    var explains = /\bhow (?:do|does|did)\b.*\bworks?\b/i.test(question);
-    if (explains && want.length > 1) want = want.filter(function (w) { return w !== 'work'; });
-    var did = /\bfirst\b/i.test(question) ? want.filter(function (w) { return w !== 'first'; }).concat(Object.keys(extra)) : [];
-    if (did.length && want.length > 1) want = want.filter(function (w) { return w !== 'first'; });
-    var oneFact = /^\s*(?:who|when|where|which|what year)\b/i.test(question);
-    /* In the article about Everest, the word Everest says nothing about which part to read. */
-    var about = {}; if (want.length > terms(subject).length) terms(subject).forEach(function (w) { about[w] = 1; });
-    var firstTo = did.length ? new RegExp('\\bfirst (?:\\w+ )?(?:' + did.join('|') + ')', 'i') : null;
-    var scored = chunks.map(function (c, i) {
-      var s = 0; Object.keys(extra).forEach(function (w) { if (bags[i][w]) s += 0.8; });
-      if (/^\s*who\b/i.test(question) && /[A-Z][a-z]+ [A-Z][a-z]+/.test(c)) s += 0.5; want.forEach(function (w) { if (bags[i][w]) s += (about[w] ? 0.25 : 1) * Math.log(1 + (chunks.length - df[w] + 0.5) / (df[w] + 0.5)) * (bags[i][w] * 2.2) / (bags[i][w] + 1.2 * (0.4 + 0.6 * c.length / 300)); });
-      if (i < lead) s += explains ? 2.4 : oneFact ? 2 : 1.2;                                  // the opening is the article's own summary
-      if (firstTo && firstTo.test(c)) s += /\bfirst (?:documented|recorded|confirmed|successful|known|reported|people|person|humans?)\b/i.test(c) ? 3.5 : 2;
-      if (/^\d{1,2} \w+ \d{4}\s*:|^\d{4}\s*:/.test(c)) s -= 2;            // one line of a timeline
-      if (/^\s*(?:when|what year)\b/i.test(question) && /\b\d{3,4}\b|\b\d+ (?:AD|BC|CE|BCE)\b|\bAD \d/.test(c)) s += 1.2;
-      return { c: c, i: i, s: s + (i === 0 ? 0.6 : i === 1 ? 0.2 : 0) };
-    }).sort(function (a, b) { return b.s - a.s || a.i - b.i; });
-    /* One fact is wanted: only the parts nearly as good as the best one. */
-    var keep = oneFact ? 0.6 : 0.35;
-    var out = [], size = 0;
-    /* An article opens by saying what the thing is, when and where: that part always goes along. */
-    if (lead) { var opening = cut(clean(chunks[0]), Math.floor(max * 0.45)); out.push({ i: 0, c: opening, s: 1e9 }); size = opening.length + 1; }
-    for (var k = 0; k < scored.length; k++) {
-      var c = clean(scored[k].c); if (!c || (lead && scored[k].i === 0)) continue;
-      if (out.length && (size + c.length > max || scored[k].s < scored[0].s * keep)) { if (size + 80 > max || scored[k].s < scored[0].s * keep) break; continue; }
-      out.push({ i: scored[k].i, c: cut(c, max) }); size += c.length + 1;
+    flush();
+    return out;
+  }
+  /* "J. R. R. Tolkien", "St. Helens", "c. 1500" and "3.5" do not end a sentence. */
+  function sentences(text) {
+    var out = [], from = 0, m, re = /[.!?]+["'”’)\]]*(?=\s|$)/g;
+    while ((m = re.exec(text))) {
+      var end = m.index + m[0].length, before = text.slice(from, m.index);
+      if (m[0][0] === '.' && /(?:^|[\s(."“])(?:[A-Z]|St|Mt|Mr|Mrs|Ms|Dr|Prof|Sr|Jr|vs|No|c|ca|approx|e\.g|i\.e|etc|Inc|Ltd|Co|Lt|Gen|Col|Capt|Sgt|Rev|Fr|U\.S|U\.K)$/.test(before) && /^\s+\S/.test(text.slice(end))) continue;
+      out.push(text.slice(from, end)); from = end;
     }
-    /* ... and the best one first, because a small model leans on what it reads first. */
-    return (oneFact ? out.sort(function (a, b) { return (b.i < lead) - (a.i < lead); }) : out.sort(function (a, b) { return a.i - b.i; })).map(function (x) { return x.c; }).join(' ');
+    if (text.slice(from).trim()) out.push(text.slice(from));
+    return out;
+  }
+
+  /* What an answer has to contain, going by how the question is asked. */
+  function wanted(question) {
+    var t = ' ' + String(question || '').toLowerCase() + ' ';
+    if (/\b(?:who|whose|whom)\b|\bwhat (?:actor|actress|singer|author|player)\b|\bname of the (?:actor|actress|singer|man|woman|guy|girl|person)\b/.test(t)) return 'who';
+    if (/\bwhen\b|\b(?:what|which) (?:year|date|day|month|century)\b|\bhow long ago\b/.test(t)) return 'when';
+    if (/\bhow (?:many|much|long|tall|high|old|far|fast|big|deep|heavy|wide|large|hot|cold|often)\b|\bwhat (?:age|percentage|percent|temperature|number|size|distance|speed)\b|\bpopulation\b/.test(t)) return 'number';
+    if (/\bwhere\b|\b(?:what|which) (?:country|city|state|place|town|continent)\b/.test(t)) return 'where';
+    if (/\b(?:why|how (?:do|does|did|is|are|was|were|can|to)|explain|what causes?|what caused|difference)\b/.test(t)) return 'explain';
+    return 'what';
+  }
+  var DATEISH = /\b(?:1\d{3}|20\d\d)\b|\b\d{1,4} (?:BC|AD|BCE|CE)\b|\bAD \d|\b(?:January|February|March|April|May|June|July|August|September|October|November|December) \d|\b\d(?:st|nd|rd|th) century\b/;
+  var NAMEISH = /\b[A-Z][\p{L}'’.-]+(?: (?:de|da|van|von|der|of|bin|al|la|le|du|el|Mc|Mac))* [A-Z][\p{L}'’-]+/u;
+
+  /* The best pieces of several texts for one question. Each doc is { name, text, prior,
+     facts }; facts are "Label: value" lines from an infobox. A word of the question
+     counts wherever the reader would see it: in the piece, in its heading, or in the
+     name of its page. */
+  function rank(question, docs) {
+    var kind = wanted(question), seen = {};
+    var want = terms(question).filter(function (w) { if (seen[w]) return false; seen[w] = 1; return true; });
+    if (kind === 'explain') want = want.filter(function (w) { return w !== 'work' && w !== 'caus'; });
+    var extra = {}; want.concat(kind === 'explain' ? ['why'] : []).forEach(function (w) { (ALSO[w] || []).forEach(function (x) { var k = stem(x); if (!seen[k]) extra[k] = 1; }); });
+    var all = [];
+    docs.forEach(function (d, n) {
+      var prior = d.prior == null ? 1 / (n + 1) : d.prior;
+      pieces(d.text, d.name).slice(0, 1500).forEach(function (p) { p.prior = prior; p.doc = n; all.push(p); });
+      (d.facts || []).forEach(function (f) { all.push({ text: f, section: '', page: d.name, prior: prior, doc: n, lead: false, fact: true, at: 0 }); });
+    });
+    if (!all.length || !want.length) return all;
+    var df = {}, total = 0;
+    all.forEach(function (p) { p.bag = {}; var t = terms(p.text); p.len = t.length || 1; total += p.len; t.forEach(function (w) { p.bag[w] = (p.bag[w] || 0) + 1; }); p.near = {}; terms(p.section).forEach(function (w) { p.near[w] = 1; }); want.forEach(function (w) { if (p.bag[w]) df[w] = (df[w] || 0) + 1; }); });
+    var mean = total / all.length, N = all.length, titles = docs.map(function (d) { var o = {}; terms(d.name).forEach(function (w) { o[w] = 1; }); return o; });
+    /* How much one word of the question tells: rare in what was read, much; everywhere, little. */
+    var idf = {}, sum = 0; want.forEach(function (w) { idf[w] = Math.max(0.15, Math.log(1 + (N - (df[w] || 0) + 0.5) / ((df[w] || 0) + 0.5))); sum += idf[w]; });
+    var asked = String(question).toLowerCase();
+    all.forEach(function (p) {
+      var bm = 0, cover = 0, title = titles[p.doc];
+      want.forEach(function (w) {
+        if (p.bag[w]) { bm += idf[w] * (p.bag[w] * 2.2) / (p.bag[w] + 1.2 * (0.35 + 0.65 * p.len / mean)); cover += idf[w]; }
+        else if (p.near[w]) cover += idf[w] * 0.8;
+        else if (title[w]) cover += idf[w] * 0.7;
+      });
+      var s = 1.6 * bm / Math.max(1, sum) + 3 * cover / sum; Object.keys(extra).forEach(function (w) { if (p.bag[w]) s += 0.35; });
+      if (kind === 'when') s += DATEISH.test(p.text) ? 0.9 : -0.6;
+      else if (kind === 'number') s += /\d|\b(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|hundred|thousand|million)\b/i.test(p.text) ? 0.7 : -0.6;
+      else if (kind === 'who') { var m = p.text.match(NAMEISH); s += m && asked.indexOf(m[0].toLowerCase()) < 0 ? 0.6 : m ? 0.2 : -0.4; }
+      else if (kind === 'where') s += /\b(?:in|at|near|from|of|on) (?:the )?[A-Z]/.test(p.text) ? 0.4 : -0.3;
+      else if (kind === 'explain') s += /\b(?:because|due to|caus|result|so that|therefore|when|by)\b/i.test(p.text) ? 0.3 : 0;
+      if (p.lead) s += p.at === 0 ? 0.9 : 0.5;
+      if (p.fact) s += cover / sum > 0.75 ? 0.6 : -0.5;
+      if (p.text.length < 40 && !p.fact) s -= 0.4;
+      s += 0.9 * p.prior;
+      p.score = s;
+    });
+    return all.sort(function (a, b) { return b.score - a.score || a.doc - b.doc || a.at - b.at; });
+  }
+  /* The best pieces that fit, no two saying the same, grouped by page, best page first. */
+  function best(question, docs, max, most) {
+    var list = rank(question, docs), out = [], size = 0, floor = list.length ? list[0].score - (wanted(question) === 'explain' ? 2.2 : 1.8) : 0;
+    for (var i = 0; i < list.length && out.length < (most || 8); i++) {
+      var p = list[i], t = clean(p.text); if (p.score < floor) break;
+      if (size && size + t.length > max) { if (max - size < 120) break; continue; }
+      var bag = Object.keys(p.bag || {}); if (out.some(function (o) { return o.doc === p.doc && bag.length && bag.filter(function (w) { return o.bag[w]; }).length / bag.length > 0.8; })) continue;
+      t = cut(t, max); out.push({ text: t, doc: p.doc, page: p.page, section: p.section, at: p.at, lead: p.lead, fact: p.fact, score: p.score, bag: p.bag || {} }); size += t.length + 1;
+    }
+    return out;
+  }
+  function passages(text, question, max, subject) {
+    var doc = { name: subject || '', text: text, prior: 1 };
+    if (!terms(question).length) return cut(pieces(text).slice(0, 8).map(function (p) { return clean(p.text); }).join(' '), max);
+    var got = best(question, [doc], max);
+    if (!got.length) return cut(clean(text), max);
+    return got.map(function (p) { return p.text; }).join(' ');
+  }
+
+  /* The infobox of a Wikipedia article as "Label: value" lines. Its raw text is the only
+     form that has them: the plain-text extract leaves the box out. */
+  function infobox(wikitext) {
+    var s = String(wikitext || '').replace(/<!--[\s\S]*?-->/g, '').replace(/<ref[^>/]*\/>/gi, '').replace(/<ref[\s\S]*?<\/ref>/gi, ''), i = s.search(/\{\{\s*(?:infobox|taxobox|speciesbox|automatic taxobox|chembox)/i);
+    if (i < 0) return [];
+    var depth = 0, link = 0, from = i, parts = [], k;
+    for (k = i; k < s.length; k++) {
+      var two = s.substr(k, 2);
+      if (two === '{{') { depth++; k++; } else if (two === '}}') { depth--; k++; if (!depth) { parts.push(s.slice(from, k - 1)); break; } }
+      else if (two === '[[') { link++; k++; } else if (two === ']]') { link--; k++; }
+      else if (s[k] === '|' && depth === 1 && link <= 0) { parts.push(s.slice(from, k)); from = k + 1; }
+    }
+    var out = [];
+    parts.slice(1).forEach(function (p) {
+      var e = p.indexOf('='); if (e < 0) return;
+      var key = p.slice(0, e).trim().toLowerCase(), val = plainWiki(p.slice(e + 1));
+      if (!val || val.length > 220 || /image|caption|logo|alt$|^map|coord|website|url|^name$|signature|footnote|_ref|native_name|module|pushpin|embed|color|width|size$|flag|coat|seal|_type$|_note|^lat|^long|onlinesource|homepage|icon|audio|ipa|pronunc/.test(key)) return;
+      key = LABEL[key.replace(/\d+$/, '').replace(/[_\s]+$/, '')] || key.replace(/_/g, ' ').replace(/\d+$/, '').trim();
+      if (key.length > 1) out.push(key.charAt(0).toUpperCase() + key.slice(1) + ': ' + val);
+    });
+    return out.slice(0, 45);
+  }
+  var LABEL = { starring: 'starring, played by', num_seasons: 'number of seasons', num_episodes: 'number of episodes', first_aired: 'first aired', last_aired: 'last aired, ended', birth_date: 'born, birth date', birth_place: 'born in, birthplace', death_date: 'died, death date', death_place: 'died in', death_cause: 'cause of death', released: 'released, came out', release_date: 'released, came out', pub_date: 'published', population_total: 'population', population_estimate: 'population', population_census: 'population', elevation_m: 'height, elevation in metres', elevation_ft: 'height, elevation in feet', length_km: 'length in km', area_total_km2: 'area in km²', area_km2: 'area in km²', official_languages: 'official languages, spoken', currency: 'currency, money', writer: 'written by, writer', author: 'written by, author', director: 'directed by', producer: 'produced by', music: 'music by', composer: 'composed by, music by', artist: 'sung by, artist', spouse: 'married to, spouse', network: 'network, channel', established_date: 'established', opened: 'opened', date: 'date', result: 'result, who won', champion: 'champion, winner', 'champions': 'champion, winner', combatant: 'side', leader_name: 'leader', symbol: 'symbol', inventor: 'invented by', founder: 'founded by', founded: 'founded', developer: 'developed by, made by', manufacturer: 'made by, manufacturer', publisher: 'published by', height_m: 'height in metres', height: 'height', lifespan: 'lifespan', gdp_nominal: 'GDP', term_start: 'in office from', term_end: 'in office until', office: 'office', successor: 'succeeded by', predecessor: 'preceded by' };
+  function plainWiki(v) {
+    var t = String(v).replace(/<br\s*\/?>/gi, ', ').replace(/\{\{\s*(?:start date|birth date|death date|film date|end date|start date and age|birth date and age|death date and age|birth-date and age|dts)[^|}]*\|([^{}]*)\}\}/gi, function (m, a) {
+      var n = a.split('|').filter(function (x) { return /^\s*\d+\s*$/.test(x); }).map(Number); if (!n.length) return a.split('|').filter(function (x) { return x.indexOf('=') < 0; })[0] || '';
+      var one = function (y, mo, d) { return (d ? d + ' ' : '') + (mo ? title(MONTHS[mo - 1]) + ' ' : '') + y; };
+      return one(n[0], n[1] <= 12 ? n[1] : 0, n[2] <= 31 ? n[2] : 0);
+    }).replace(/\{\{\s*(?:convert|cvt)\s*\|([^|}]*)\|([^|}]*)[^}]*\}\}/gi, '$1 $2');
+    for (var i = 0; i < 6 && /\{\{[^{}]*\}\}/.test(t); i++) t = t.replace(/\{\{([^{}]*)\}\}/g, function (m, a) {
+      var p = a.split('|'), n = p[0].trim().toLowerCase();
+      if (/^(?:plainlist|flatlist|hlist|ubl|unbulleted list|plain list|nowrap|small|nobr|lang|native name|start and end dates|abbr|ill|val|formatnum|marriage|url)$|^lang-|list/.test(n)) return p.slice(n === 'lang' ? 2 : 1).filter(function (x) { return !/^\s*[\w-]+\s*=/.test(x); }).slice(0, n === 'marriage' ? 1 : 8).join(', ');
+      return ' ';
+    });
+    return clean(t.replace(/\[\[(?:File|Image):[^\]]*\]\]/gi, ' ').replace(/\[\[(?:[^|\]]*\|)?([^\]]*)\]\]/g, '$1').replace(/\[https?:\S+\s*([^\]]*)\]/g, '$1').replace(/\s*\n\s*\*+\s*/g, ', ').replace(/'{2,}/g, '').replace(/\{\{|\}\}|\|/g, ' ')).replace(/(?:\s*,\s*)+/g, ', ').replace(/^[,\s]+|[,\s]+$/g, '');
   }
 
   root.ArkvenTools = {
-    local: local, route: route, run: run, passages: passages, clean: clean, cut: cut, core: core, terms: terms, link: linkIn,
+    local: local, route: route, run: run, passages: passages, rank: rank, best: best, pieces: pieces, sentences: sentences, wanted: wanted, infobox: infobox, clean: clean, cut: cut, core: core, terms: terms, link: linkIn,
     math: math, units: units, dates: dates, zones: zones, letters: letters, pageText: pageText
   };
 })(typeof self !== 'undefined' ? self : this);

@@ -114,6 +114,33 @@
     return scored.map(function (s) { return s.h; });
   }
 
+  /* Which articles to open. Two searches are asked, one for the subject and one for the
+     whole question, because each finds pages the other misses. A page counts for more when
+     both found it, when its title is made of the question's own words ("Alien", not
+     "Alien: Romulus"), and less when it is a list of meanings. */
+  function choosePages(lists, query) {
+    var root1 = function (t) { return t.length > 4 ? t.replace(/(?:ing|ed|es|s)$/, '') : t; };
+    var words = rankTokens(query), stems = words.filter(function (t) { return !RANK_STOP.test(t); }).map(root1), asked = ' ' + words.join(' ') + ' ';
+    var winner = /\b(?:who|which\s+\w+)\s+(?:won|wins|win)\b|\bwinners?\b|\bchampions?\b/i.test(query), all = {}, order = [];
+    lists.forEach(function (list, n) {
+      (list || []).forEach(function (h, i) {
+        if (!h || !h.title) return;
+        if (!all[h.title]) { all[h.title] = { title: h.title, snippet: h.snippet || '', score: 0 }; order.push(h.title); }
+        all[h.title].score += (n ? 1.15 : 1) / (i + 1.6);
+      });
+    });
+    order.forEach(function (name) {
+      var p = all[name], plain = name.replace(/\s*\([^)]*\)\s*$/, ''), t = rankTokens(plain), key = t.filter(function (x) { return !RANK_STOP.test(x); }).map(root1);
+      var hit = key.filter(function (x) { return stems.indexOf(x) >= 0; }).length;
+      if (key.length) p.score += 0.9 * hit / key.length + 0.12 * Math.min(4, hit);
+      if (t.length && asked.indexOf(' ' + t.join(' ') + ' ') >= 0) p.score += 0.35 + 0.15 * Math.min(3, t.length);
+      if (/\((?:disambiguation|surname|given name|name)\)/i.test(name) || /\b(?:may|can) (?:also )?refer to\b/i.test(p.snippet)) p.score -= 3;
+      if (/^(?:list|outline|index|glossary|timeline) of\b/i.test(name) && !/\b(?:list|how many|all)\b/i.test(query)) p.score -= 0.25;
+      if (winner) { if (/\bfinals?\b/i.test(name)) p.score += 0.5; if (/\b(?:group|qualification|qualifying|squads?|bids?|draw|seeding)\b/i.test(name)) p.score -= 0.8; }
+    });
+    return order.map(function (n) { return all[n]; }).sort(function (x, y) { return y.score - x.score; });
+  }
+
   function splitSentences(text) {
     var clean = String(text || '').replace(/\s+/g, ' ').trim();
     if (!clean) return [];
@@ -218,6 +245,7 @@
     var providers = {};
     var errors = lastErrors = [];
     var seen = new Set();
+    var docs = [];
 
     function add(item) {
       if (!item || !item.url || !item.title) return;
@@ -238,62 +266,54 @@
       });
     }
 
-    /* Wikipedia's search API first, then its extracts in one request for every
-       title at once. Two round trips total, not one per result. */
+    /* Wikipedia: two searches, then the three likeliest articles read whole, with their
+       fact boxes. The engine picks the pieces that answer (ArkvenTools.best). */
     async function wikipedia() {
-      /* The subject on its own finds the article about it. The whole question finds pages
-         that happen to share its words: "what caused the chernobyl disaster" led with
-         "Effects of the Chernobyl disaster". */
-      var why = /^why\b/i.test(q);           // "why is the sky blue" is not about the colour called sky blue
-      var short = why ? q : keywords(q);
-      var hits = await wikiSearchApi(short || q);
-      if (!hits.length && short !== q) hits = await wikiSearchApi(q);
-      providers.wikipedia = hits.length;
-      hits = (why ? hits : rankHits(hits, /\b(?:won|wins?)\b/i.test(q) ? q : short || q)).slice(0, n);
-      var titles = hits.map(function (h) { return h.title; }).filter(Boolean).slice(0, n);
-      if (!titles.length) return;
-      var exUrl = 'https://en.wikipedia.org/w/api.php?action=query&prop=extracts|info&exintro=1&explaintext=1'
-        + '&inprop=url&redirects=1&titles=' + titles.map(encodeURIComponent).join('|') + '&format=json&origin=*';
-      var pages = {};
-      try {
-        var ed = await timedFetch(exUrl, signal, ms, 0);
-        pages = (ed && ed.query && ed.query.pages) || {};
-      } catch (err) {
-        if (isAborted(signal, err)) throw new DOMException('Stopped', 'AbortError');
-        errors.push('wikipedia-extracts: ' + errorText(err));
-      }
-      var full = await readLeading(titles[0]);
-      var byTitle = {};
-      Object.keys(pages).forEach(function (id) {
-        var p = pages[id];
-        if (p && p.title) byTitle[p.title] = p;
-      });
-      hits.forEach(function (h) {
-        var p = byTitle[h.title] || {};
-        var extract = String(p.extract || '').replace(/\s+/g, ' ').trim();
-        var snippet = decodeHtml(h.snippet || '');
-        var body = (h.title === titles[0] && full) || extract || snippet;
-        var pageUrl = p.fullurl || ('https://en.wikipedia.org/wiki/' + encodeURIComponent(String(h.title).replace(/ /g, '_')));
-        add({ title: h.title, url: pageUrl, source: 'Wikipedia', quote: body, short: body, extract: body, rank: h.title === titles[0] ? 3 : 1 });
+      var short = keywords(q), asks = short && short.toLowerCase() !== q.toLowerCase() ? [short, q] : [q];
+      var lists = await Promise.all(asks.map(function (x, i) {
+        return wikiSearchApi(x).catch(function (e) { if (i || isAborted(signal, e)) throw e; return Promise.reject(e); });
+      }).map(function (p, i) { return i ? p.catch(function (e) { if (isAborted(signal, e)) throw e; return []; }) : p; }));
+      var pages = choosePages(lists, q);
+      providers.wikipedia = pages.length;
+      pages = pages.filter(function (p) { return p.score > 0; }).slice(0, n);
+      if (!pages.length) return;
+      var boxes = readBoxes(pages.map(function (p) { return p.title; }));
+      var texts = await Promise.all(pages.map(function (p) { return readArticle(p.title); }));
+      boxes = await boxes;
+      var top = pages[0].score || 1;
+      pages.forEach(function (p, i) {
+        var url = 'https://en.wikipedia.org/wiki/' + encodeURIComponent(String(p.title).replace(/ /g, '_')), text = texts[i] || decodeHtml(p.snippet || '');
+        if (!text) return;
+        if (root.ArkvenTools) docs.push({ name: p.title, url: url, source: 'Wikipedia', text: text, facts: boxes[p.title] || [], prior: Math.max(0.1, p.score / top) });
+        var body = root.ArkvenTools ? root.ArkvenTools.passages(text, q, i ? 420 : 1100, p.title) : text.slice(0, 1100);
+        add({ title: p.title, url: url, source: 'Wikipedia', quote: body, short: body, extract: body, rank: i ? 1 : 3 });
       });
     }
-
-    /* The whole leading article, cut down to the passages about the question. Optional:
-       without it the article's opening is used, as before. */
-    async function readLeading(name) {
-      var tools = root.ArkvenTools;
-      if (!tools || !name) return '';
+    async function readArticle(name) {
       try {
         var d = await timedFetch('https://en.wikipedia.org/w/api.php?action=query&prop=extracts&explaintext=1&redirects=1&titles='
           + encodeURIComponent(name) + '&format=json&origin=*', signal, ms, 0);
         var all = (d && d.query && d.query.pages) || {};
         var text = Object.keys(all).map(function (k) { return all[k].extract || ''; })[0] || '';
-        text = text.split(/\n==+ (?:See also|References|Notes|External links|Further reading|Bibliography|Sources) ==+/)[0];
-        return text.length > 200 ? tools.passages(text, q, 1100, name) : '';
+        return text.split(/\n==+ (?:See also|References|Notes|Citations|Footnotes|External links|Further reading|Bibliography|Sources) ==+/)[0];
       } catch (err) {
         if (isAborted(signal, err)) throw new DOMException('Stopped', 'AbortError');
+        errors.push('wikipedia-article: ' + errorText(err));
         return '';
       }
+    }
+    async function readBoxes(names) {
+      var out = {};
+      if (!root.ArkvenTools || !root.ArkvenTools.infobox) return out;
+      try {
+        var d = await timedFetch('https://en.wikipedia.org/w/api.php?action=query&prop=revisions&rvprop=content&rvslots=main&rvsection=0&redirects=1&formatversion=2&titles='
+          + names.map(encodeURIComponent).join('|') + '&format=json&origin=*', signal, ms, 0);
+        ((d && d.query && d.query.pages) || []).forEach(function (p) {
+          var c = p.revisions && p.revisions[0] && p.revisions[0].slots && p.revisions[0].slots.main;
+          if (c && c.content) out[p.title] = root.ArkvenTools.infobox(c.content);
+        });
+      } catch (err) { if (isAborted(signal, err)) throw new DOMException('Stopped', 'AbortError'); }
+      return out;
     }
 
     /* The wider web. One request a question, which is what its keyless plan allows. A
@@ -314,6 +334,7 @@
         if (!words.length || hit / words.length < 0.6) return;
         kept++;
         var host = ''; try { host = new URL(url).hostname.replace(/^www\./, ''); } catch (_) { return; }
+        docs.push({ name: title || host, url: url, source: host, text: body, facts: [], prior: 0.05 });
         add({ title: title || host, url: url, source: host, quote: body, short: body, extract: body, rank: 2 });
       });
       providers.mwmbl = kept;
@@ -321,7 +342,7 @@
 
     async function wikiSearchApi(term) {
       var url = 'https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch='
-        + encodeURIComponent(term) + '&srlimit=' + Math.min(n + 3, 8) + '&srprop=snippet&format=json&origin=*';
+        + encodeURIComponent(term) + '&srlimit=6&srprop=snippet&format=json&origin=*';
       var data = await timedFetch(url, signal, ms, 1);
       return (data && data.query && data.query.search) || [];
     }
@@ -443,7 +464,7 @@
       corrected: ''
     };
     return {
-      results: top, report: report, confidence: report.confidence, corrected: '', query: q,
+      results: top, docs: docs, report: report, confidence: report.confidence, corrected: '', query: q,
       unverified: false, providers: providers, errors: errors, error: null, client: true
     };
   }
@@ -523,6 +544,8 @@
     cleanQuery: cleanSearchQuery,
     subject: extractSubject,
     rank: rankHits,
+    choosePages: choosePages,
+    keywords: keywords,
     errors: function () { return lastErrors.slice(); },
     resetHostCache: function () { probeState = null; try { root.sessionStorage && root.sessionStorage.removeItem(PROBE_KEY); } catch (_) {} }
   };
