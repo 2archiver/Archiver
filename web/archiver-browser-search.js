@@ -137,7 +137,7 @@
       if (t.length && asked.indexOf(' ' + t.join(' ') + ' ') >= 0) p.score += 0.35 + 0.15 * Math.min(3, t.length);
       if (/\((?:disambiguation|surname|given name|name)\)/i.test(name) || /\b(?:may|can) (?:also )?refer to\b/i.test(p.snippet)) p.score -= 3;
       if (/^(?:list|outline|index|glossary|timeline) of\b/i.test(name) && !/\b(?:list|how many|all)\b/i.test(query)) p.score -= 0.25;
-      if (winner) { if (/\bfinals?\b/i.test(name)) p.score += 1; if (/\b(?:group|qualification|qualifying|squads?|bids?|draw|seeding)\b/i.test(name)) p.score -= 0.8; }
+      if (winner) { if (/\bfinals?\b/i.test(name)) p.score += 1.5; if (/\b(?:group|qualification|qualifying|squads?|bids?|draw|seeding)\b/i.test(name)) p.score -= 0.8; }
     });
     return order.map(function (n) { return all[n]; }).sort(function (x, y) { return y.score - x.score; });
   }

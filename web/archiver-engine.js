@@ -2764,7 +2764,7 @@ const HELP = [
         if (!named && lost.length < Math.max(1, want.length * 0.5)) {
           /* The stored cards near the subject compete with the pages for the same room. */
           const docs = read.concat(nearby.map((c) => ({ name: c.q[0], text: String(c.a), facts: [], prior: 0.5, card: c })));
-          const budget = LAB().notes || (small() ? 1000 : 1500) * (part ? 0.6 : 1);
+          const budget = LAB().notes || (small() ? 500 : 1200) * (part ? 0.8 : 1);
           const picks = Tools.best(about, docs, budget);
           for (const p of picks) {
             const d = docs[p.doc]; let page = pages.find((x) => x.doc === d);
@@ -3048,14 +3048,9 @@ const HELP = [
        words the answer. Asked in one go, it does the arithmetic in its head and gets it wrong. */
     if (found.kind === 'question' && !found.evidence.length && STORY_SUM_RE.test(t) && LAB().sums !== 'off') {
       if (opts.onStatus) opts.onStatus('Working out the sum…');
-      const votes = new Map();
-      for (let k = 0; k < (LAB().sums === 'one' ? 1 : 3); k++) {
-        const got = Tools.readSum(await aside(Tools.sumPrompt(t), 32, k ? 0.6 : 0, opts, checkStopped), t);
-        if (got) { const key = Tools.fmt(got.value, 4), v = votes.get(key) || { n: 0, got, first: k }; v.n++; votes.set(key, v); if (v.n === 2) break; }
-      }
-      const pick = [...votes.values()].sort((a, b) => b.n - a.n || a.first - b.first)[0];
+      const pick = Tools.readSum(await aside(Tools.sumPrompt(t), 40, 0, opts, checkStopped), t);
       if (pick) {
-        const sum = Tools.pretty(pick.got.expr), value = Tools.fmt(pick.got.value, 2);
+        const sum = Tools.pretty(pick.expr), value = Tools.fmt(pick.value, 2);
         found.evidence.push({ kind: 'tool', tool: 'maths', story: true, text: sum === value ? 'The answer is ' + value + '.' : sum + ' = ' + value, exact: [value] });
         audit.planBy = 'model';
         traceStep('The model turned the story into a sum, ' + sum + ', and the page worked it out: ' + value + '.');
@@ -3073,7 +3068,7 @@ const HELP = [
     const said = found.asked || t;
     const estimate = value => Math.ceil((String(value).match(/[\x00-\x7f]/g) || []).length / 3)
       + (String(value).match(/[^\x00-\x7f]/gu) || []).length * 2 + 24;
-    const sys = LAB().sys === 'short' && found.evidence.length && found.kind === 'question' ? shortPrompt(opts) : systemPrompt(found, opts, wantsThinking);
+    const sys = LAB().sys !== 'long' && found.evidence.length && found.kind === 'question' ? shortPrompt(opts) : systemPrompt(found, opts, wantsThinking);
     const room = inputBudget - estimate(sys) - estimate(userTurn(said, found, '', earlier)) - 60;
     if (room < 0) {
       const message = 'That message is too long for this model (it can hold about ' + Math.round(inputBudget * 0.55).toLocaleString('en-GB') + ' words here). Send it in shorter parts.';

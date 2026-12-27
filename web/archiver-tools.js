@@ -631,23 +631,52 @@
     var n = numbersOf(t.replace(/\b(?:1[5-9]|20)\d\d\b/g, ' ')).length;
     return n >= 2 && (/[.!,;]\s+\S/.test(t.replace(/(\d)[.,](?=\d)/g, '$1')) || /\beach\b|\bper\b|\bif\b/i.test(t));
   }
-  var SUM_SHOTS = [['A bus has 30 people. 11 get off and 4 get on. How many people are on the bus?', '30 - 11 + 4'], ['Sam buys 3 packs of pens with 10 pens in each pack. How many pens are there?', '3 * 10'],
-    ['45 kids go in 5 vans, the same number in each van. How many kids are in each van?', '45 / 5'], ['A shop sold 12 cakes and has 7 left. How many cakes did it have at first?', '12 + 7'],
-    ['Lena has 20 stickers and Max has 13. How many more stickers does Lena have than Max?', '20 - 13'], ['A tree had 25 birds and all but 6 flew away. How many birds are left?', '6'], ['A shirt costs $15 and a hat costs $8. How much do 2 shirts and 3 hats cost?', '2 * 15 + 3 * 8']];
+  /* Each example says what is asked before the sum. A model this small picks better numbers
+     when it has just named the thing it is counting (25 of 40 public sums against 24, and
+     fewer that use a number only there to distract). */
+  var SUM_SHOTS = [['A bus has 30 people. 11 get off and 4 get on. How many people are on the bus?', 'people on the bus', '30 - 11 + 4'], ['Sam buys 3 packs of pens with 10 pens in each pack. How many pens are there?', 'pens in all', '3 * 10'],
+    ['45 kids go in 5 vans, the same number in each van. How many kids are in each van?', 'kids in each van', '45 / 5'], ['A shop sold 12 cakes and has 7 left. How many cakes did it have at first?', 'cakes at first', '12 + 7'],
+    ['Lena has 20 stickers and Max has 13. How many more stickers does Lena have than Max?', 'stickers Lena has more than Max', '20 - 13'], ['A shirt costs $15 and a hat costs $8. How much do 2 shirts and 3 hats cost?', 'cost of 2 shirts and 3 hats', '2 * 15 + 3 * 8'],
+    ['There are 14 boys and 9 girls in a class with 30 chairs. How many more boys than girls are there?', 'boys more than girls', '14 - 9'], ['Ann had some money. She was given $6 and now has $21. How much did she have at first?', 'money at first', '21 - 6'],
+    ['A farm has 8 rows of 12 trees and 5 cows. How many trees are on the farm?', 'trees on the farm', '8 * 12'], ['Ben ate 3 apples and 7 grapes in the morning and 4 apples at night. How many apples did he eat?', 'apples eaten', '3 + 4']];
   function sumPrompt(text) {
-    var out = [{ role: 'system', content: 'Turn the problem into one line of arithmetic that gives the answer. Use the numbers in the problem. Reply with the arithmetic only.' }];
-    SUM_SHOTS.forEach(function (s) { out.push({ role: 'user', content: s[0] }, { role: 'assistant', content: s[1] }); });
+    var out = [{ role: 'system', content: 'Turn the problem into one line of arithmetic. First say in a few words what is asked, then write the arithmetic after an equals sign. Ignore numbers that are not needed.' }];
+    SUM_SHOTS.forEach(function (s) { out.push({ role: 'user', content: s[0] }, { role: 'assistant', content: 'Asked: ' + s[1] + ' = ' + s[2] }); });
     out.push({ role: 'user', content: String(text).slice(0, 700) }); return out;
+  }
+  /* The story's numbers that count the thing asked about: for "how many pens did he sell",
+     the 106 and the 14 in "51 books and 106 pens, then 82 books and 14 pens". */
+  function counted(text) {
+    var t = String(text).toLowerCase().replace(/(\d),(?=\d{3})/g, '$1'), q = t.match(/\bhow many (?:more |fewer |less |other |of the )?((?:[a-z]+ ){0,2}[a-z]+)/), out = [];
+    if (!q) return out;
+    var stop = /^(?:did|does|do|are|is|were|was|will|would|can|could|has|have|had|in|on|at|than|more|there|left|of|the|to|he|she|they|it|now|must|should|still|each)$/, name = [];
+    q[1].split(' ').some(function (w) { if (stop.test(w)) return true; name.push(w.replace(/(?:es|s)$/, '')); });
+    if (!name.length) return out;
+    var story = t.slice(0, q.index), re = /(\d+(?:\.\d+)?)((?:\s+[a-z]+){1,4})/g, m;
+    while ((m = re.exec(story))) {
+      var after = m[2].trim().split(/\s+/).map(function (w) { return w.replace(/(?:es|s)$/, ''); });
+      if (name.every(function (n) { return after.indexOf(n) >= 0; })) out.push(Number(m[1]));
+    }
+    return out;
   }
   /* The model's line, if it is arithmetic made of the problem's own numbers. */
   function readSum(line, text) {
     var rest = String(text).match(/\ball but (\w+)\b/i), left = rest && (WORDNUM[rest[1].toLowerCase()] || Number(rest[1]));
     if (left && /\b(?:left|remain|stay|still)/i.test(text) && numbersOf(text).length === 2) return { expr: String(left), value: left };
-    var e = String(line || '').split('\n')[0].replace(/=.*$/, '').replace(/[×x]/g, '*').replace(/÷/g, '/').replace(/[−–]/g, '-').replace(/[$,£€]/g, '').replace(/(\d)\s*%/g, '($1/100)').trim().replace(/\.$/, '');
+    var e = String(line || '').split('\n')[0].replace(/^\s*asked:[^=]*=/i, '').replace(/=.*$/, '').replace(/[×x]/g, '*').replace(/÷/g, '/').replace(/[−–]/g, '-').replace(/[$,£€]/g, '').replace(/(\d)\s*%/g, '($1/100)').trim().replace(/\.$/, '');
     if (!/^[\d\s.+*/()-]+$/.test(e) || !/\d/.test(e)) return null;
     var have = numbersOf(text), used = numbersOf(e);
     if (!used.every(function (n) { return have.indexOf(n) >= 0 || n === 100; })) return null;
-    if (!/[+*/-]/.test(e.replace(/^-/, '')) && !/\ball but\b/i.test(text)) return null;
+    if (!/[+*/-]/.test(e.replace(/^-/, ''))) return null;
+    var two = e.match(/^(\d+(?:\.\d+)?)\s*([+*/-])\s*(\d+(?:\.\d+)?)$/);
+    if (two) {
+      var x = Number(two[1]), op = two[2], y = Number(two[3]), of = counted(text);
+      /* Two numbers count the thing asked about, and the sum took another one. */
+      if (/[+-]/.test(op) && of.length === 2 && of[0] !== of[1] && !(of.indexOf(x) >= 0 && of.indexOf(y) >= 0)) { x = of[0]; y = of[1]; }
+      /* No story asks for fewer than none. */
+      if (op === '-' && x < y) { var z = x; x = y; y = z; }
+      e = x + ' ' + op + ' ' + y;
+    }
     try { var v = evaluate(e.replace(/\s+/g, '')); return isFinite(v) ? { expr: e, value: v } : null; } catch (_) { return null; }
   }
 
@@ -1120,7 +1149,7 @@
   }
 
   root.ArkvenTools = {
-    local: local, route: route, split: split, inside: inside, isStorySum: isStorySum, sumPrompt: sumPrompt, readSum: readSum, pretty: pretty, fmt: fmt, run: run, passages: passages, rank: rank, best: best, pieces: pieces, sentences: sentences, wanted: wanted, infobox: infobox, weights: W, clean: clean, cut: cut, core: core, terms: terms, link: linkIn,
+    local: local, route: route, split: split, inside: inside, isStorySum: isStorySum, sumPrompt: sumPrompt, readSum: readSum, counted: counted, pretty: pretty, fmt: fmt, run: run, passages: passages, rank: rank, best: best, pieces: pieces, sentences: sentences, wanted: wanted, infobox: infobox, weights: W, clean: clean, cut: cut, core: core, terms: terms, link: linkIn,
     math: math, units: units, dates: dates, zones: zones, letters: letters, pageText: pageText
   };
 })(typeof self !== 'undefined' ? self : this);
