@@ -26,6 +26,7 @@ The model is small. It is good for short writing, rephrasing and explaining; do 
 | Wiktionary | definitions | CC BY-SA |
 | [Mwmbl](https://mwmbl.org) | general web search | CC BY-NC-SA, 1,000 searches a month per visitor |
 | Hacker News, through Algolia | technology stories and threads | public search API |
+| Stack Overflow, through the Stack Exchange API | questions about code | CC BY-SA, 300 requests a day per visitor |
 | [Open-Meteo](https://open-meteo.com) | weather and place names | CC BY 4.0, non-commercial |
 | [Frankfurter](https://frankfurter.dev) | exchange rates from central banks | free |
 | GitHub | the README of a project you link | the project's own licence |

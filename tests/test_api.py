@@ -330,7 +330,7 @@ def test_docs_match_the_release():
     readme = (here / "README.md").read_text(encoding="utf-8")
     upgrade = (here / "docs" / "MODEL-UPGRADE.md").read_text(encoding="utf-8")
 
-    assert "version: '5.5'" in kb
+    assert "version: '7.2'" in kb
     # Cards are checked by id so a dropped card fails here rather than
     # silently shrinking the corpus. The total itself is asserted in
     # tests/smoke.js, which loads the corpus rather than grepping it.

@@ -41,6 +41,7 @@ SEARCH_HOSTS = (
     "https://www.wikidata.org",
     "https://api.mwmbl.org",
     "https://hn.algolia.com",
+    "https://api.stackexchange.com",
     "https://api.open-meteo.com",
     "https://geocoding-api.open-meteo.com",
     "https://api.frankfurter.dev",

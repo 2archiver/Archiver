@@ -1,6 +1,30 @@
 ## 7.2 — 2026-12-27
 
-PLACEHOLDER 2,128
+**Better notes for the same model.** The model is the same, Qwen 2.5 0.5B Instruct. Engine, preparation controller and shell cache are **7.2**.
+
+### Finding the part that answers
+- For a question the page now reads up to three whole Wikipedia articles and their fact boxes, cuts them and any nearby cards into pieces, and scores every piece against the question: which of its words appear and how rare they are, whether it holds the kind of thing asked for (a person, a date, a number), and where it stands in the article. Before, it took passages from one article.
+- The model gets about 500 characters of notes and a shorter instruction, where it used to get about 1,000. On 60 public questions the shorter form was no worse and took about half the time.
+- Single facts from Wikidata cover more kinds (inventor, composer, language, symbol, highest point and others). The entry has to be the thing asked about: "the capital of Alabama" no longer lands on Jefferson County, Alabama.
+- Questions about code are looked up on **Stack Overflow**, through its public API, and the code is passed on as it was written.
+
+### Taking a question apart
+- Two questions in one message are looked up one after the other, and the second knows what the first found.
+- A fact inside a question ("when was the author of Dune born") is looked up first.
+- For a sum told as a story the model says what is asked and writes one line of arithmetic, and the page works it out. The page refuses a line with numbers that are not in the story.
+
+### Your earlier chats
+- A question about you ("when is my exam") is answered from what you wrote in an earlier chat in this browser. Nothing from those chats goes into a web search, and Settings has a switch.
+
+### Cards
+- **2,128 cards, none repeated.** 997 are new: every country, the US states, the elements, Australia, history, people, animals, space, books, films, games, sport, faith, food and science. Each one cites the Wikipedia article it was checked against; `tests/live/check-cards.mjs` looks up every number, date and name in it.
+- 430 of the 1,561 cards in 7.1 were exact copies of 20 others, added in September. They are gone.
+
+### Start page
+- The suggested questions are gone, with their code. The page shows the name, the state of the model and the message box.
+
+### Tests
+SCORES
 
 ## 7.1 — 2026-12-23
 

@@ -2729,7 +2729,7 @@ const HELP = [
     const steps = nearby.length && !web && routed.net[0] && ['define', 'fact'].includes(routed.net[0].tool) ? [] : routed.net;
     let settled = false;
     if (steps.length && !web) {
-      const what = { weather: 'the weather', currency: 'today’s exchange rate', zone: 'that place’s time zone', define: 'the dictionary', fact: 'Wikidata', news: 'the news', read: 'that link' }[steps[0].tool];
+      const what = { weather: 'the weather', currency: 'today’s exchange rate', zone: 'that place’s time zone', define: 'the dictionary', fact: 'Wikidata', news: 'the news', read: 'that link', code: 'Stack Overflow' }[steps[0].tool];
       traceStep('This needs ' + what + ', and Web is off, so nothing was fetched.');
       if (!evidence.length || ['weather', 'currency', 'news', 'read', 'zone'].includes(steps[0].tool)) missing.push({ why: 'Web is off, so ' + what + ' was not checked. Turning on Web, under the message box, lets Arkven look it up.', off: true });
     }
@@ -2775,7 +2775,7 @@ const HELP = [
         if (!named && lost.length < Math.max(1, want.length * 0.5)) {
           /* The stored cards near the subject compete with the pages for the same room. */
           const docs = read.concat(nearby.map((c) => ({ name: c.q[0], text: String(c.a), facts: [], prior: 0.5, card: c })));
-          const budget = LAB().notes || (small() ? 500 : 1200) * (part ? 0.8 : 1);
+          const budget = (small() ? 500 : 1200) * (part ? 0.8 : 1);
           const picks = Tools.best(about, docs, budget);
           for (const p of picks) {
             const d = docs[p.doc]; let page = pages.find((x) => x.doc === d);
@@ -2811,7 +2811,10 @@ const HELP = [
     }
     const story = STORY_SUM_RE.test(t) && !evidence.length;
     if (!story && !evidence.length && !missing.some((m) => !m.nothing)) for (const card of nearby) addCard(card, 'near the subject');
-    if (!story && !evidence.length && !missing.length && isFactualQuery(t)) {
+    /* A name, a date or a number that nothing here holds: without Web the model would make
+       one up, so it is told to say that it was not looked up. */
+    const exactAsk = !web && kind === 'question' && ['who', 'when', 'number', 'where'].includes(Tools.wanted(t)) && wantsSearch(t, kind, approach);
+    if (!story && !evidence.length && !missing.length && (isFactualQuery(t) || exactAsk)) {
       missing.push({ why: web ? 'No card or web page was found about this.' : 'No stored card covers this, and Web is off, so it was not looked up. Turning on Web, under the message box, lets Arkven look it up.', off: !web });
     }
     if (!evidence.length && !missing.length && wantsSearch(t, kind, approach)) traceStep('No stored card or page covers this, so the answer comes from the model’s own knowledge.');
@@ -2855,6 +2858,9 @@ const HELP = [
     }
     if (found.kind === 'question' && found.evidence.length === 1 && found.evidence[0].kind === 'tool' && !found.evidence[0].net) {
       return t + '\n\n(The answer, already worked out: ' + found.evidence[0].text + (found.evidence[0].story ? '.' : '') + ' Say this as one full sentence that also says what was asked. Do not work it out again.)';
+    }
+    if (notes && found.evidence.some((e) => e.tool === 'code')) {
+      return 'Notes:\n' + notes + '\n\nQuestion: ' + t + '\n\nAnswer from the notes: one or two sentences on what to do, then the code in a code block, copied exactly from the notes.';
     }
     if (notes) {
       const exact = found.evidence.some((e) => e.exact && e.exact.length);
@@ -2987,8 +2993,6 @@ const HELP = [
 
   /* Async streaming chat. History is [{role, content}]. Every call leaves a trace behind,
      which the page shows under the answer. */
-  /* Settings for the test pages only (tests/live); empty in use. */
-  const LAB = () => window.ARKVEN_LAB || {};
   /* One short piece of work for the model that the reader does not see: it plans, the page
      carries the plan out. */
   async function aside(messages, limit, temperature, opts, checkStopped) {
@@ -3057,7 +3061,7 @@ const HELP = [
 
     /* A sum told as a story: the model writes the sum, the page works it out, and the model
        words the answer. Asked in one go, it does the arithmetic in its head and gets it wrong. */
-    if (found.kind === 'question' && !found.evidence.length && STORY_SUM_RE.test(t) && LAB().sums !== 'off') {
+    if (found.kind === 'question' && !found.evidence.length && STORY_SUM_RE.test(t)) {
       if (opts.onStatus) opts.onStatus('Working out the sum…');
       const pick = Tools.readSum(await aside(Tools.sumPrompt(t), 40, 0, opts, checkStopped), t);
       if (pick) {
@@ -3079,7 +3083,7 @@ const HELP = [
     const said = found.asked || t;
     const estimate = value => Math.ceil((String(value).match(/[\x00-\x7f]/g) || []).length / 3)
       + (String(value).match(/[^\x00-\x7f]/gu) || []).length * 2 + 24;
-    const sys = LAB().sys !== 'long' && found.evidence.length && found.kind === 'question' ? shortPrompt(opts) : systemPrompt(found, opts, wantsThinking);
+    const sys = found.evidence.length && found.kind === 'question' ? shortPrompt(opts) : systemPrompt(found, opts, wantsThinking);
     const room = inputBudget - estimate(sys) - estimate(userTurn(said, found, '', earlier)) - 60;
     if (room < 0) {
       const message = 'That message is too long for this model (it can hold about ' + Math.round(inputBudget * 0.55).toLocaleString('en-GB') + ' words here). Send it in shorter parts.';

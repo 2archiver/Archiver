@@ -1,5 +1,5 @@
 /* ============================================================================
-   ARCHIVER — knowledge base v3.5
+   ARKVEN: the local cards
 
    A grounded, offline corpus. Real content, honest sourcing, no generation.
 

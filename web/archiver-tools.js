@@ -742,6 +742,7 @@
     if ((a = currencyArgs(t))) { out.net.push({ tool: 'currency', args: a }); return out; }
     if ((a = weatherArgs(t))) { out.net.push({ tool: 'weather', args: a }); return out; }
     if ((a = newsArgs(t))) { out.net.push({ tool: 'news', args: a }); return out; }
+    if ((a = codeArgs(t))) { out.net.push({ tool: 'code', args: a }); return out; }
     if ((a = defineArgs(t))) { out.net.push({ tool: 'define', args: a }); return out; }
     if ((a = factArgs(t))) { out.net.push({ tool: 'fact', args: a }); return out; }
     if (o.before && t.length < 60 && /^(?:and|what about|how about|and for|same for|or)\b/i.test(t)) {
@@ -809,7 +810,47 @@
   }
   function placeName(p) { return [p.name, p.admin1 !== p.name ? p.admin1 : '', p.country].filter(Boolean).map(clean).join(', '); }
 
+  /* A question about code, for Stack Overflow. */
+  var CODE_TAG = [[/\bpython\b/i, 'python'], [/\bpandas\b/i, 'pandas'], [/\b(?:javascript|js)\b/i, 'javascript'], [/\btypescript\b/i, 'typescript'], [/\breact(?:\.?js)?\b(?=.*\b(?:component|hooks?|state|props|render|useeffect|usestate)\b)/i, 'reactjs'], [/\bnode(?:\.?js)\b/i, 'node.js'],
+    [/\bc\+\+/i, 'c++'], [/\bc#/i, 'c#'], [/\bjava\b/i, 'java'], [/\bphp\b/i, 'php'], [/\bkotlin\b/i, 'kotlin'], [/\brust\b(?=.*\b(?:string|vec|struct|trait|cargo|borrow|error|code|loop|function|crate)\b)/i, 'rust'], [/\bgolang\b/i, 'go'],
+    [/\b(?:my)?sql(?:ite)?\b/i, 'sql'], [/\bpostgres(?:ql)?\b/i, 'postgresql'], [/\bcss\b/i, 'css'], [/\bhtml\b/i, 'html'], [/\bgit\b/i, 'git'], [/\bdocker\b/i, 'docker'], [/\bbash\b|\bshell script\b/i, 'bash'], [/\bpowershell\b/i, 'powershell'], [/\bregex\b/i, 'regex'], [/\bvim\b/i, 'vim']];
+  function codeArgs(text) {
+    var t = core(text).replace(/[?.!\s]+$/, '');
+    if (t.length > 200 || /\n/.test(t) || /^how (?:long|big|many|old|tall|heavy|dangerous|fast)\b/i.test(t)) return null;
+    var tag = CODE_TAG.filter(function (x) { return x[0].test(t); })[0];
+    if (!tag || /^(?:what(?:'?s| is| are)|who|when|where|tell me about|define|why was|history)\b(?!.*\b(?:difference|best way|error|command|syntax)\b)/i.test(t)) return null;
+    if (!/^(?:how|why|what|which|is there|can i)\b|\b(?:error|exception|undefined|not working|fails?|fix|convert|remove|check|sort|reverse|merge|delete|rename|undo|read|parse|split|join|loop|count|find|replace|cent(?:er|re))\b/i.test(t)) return null;
+    return { q: t.replace(/^(?:how (?:do|can|would|should) (?:i|you|we)|how to|is there a way to|what(?:'?s| is) the (?:best way|command|syntax) (?:to|for))\s+/i, ''), tag: tag[1] };
+  }
+  /* The text of an answer with its code kept as it was written. The document made here is
+     inert: it runs no scripts and loads nothing. */
+  function answerText(html, max) {
+    if (typeof DOMParser !== 'function') return clean(html).slice(0, max);
+    var doc = new DOMParser().parseFromString(String(html || ''), 'text/html'), out = '', code = false;
+    Array.prototype.forEach.call(doc.body ? doc.body.children : [], function (n) {
+      var pre = n.tagName === 'PRE', t = pre ? n.textContent.replace(/\s+$/, '') : clean(n.textContent);
+      if (!t || (out && out.length + t.length > max) || (code && !pre && out.length > max * 0.5)) return;
+      if (pre) { t = '\n```\n' + (t.length > max ? t.slice(0, t.lastIndexOf('\n', max)) : t).replace(/<\|[^|>]*\|>/g, ' ') + '\n```\n'; code = true; }
+      out += (out && !pre ? ' ' : '') + t;
+    });
+    return out.trim();
+  }
+
   var NET = {
+    code: async function (a, ctx) {
+      var api = 'https://api.stackexchange.com/2.3/', tail = '&site=stackoverflow';
+      var found = await get(api + 'search/advanced?order=desc&sort=relevance&answers=1&pagesize=8&tagged=' + encodeURIComponent(a.tag) + '&q=' + encodeURIComponent(a.q) + tail, ctx.signal);
+      var want = terms(a.q), list = ((found && found.items) || []).filter(function (x) { return x && x.answer_count && x.title; }).map(function (x) {
+        var t = terms(clean(x.title)), hit = want.filter(function (w) { return t.indexOf(w) >= 0; }).length;
+        return { x: x, score: hit / Math.max(1, want.length) - 0.03 * Math.max(0, t.length - hit) + 0.06 * Math.log10(1 + Math.max(0, x.score || 0)) };
+      }).sort(function (p, q) { return q.score - p.score; });
+      if (!list.length || list[0].score < 0.45) throw ToolError('no question like this was found there', 'none');
+      var top = list[0].x, got = await get(api + 'questions/' + Number(top.question_id) + '/answers?order=desc&sort=votes&pagesize=3&filter=withbody' + tail, ctx.signal);
+      var answers = (got && got.items) || [], best = answers.filter(function (x) { return x.is_accepted && x.score * 3 >= answers[0].score; })[0] || answers[0];
+      var text = best && answerText(best.body, 420);
+      if (!text) throw ToolError('no question like this was found there', 'none');
+      return [{ tool: 'code', text: 'An answer on Stack Overflow to “' + clean(top.title) + '”: ' + text, source: { title: clean(top.title), url: 'https://stackoverflow.com/a/' + Number(best.answer_id), source: 'Stack Overflow', text: clean(text) } }];
+    },
     weather: async function (a, ctx) {
       var guessed = !a.place;
       var name = a.place || homeZone().split('/').pop().replace(/_/g, ' ');
@@ -1014,7 +1055,7 @@
     return { title: (doc.title || '').trim(), text: blocks.length > 2 ? blocks.join('\n') : (main ? main.textContent : '') };
   }
 
-  var NAMES = { weather: 'the weather service', zone: 'the place finder', currency: 'the exchange-rate service', define: 'the dictionary', fact: 'Wikidata', news: 'the news sources', read: 'that page' };
+  var NAMES = { weather: 'the weather service', zone: 'the place finder', currency: 'the exchange-rate service', define: 'the dictionary', fact: 'Wikidata', news: 'the news sources', read: 'that page', code: 'Stack Overflow' };
 
   /* Runs one routed network tool. Never throws except when the reader pressed Stop:
      a tool that fails says what failed, in words the answer can use. */
@@ -1197,7 +1238,7 @@
   }
 
   root.ArkvenTools = {
-    local: local, route: route, split: split, inside: inside, isStorySum: isStorySum, sumPrompt: sumPrompt, readSum: readSum, counted: counted, aboutMe: aboutMe, recall: recall, pretty: pretty, fmt: fmt, run: run, passages: passages, rank: rank, best: best, pieces: pieces, sentences: sentences, wanted: wanted, infobox: infobox, weights: W, clean: clean, cut: cut, core: core, terms: terms, link: linkIn,
+    local: local, route: route, split: split, inside: inside, isStorySum: isStorySum, sumPrompt: sumPrompt, readSum: readSum, counted: counted, codeArgs: codeArgs, answerText: answerText, aboutMe: aboutMe, recall: recall, pretty: pretty, fmt: fmt, run: run, passages: passages, rank: rank, best: best, pieces: pieces, sentences: sentences, wanted: wanted, infobox: infobox, weights: W, clean: clean, cut: cut, core: core, terms: terms, link: linkIn,
     math: math, units: units, dates: dates, zones: zones, letters: letters, pageText: pageText
   };
 })(typeof self !== 'undefined' ? self : this);

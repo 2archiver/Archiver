@@ -105,6 +105,19 @@ const goes = (q, before) => { const r = T.route(q, { now, before }); return r.ne
     const inner = T.inside('When was the author of Dune born?'); ok(inner && /dune/i.test(inner.subject), 'the inner fact is looked up first ' + JSON.stringify(inner));
   }
 
+  /* ---- code ---- */
+  {
+    const tag = (q) => (T.codeArgs(q) || {}).tag;
+    ok(tag('how do i reverse a list in python') === 'python' && tag('how do i undo the last git commit?') === 'git' && tag('remove an item from an array in javascript') === 'javascript', 'questions about code');
+    ok(!tag('what is python') && !tag('how do i react to bad news') && !tag('how to remove rust from metal') && !tag('how many people live in java') && !tag('how long is a python') && !tag('write a python function that adds two numbers'), 'and questions that only sound like it');
+    net = (url) => (/search\/advanced/.test(url) ? json({ items: [{ question_id: 5, title: 'Sort a list of cats', answer_count: 2, score: 900 }, { question_id: 7, title: 'How do I reverse a list in Python?', answer_count: 3, score: 50 }] })
+      : json({ items: [{ answer_id: 71, score: 40, body: '<p>Use slicing: <code>xs[::-1]</code></p>' }, { answer_id: 72, is_accepted: true, score: 2, body: '<p>No</p>' }] }));
+    const got = await run('code', { q: 'reverse a list in python', tag: 'python' });
+    ok(got.items.length === 1 && /xs\[::-1\]/.test(got.items[0].text) && got.items[0].source.url === 'https://stackoverflow.com/a/71', 'the closest question, and its best answer ' + JSON.stringify(got));
+    net = () => json({ items: [{ question_id: 5, title: 'Sort a list of cats', answer_count: 2, score: 900 }] });
+    ok(!(await run('code', { q: 'mount a docker volume read only', tag: 'docker' })).items.length, 'an answer to another question is not used');
+  }
+
   /* ---- what the reader said in earlier chats ---- */
   {
     const chats = [{ title: 'Dog food', said: [{ text: 'My dog is called Rex and he is 4. What should he eat?', at: 10 }, { text: 'I have an exam on 14 March in maths.', at: 10 }] },

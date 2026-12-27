@@ -8,7 +8,7 @@ import { serve } from '../gpu/serve.mjs';
 const SET = process.env.ASK_SET || '';
 const { publicSet } = await import('./public.mjs');
 const { QUESTIONS } = /^(?:nq|svamp)-/.test(SET) ? { QUESTIONS: await publicSet(SET) }
-  : await import({ new: './questions-new.mjs', last: './questions-last.mjs', web: './questions-web.mjs', dev: './questions-dev.mjs', fresh: './questions-fresh.mjs' }[SET] || './questions.mjs');
+  : await import({ new: './questions-new.mjs', last: './questions-last.mjs', web: './questions-web.mjs', dev: './questions-dev.mjs', code: './questions-code.mjs', fresh: './questions-fresh.mjs' }[SET] || './questions.mjs');
 const [, , site, label = 'page', web = 'on', shard = '0/1'] = process.argv;
 const [k, of] = shard.split('/').map(Number);
 const port = 8100 + k, server = await serve(port, path.resolve(site));
@@ -20,7 +20,7 @@ await page.goto('http://localhost:' + port + '/Archiver/');
 await page.waitForFunction(() => window.Archiver && window.crossOriginIsolated, null, { timeout: 60000 });
 await page.waitForTimeout(1500);
 /* Every version is timed with the same number of threads. */
-await page.evaluate((lab) => { try { Archiver.setQuietMode(false); } catch (_) {} window.ARKVEN_LAB = lab; }, JSON.parse(process.env.ASK_LAB || '{}'));
+await page.evaluate(() => { try { Archiver.setQuietMode(false); } catch (_) {} });
 const t0 = Date.now();
 await page.evaluate(() => { Archiver.load().catch(() => {}); });
 await page.waitForFunction(() => Archiver.status().aiState === 'ready', null, { timeout: 400000, polling: 500 });
