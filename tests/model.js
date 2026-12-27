@@ -864,7 +864,7 @@ async function check(name, fn) {
     const f = await fixture(); let asked = 0;
     f.stats.fetch = async () => { asked++; throw new TypeError('Failed to fetch'); };
     await f.A.chat('A farmer has 17 sheep and all but 9 run away. How many are left?', [], { search: true });
-    assert.equal(asked, 0); assert.match(given(f), /Work it out in short steps/);
+    assert.equal(asked, 0); assert.match(given(f), /already worked out: The answer is 9\./);
   });
 
   await check('an answer about Arkven names Arkven', async () => {

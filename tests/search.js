@@ -275,7 +275,7 @@ function wikiFixture(calls, opts) {
     const out = await ctx.ArchiverBrowserSearch.search('Who won the 2026 FIFA World Cup?', 3);
     check(out.results.length === 3, 'ranking more hits still returns the requested three');
     check(out.results[0].title === '2026 FIFA World Cup final', 'the final leads the returned sources');
-    check(!out.results.some((r) => /Group A|qualification/.test(r.title)) || out.results.length === 3 && !/Group A|qualification/.test(out.results[1].title), 'the tournament comes before its group and qualifying pages');
+    check(!/Group A|qualification/.test(out.results[1].title), 'the tournament comes before its group and qualifying pages');
   }
 
   /* The module keeps a 250 ms boot poll alive when there is no engine to wire

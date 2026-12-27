@@ -634,21 +634,23 @@
   /* Each example says what is asked before the sum. A model this small picks better numbers
      when it has just named the thing it is counting (25 of 40 public sums against 24, and
      fewer that use a number only there to distract). */
-  var SUM_SHOTS = [['A bus has 30 people. 11 get off and 4 get on. How many people are on the bus?', 'people on the bus', '30 - 11 + 4'], ['Sam buys 3 packs of pens with 10 pens in each pack. How many pens are there?', 'pens in all', '3 * 10'],
-    ['45 kids go in 5 vans, the same number in each van. How many kids are in each van?', 'kids in each van', '45 / 5'], ['A shop sold 12 cakes and has 7 left. How many cakes did it have at first?', 'cakes at first', '12 + 7'],
-    ['Lena has 20 stickers and Max has 13. How many more stickers does Lena have than Max?', 'stickers Lena has more than Max', '20 - 13'], ['A shirt costs $15 and a hat costs $8. How much do 2 shirts and 3 hats cost?', 'cost of 2 shirts and 3 hats', '2 * 15 + 3 * 8'],
-    ['There are 14 boys and 9 girls in a class with 30 chairs. How many more boys than girls are there?', 'boys more than girls', '14 - 9'], ['Ann had some money. She was given $6 and now has $21. How much did she have at first?', 'money at first', '21 - 6'],
-    ['A farm has 8 rows of 12 trees and 5 cows. How many trees are on the farm?', 'trees on the farm', '8 * 12'], ['Ben ate 3 apples and 7 grapes in the morning and 4 apples at night. How many apples did he eat?', 'apples eaten', '3 + 4']];
+  var SUM_SHOTS = [['A bus has 30 people. 11 get off and 4 get on. How many people are on the bus?', '30 - 11 + 4'], ['Sam buys 3 packs of pens with 10 pens in each pack. How many pens are there?', '3 * 10'],
+    ['45 kids go in 5 vans, the same number in each van. How many kids are in each van?', '45 / 5'], ['A shop sold 12 cakes and has 7 left. How many cakes did it have at first?', '12 + 7'],
+    ['Lena has 20 stickers and Max has 13. How many more stickers does Lena have than Max?', '20 - 13'], ['A shirt costs $15 and a hat costs $8. How much do 2 shirts and 3 hats cost?', '2 * 15 + 3 * 8'],
+    ['There are 14 boys and 9 girls in a class with 30 chairs. How many more boys than girls are there?', '14 - 9'], ['Ann had some money. She was given $6 and now has $21. How much did she have at first?', '21 - 6'],
+    ['A farm has 8 rows of 12 trees and 5 cows. How many trees are on the farm?', '8 * 12'], ['Ben ate 3 apples and 7 grapes in the morning and 4 apples at night. How many apples did he eat?', '3 + 4'],
+    ['72 eggs are packed into boxes. Each box holds 6 eggs. How many boxes are needed?', '72 / 6']];
+  function asked(q) { return String(q).split(/[.!,]\s+/).pop().replace(/^How (?:many|much) /i, '').replace(/\?$/, ''); }
   function sumPrompt(text) {
     var out = [{ role: 'system', content: 'Turn the problem into one line of arithmetic. First say in a few words what is asked, then write the arithmetic after an equals sign. Ignore numbers that are not needed.' }];
-    SUM_SHOTS.forEach(function (s) { out.push({ role: 'user', content: s[0] }, { role: 'assistant', content: 'Asked: ' + s[1] + ' = ' + s[2] }); });
+    SUM_SHOTS.forEach(function (s) { out.push({ role: 'user', content: s[0] }, { role: 'assistant', content: 'Asked: ' + asked(s[0]) + ' = ' + s[1] }); });
     out.push({ role: 'user', content: String(text).slice(0, 700) }); return out;
   }
   /* The story's numbers that count the thing asked about: for "how many pens did he sell",
      the 106 and the 14 in "51 books and 106 pens, then 82 books and 14 pens". */
   function counted(text) {
     var t = String(text).toLowerCase().replace(/(\d),(?=\d{3})/g, '$1'), q = t.match(/\bhow many (?:more |fewer |less |other |of the )?((?:[a-z]+ ){0,2}[a-z]+)/), out = [];
-    if (!q) return out;
+    if (!q || /\bthan\b/.test(t.slice(q.index))) return out;
     var stop = /^(?:did|does|do|are|is|were|was|will|would|can|could|has|have|had|in|on|at|than|more|there|left|of|the|to|he|she|they|it|now|must|should|still|each)$/, name = [];
     q[1].split(' ').some(function (w) { if (stop.test(w)) return true; name.push(w.replace(/(?:es|s)$/, '')); });
     if (!name.length) return out;
