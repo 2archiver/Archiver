@@ -540,6 +540,7 @@
   }
 
   var FACTS = [
+    [/\b(?:highest|tallest|biggest) (?:mountain|peak|point|summit)s? (?:in|of|on)\s+(.+)$/i, 'P610', 'highest point'],
     [/\b(?:population of|how many people (?:live|are|are there) in)\s+(.+)$/i, 'P1082', 'population'],
     [/\bcapital(?: city)? of\s+(.+)$/i, 'P36', 'capital'],
     [/\bwho(?:'?s| is) (?:the )?(?:current )?(?:prime minister|premier|chancellor|head of government|mayor|governor) of\s+(.+)$/i, 'P6', 'head of government'],
@@ -615,6 +616,36 @@
       else if (/\bits\b|\btheir\b/i.test(s)) s = s.replace(/\bits\b|\btheir\b/i, subject + '’s');
       return s;
     } };
+  }
+
+  /* "When is my exam?" The answer may be something the reader wrote in an earlier chat, which
+     this browser still holds. Finds their own sentence that says it: a statement and not a
+     question, about them, sharing the words of the question. The newest wins. `chats` is
+     [{ title, said: [{ text, at }] }]. Nothing here goes into a web search. */
+  var ABOUT_ME = /\b(?:my|mine|our)\b|\b(?:did|do|have|am|was|had|should) (?:i|we)\b|\b(?:i|we) (?:say|said|tell|told|mention|mentioned|ask|asked|need|have|like|live|work)\b/i;
+  function aboutMe(text) {
+    var t = String(text || '');
+    return t.length < 200 && ABOUT_ME.test(t) && (/\?\s*$/.test(t) || /^(?:what|when|where|who|whose|which|how|did|do|does|is|are|was|am|have|remind me|tell me)\b/i.test(t.trim()));
+  }
+  function recall(question, chats) {
+    if (!aboutMe(question)) return null;
+    var skip = /^(?:tell|told|said|say|mention|ask|remind|remember|name|call|again|earlier|before|last|time|chat)$/, base = function (x) { return terms(x).map(function (w) { return w.length > 3 ? w.replace(/s$/, '') : w; }); }, raw = base(question), want = raw.filter(function (w, i) { return !skip.test(w) && raw.indexOf(w) === i; });
+    if (!want.length) return null;
+    var top = null;
+    (chats || []).forEach(function (c) {
+      (c.said || []).forEach(function (m) {
+        if (!m || !m.text || String(m.text).length > 4000) return;
+        sentences(String(m.text)).forEach(function (line) {
+          if (line.length > 300 || /\?\s*$/.test(line) || !/\b(?:my|mine|our|i|i['’]m|i['’]ve|we)\b/i.test(line) || /^(?:write|make|create|give|show|find|search|tell|explain|what|when|where|who|how|can|could|please)\b/i.test(line)) return;
+          var have = base(line), hit = want.filter(function (w) { return have.indexOf(w) >= 0; }).length;
+          if (hit / want.length < 0.6) return;
+          if (have.length - hit < 1) return;                     // it says nothing more than the question
+          var score = hit / want.length;
+          if (!top || score > top.score || (score === top.score && (m.at || 0) >= top.at)) top = { score: score, at: m.at || 0, text: clean(line), title: c.title || 'an earlier chat' };
+        });
+      });
+    });
+    return top;
   }
 
   /* A sum told as a story. The model reads the story and writes one line of arithmetic;
@@ -733,6 +764,14 @@
 
   /* ---------------------------------------------------------------- network --- */
 
+  /* The words of a name that tell it apart, with small numbers written one way. */
+  var SMALLNUM = { one: '1', two: '2', three: '3', four: '4', five: '5', six: '6', seven: '7', eight: '8', nine: '9', ten: '10', ii: '2', iii: '3', iv: '4', vi: '6', vii: '7', viii: '8' };
+  function nameWords(s) {
+    return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/['’]s\b/g, '').replace(/['’.]/g, '').split(/[^a-z0-9]+/)
+      .filter(function (w) { return w && !/^(?:the|a|an|of|and|in|on|for|to|movie|film|song|book|novel|album|band|game|video|show|tv|series|city|country|state|town|company|original|first|new)$/.test(w); })
+      .map(function (w) { return SMALLNUM[w] || w; });
+  }
+
   function ToolError(message, kind) { var e = new Error(message); e.kind = kind || 'failed'; return e; }
   async function get(url, signal, as, ms) {
     if (signal && signal.aborted) throw new DOMException('Stopped', 'AbortError');
@@ -828,8 +867,15 @@
         .sort(function (x, y) { return x.index - y.index; });
       var choose = root.ArchiverBrowserSearch && root.ArchiverBrowserSearch.choosePages;
       if (choose) { var order = choose([hits.map(function (p) { return { title: p.title }; })], a.subject).map(function (p) { return p.title; }); hits.sort(function (x, y) { return order.indexOf(x.title) - order.indexOf(y.title); }); }
-      /* A page that shares no word with what was asked for is about something else. */
-      var asked = terms(a.subject); hits = hits.filter(function (p) { var t = terms(p.title); return !asked.length || asked.some(function (w) { return t.indexOf(w) >= 0; }) || p.index === 1; }).slice(0, 3);
+      /* The page has to be the thing asked for, not one that mentions it: Alabama and not
+         Jefferson County, Alabama; Half-Life 2: Episode Two and not Half-Life 2. */
+      var asked = nameWords(a.subject);
+      hits.forEach(function (p) {
+        var t = nameWords(String(p.title).replace(/\s*\([^)]*\)\s*$/, '')), all = nameWords(p.title);
+        p.lost = asked.filter(function (w) { return all.indexOf(w) < 0; }).length; p.more = t.filter(function (w) { return asked.indexOf(w) < 0; }).length;
+      });
+      var exact = hits.filter(function (p) { return !p.lost && !p.more; }), whole = hits.filter(function (p) { return !p.lost; });
+      hits = (exact.length ? exact : whole.length ? whole : hits.filter(function (p) { return p.index === 1 || p.lost < asked.length && p.lost <= 1 && !p.more; })).slice(0, 3);
       if (!hits.length) throw ToolError('no entry for “' + clean(a.subject).slice(0, 60) + '” was found', 'none');
       var e = await get('https://www.wikidata.org/w/api.php?action=wbgetentities&props=claims&format=json&origin=*&ids=' + hits.map(function (p) { return p.pageprops.wikibase_item; }).join('|'), ctx.signal);
       var page = hits[0], id = page.pageprops.wikibase_item, claims = {};
@@ -1151,7 +1197,7 @@
   }
 
   root.ArkvenTools = {
-    local: local, route: route, split: split, inside: inside, isStorySum: isStorySum, sumPrompt: sumPrompt, readSum: readSum, counted: counted, pretty: pretty, fmt: fmt, run: run, passages: passages, rank: rank, best: best, pieces: pieces, sentences: sentences, wanted: wanted, infobox: infobox, weights: W, clean: clean, cut: cut, core: core, terms: terms, link: linkIn,
+    local: local, route: route, split: split, inside: inside, isStorySum: isStorySum, sumPrompt: sumPrompt, readSum: readSum, counted: counted, aboutMe: aboutMe, recall: recall, pretty: pretty, fmt: fmt, run: run, passages: passages, rank: rank, best: best, pieces: pieces, sentences: sentences, wanted: wanted, infobox: infobox, weights: W, clean: clean, cut: cut, core: core, terms: terms, link: linkIn,
     math: math, units: units, dates: dates, zones: zones, letters: letters, pageText: pageText
   };
 })(typeof self !== 'undefined' ? self : this);

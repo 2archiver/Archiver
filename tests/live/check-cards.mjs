@@ -4,7 +4,7 @@
 import fs from 'node:fs'; import path from 'node:path'; import { chromium } from 'playwright'; import { serve } from '../gpu/serve.mjs';
 const [, , site, file, shard = '0/1'] = process.argv, [k0, of] = shard.split('/').map(Number);
 const server = await serve(8140, path.resolve(site)), b = await chromium.launch(), page = await b.newPage();
-await page.goto('http://localhost:8140/Archiver/');
+await page.goto('http://localhost:8140/Archiver/'); await page.waitForFunction(() => window.ArkvenTools && window.crossOriginIsolated, null, { timeout: 60000 }); await page.waitForTimeout(1500);
 const cards = JSON.parse(fs.readFileSync(file, 'utf8')).filter((_, i) => i % of === k0);
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const WORDS = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty'.split(' ');

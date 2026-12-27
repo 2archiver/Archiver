@@ -120,29 +120,22 @@ a { color: var(--live); text-underline-offset: 3px; }
 
 /* ---- start ---- */
 .chat-container { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
-.start-page { position: relative; min-height: 100%; display: flex; flex-direction: column; justify-content: flex-end; padding: 64px var(--pad) 10px; max-width: calc(var(--col) + 2 * var(--pad)); margin: 0 auto; }
+.start-page { position: relative; min-height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 24px var(--pad); max-width: calc(var(--col) + 2 * var(--pad)); margin: 0 auto; }
 #plumage { position: absolute; z-index: 0; top: 0; left: 0; width: 100%; height: 58%; pointer-events: none;
   -webkit-mask-image: linear-gradient(#000 42%, transparent); mask-image: linear-gradient(#000 42%, transparent); }
 .in-chat #plumage { display: none; }
+.app-shell:not(.in-chat) .topbar .wordmark { visibility: hidden; }   /* the start page shows the name itself */
 .start-page > * { position: relative; }
-.start-page h1 { margin: 0; font-size: clamp(38px, 11.2vw, 64px); line-height: .98; font-weight: 660; font-stretch: 112%; letter-spacing: -.035em; text-wrap: balance; }
-.start-page .lede { margin: 18px 0 0; max-width: 46ch; color: var(--ink-2); font-size: 16.5px; line-height: 1.5; text-wrap: pretty; }
-.ready-line { display: flex; align-items: center; gap: 10px; margin: 20px 0 0; min-height: 38px; font-size: 14.5px; color: var(--ink-2); }
-.ready-line .say { flex: 1; min-width: 0; line-height: 1.4; }
-.asks { margin-top: 10px; border-top: 1px solid var(--line); }
-.asks button { display: flex; align-items: baseline; gap: 14px; width: 100%; text-align: left; padding: 13px 0; border-bottom: 1px solid var(--line); font-size: 16px; line-height: 1.35; color: var(--ink); }
-.asks button:last-child { border-bottom-color: transparent; }
-.asks .kind { flex: none; width: 52px; font-size: 13px; color: var(--ink-3); }
-@media (hover: hover) { .asks button:hover { border-bottom-color: var(--ink-3); } .asks button:hover .kind { color: var(--live); } }
+.start-page h1 { display: flex; align-items: center; gap: .24em; margin: 0; font-size: clamp(44px, 13vw, 68px); line-height: 1; font-weight: 660; font-stretch: 112%; letter-spacing: -.035em; }
+.start-page h1 svg { width: .92em; height: .92em; }
+.ready-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 14px; margin: 18px 0 0; min-height: 38px; font-size: 14.5px; color: var(--ink-2); }
+.ready-line .say { flex: 0 1 auto; min-width: 0; max-width: 40ch; line-height: 1.4; text-wrap: balance; }
 @media (min-width: 901px) {
-  .start-page { justify-content: center; padding-top: 40px; padding-bottom: 40px; }
-  #plumage { left: auto; right: 0; width: 66%; height: 100%;
-    -webkit-mask-image: linear-gradient(to left, #000 30%, transparent 92%); mask-image: linear-gradient(to left, #000 30%, transparent 92%); }
-  .start-page h1 { max-width: 11ch; } .start-page .lede { max-width: 40ch; }
-  .ready-line .say { flex: 0 1 auto; } .asks { max-width: 520px; margin-top: 22px; }
+#plumage { height: 100%;
+    -webkit-mask-image: radial-gradient(ellipse 62% 58% at 50% 46%, transparent 25%, #000 100%); mask-image: radial-gradient(ellipse 62% 58% at 50% 46%, transparent 25%, #000 100%); }
 }
-@media (max-height: 460px) { .start-page h1 { font-size: 32px; } .start-page .lede { font-size: 15px; margin-top: 8px; } .ready-line { margin-top: 6px; } }
-@media (max-height: 620px) and (max-width: 900px) { .start-page { padding-top: 24px; } #plumage { opacity: .45; } }
+@media (max-height: 460px) { .start-page h1 { font-size: 32px; } .ready-line { margin-top: 6px; } }
+@media (max-height: 620px) and (max-width: 900px) { #plumage { opacity: .45; } }
 
 /* ---- conversation ---- */
 #chatThread { max-width: calc(var(--col) + 2 * var(--pad)); margin: 0 auto; padding: 12px var(--pad) 28px; }
@@ -315,10 +308,8 @@ a { color: var(--live); text-underline-offset: 3px; }
 
     <div class="chat-container" id="chatContainer">
       <section id="startState" class="start-page">
-        <h1>This one runs on your <span id="heroDevice">computer</span>.</h1>
-        <p class="lede">An open model that downloads once and answers from this browser. No account, and no AI company sees what you ask.</p>
-        <div class="ready-line"><span class="dot" id="readyDot"></span><span class="say" id="readyText" role="status">Checking this device…</span><button class="btn sm" id="readyBtn" hidden>Load it now</button></div>
-        <div class="asks" id="chips"></div>
+        <h1><svg aria-hidden="true"><use href="#i-mark"/></svg>Arkven</h1>
+        <div class="ready-line"><span class="say" id="readyText" role="status">Checking this device…</span><button class="btn sm" id="readyBtn" hidden>Load it now</button></div>
       </section>
       <div id="chatThread" class="hidden" role="log" aria-label="Conversation" aria-live="polite" aria-relevant="additions"></div>
     </div>
@@ -371,6 +362,7 @@ a { color: var(--live); text-underline-offset: 3px; }
       </section>
       <section class="sec">
         <label class="toggle"><span>Load the model when the page opens<small>Skipped on Data Saver and slow connections</small></span><input type="checkbox" id="autoPrepToggle" checked></label>
+        <label class="toggle"><span>Use my earlier chats<small>When you ask about yourself. They stay in this browser and never go into a web search</small></span><input type="checkbox" id="recallToggle" checked></label>
         <label class="toggle"><span>Go easy on this device<small>Fewer CPU cores, and the model is let go when idle</small></span><input type="checkbox" id="ecoToggle" checked></label>
       </section>
       <section class="sec">
@@ -940,7 +932,7 @@ a { color: var(--live); text-underline-offset: 3px; }
     ).join('');
   }
 
-  let plumage = null;
+  let plumage = null, device = 'device';
   function showStart(show) {
     $('#startState').classList.toggle('hidden', !show);
     $('#chatThread').classList.toggle('hidden', show);
@@ -1161,6 +1153,14 @@ a { color: var(--live); text-underline-offset: 3px; }
     syncQueues.set(sid, next);
   }
 
+  /* What the reader wrote in earlier chats on this device, newest first, for questions such
+     as "when is my exam". The chat that is open is already part of the conversation. */
+  function earlierChats() {
+    return LocalStore.getSessions().filter((s) => s && s.id !== state.sessionId).slice(0, 60).map((s) => ({
+      title: s.title, said: LocalStore.getMessages(s.id).filter((m) => m && m.role === 'user').slice(-60).map((m) => ({ text: m.content, at: m.created_at || s.updated_at }))
+    }));
+  }
+
   async function send(retryText) {
     const ta = $('#chatInput');
     const retrying = typeof retryText === 'string';
@@ -1268,7 +1268,7 @@ a { color: var(--live); text-underline-offset: 3px; }
       const searchLimit = Math.min(parseInt(storageGet('archiver.searchCount', '3'), 10) || 3, 3);
       const answer = await A.chat(prep.message, prep.history || [], {
         system: prep.system, search: state.search, signal,
-        searchLimit,
+        searchLimit, past: storageGet('arkven.recall', '1') === '1' ? earlierChats : null,
         onDelta,
         /* The engine takes a reply back when its facts did not hold and writes it again. */
         onReset: () => { acc = ''; streamDirty = true; body.textContent = ''; },
@@ -1437,11 +1437,11 @@ a { color: var(--live); text-underline-offset: 3px; }
     const pct = p.pct || 0;
     const reloading = (window.__archiverIsolation || {}).state === 'reloading' && !ready;
     const why = reloading ? 'One-time setup. The page reloads once, then the model starts.' : (st.aiReason || p.reason || '');
-    const place = $('#heroDevice').textContent || 'device';
+    const place = device;
 
     /* The chip: one word for what the model runs on right now. */
     const dot = onGPU ? 'gpu' : ready ? 'on' : busy ? 'busy' : phase === 'failed' ? 'warn' : '';
-    $('#chipDot').className = $('#readyDot').className = $('#engineDot').className = 'dot ' + dot;
+    $('#chipDot').className = $('#engineDot').className = 'dot ' + dot;
     $('#chipText').textContent = ready ? (onGPU ? 'GPU' : 'CPU') : busy ? (pct && pct < 100 ? pct + '%' : 'Starting') : phase === 'failed' ? 'Problem' : 'Off';
 
     /* The start page: the same state in one sentence, and the one useful action. */
@@ -1487,6 +1487,7 @@ a { color: var(--live); text-underline-offset: 3px; }
     $('#tryGpuBtn').hidden = !(p.gpuReason && !onGPU && !busy);
     $('#autoPrepToggle').checked = p.auto !== false;
     $('#ecoToggle').checked = p.quiet !== false;
+    $('#recallToggle').checked = storageGet('arkven.recall', '1') === '1';
   }
 
   function fillSettings(s) {
@@ -1678,6 +1679,7 @@ a { color: var(--live); text-underline-offset: 3px; }
     $('#pauseModelBtn').onclick = () => { window.Archiver.pausePreparation(); paintEngine(); };
     $('#cancelModelBtn').onclick = () => { window.Archiver.cancelLoad(); paintEngine(); };
     $('#autoPrepToggle').onchange = (e) => { window.Archiver.setAutoPreparation(e.target.checked); paintEngine(); };
+    $('#recallToggle').onchange = (e) => storageSet('arkven.recall', e.target.checked ? '1' : '0');
     if ($('#ecoToggle')) $('#ecoToggle').onchange = (e) => {
       storageSet('archiver.quiet', e.target.checked ? 'on' : 'off');
       if (window.Archiver && typeof window.Archiver.setQuietMode === 'function') window.Archiver.setQuietMode(e.target.checked);
@@ -1977,26 +1979,7 @@ a { color: var(--live); text-underline-offset: 3px; }
 
     if (window.ArkvenPlumage) plumage = window.ArkvenPlumage.create($('#plumage'));
     const ua = navigator.userAgent || '';
-    $('#heroDevice').textContent = /iPad/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ? 'iPad' : /iPhone|Android.*Mobile/.test(ua) ? 'phone' : /Android/.test(ua) ? 'tablet' : 'computer';
-
-    /* Three things to try, one for each way of answering. */
-    const PROMPTS = [
-      ['Write', 'A short poem about rain on a tin roof'],
-      ['Search', 'Search the web for the history of the Silk Road'],
-      ['Ask', 'Did Tony Soprano die in the finale?']
-    ];
-    $('#chips').innerHTML = PROMPTS.map(([kind, q]) =>
-      '<button data-say="' + esc(kind === 'Write' ? 'Write a short poem about rain on a tin roof' : q) + '"><span class="kind">' + kind + '</span><span>' + esc(q.replace(/^Search the web for t/, 'T')) + '</span></button>'
-    ).join('');
-
-    $('#chips').addEventListener('click', e => {
-      const c = e.target.closest('[data-say]');
-      if (c) {
-        $('#chatInput').value = c.dataset.say;
-        grow();
-        send();
-      }
-    });
+    device = /iPad/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ? 'iPad' : /iPhone|Android.*Mobile/.test(ua) ? 'phone' : /Android/.test(ua) ? 'tablet' : 'computer';
 
     paintEngine();
 

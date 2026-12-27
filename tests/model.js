@@ -867,6 +867,16 @@ async function check(name, fn) {
     assert.equal(asked, 0); assert.match(given(f), /already worked out: The answer is 9\./);
   });
 
+  await check('a question about the reader is answered from an earlier chat, and nothing is searched', async () => {
+    const f = await fixture(); let asked = 0;
+    f.stats.fetch = async () => { asked++; throw new TypeError('Failed to fetch'); };
+    const past = () => [{ title: 'Dog food', said: [{ text: 'My dog is called Rex.', at: 1766000000 }] }];
+    await f.A.chat('What is my dog called?', [], { search: true, past });
+    assert.equal(asked, 0); assert.match(given(f), /My dog is called Rex/); assert.equal(f.A.sources()[0].title, 'Dog food');
+    await f.A.chat('What is my dog called?', [], { past: null });
+    assert.ok(!/Rex/.test(given(f)), 'and not when the setting is off');
+  });
+
   await check('an answer about Arkven names Arkven', async () => {
     const f = await fixture({ chunks: ['I am a website that runs a model.'] });
     let resets = 0;

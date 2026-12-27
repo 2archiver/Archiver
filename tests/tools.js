@@ -85,6 +85,36 @@ const goes = (q, before) => { const r = T.route(q, { now, before }); return r.ne
     ok(/Jo Rivers and Ana Peak/.test(T.passages(article, 'who first climbed mount tall', 420)), 'the first ascent, not the first climber from somewhere');
   }
 
+  /* ---- sums told as stories ---- */
+  {
+    const v = (line, q) => { const g = T.readSum(line, q); return g && g.value; };
+    ok(v('Asked: x = 97 - 56', 'Paco had 97 salty cookies and 34 sweet cookies. He ate 15 sweet cookies and 56 salty cookies. How many sweet cookies did Paco have left?') === 19, 'the numbers that count the thing asked about are used');
+    ok(v('Asked: x = 17 - 16', 'Jake has 6 fewer peaches than Steven. Steven has 17 peaches and 16 apples. How many more peaches than apples does Steven have?') === 1, 'a comparison of two things is left as it is');
+    ok(v('Asked: x = 3 - 4', 'Dan had $3 left. If he had $4 at the start, how much did the candy bar cost?') === 1, 'no story asks for less than nothing');
+    ok(v('anything', 'A farmer has 17 sheep and all but 9 run away. How many are left?') === 9, 'all but nine leaves nine');
+    ok(v('Asked: x = 12 * 99', 'There are 12 boxes with 6 eggs each. How many eggs are there?') === null, 'a number that is not in the story is refused');
+    ok(v('Asked: x = alert(1)', 'There are 12 boxes with 6 eggs each. How many eggs are there?') === null, 'only arithmetic is worked out');
+    ok(T.isStorySum('There are 12 boxes with 6 eggs each. How many eggs are there?') && !T.isStorySum('How many people live in Brisbane?'), 'a story sum is told from a question of fact');
+  }
+
+  /* ---- two questions in one, and a question inside a question ---- */
+  {
+    const two = T.split('Who wrote Dune and when was he born?');
+    ok(two && /Dune/.test(two.first) && /Frank Herbert/.test(two.second('Frank Herbert')) && /born/.test(two.second('Frank Herbert')), 'the second half is asked about what the first half found');
+    ok(!T.split('What is the difference between rock and metal?'), '"and" inside one question does not split it');
+    const inner = T.inside('When was the author of Dune born?'); ok(inner && /dune/i.test(inner.subject), 'the inner fact is looked up first ' + JSON.stringify(inner));
+  }
+
+  /* ---- what the reader said in earlier chats ---- */
+  {
+    const chats = [{ title: 'Dog food', said: [{ text: 'My dog is called Rex and he is 4. What should he eat?', at: 10 }, { text: 'I have an exam on 14 March in maths.', at: 10 }] },
+      { title: 'Later', said: [{ text: 'My exam moved to 21 March.', at: 20 }, { text: 'Write a poem about my cat and its name', at: 20 }] }];
+    const say = (q) => (T.recall(q, chats) || {}).text || '';
+    ok(/Rex/.test(say('what is my dogs name?')), 'a name told earlier is found');
+    ok(/21 March/.test(say('when is my exam?')), 'the newest thing said wins');
+    ok(!say('what is my sister called?') && !say('why is my dog scratching?') && !say('what do dogs eat?') && !say('what is my cats name?'), 'nothing is recalled when it was not said, or when the question is not about them');
+  }
+
   /* ---- failure and hostility ---- */
   net = () => { throw new TypeError('Failed to fetch'); };
   r = await run('weather', { place: 'brisbane' }); ok(!r.items.length && /could not be reached/.test(r.failed.why));

@@ -2691,6 +2691,16 @@ const HELP = [
     }
     if (routed.facts.length) return { kind, approach, evidence, missing, parsed, web };
 
+    /* Something the reader told Arkven in an earlier chat, kept in this browser. */
+    const told = typeof opts.past === 'function' && kind === 'question' && Tools.aboutMe(t) ? Tools.recall(t, opts.past()) : null;
+    if (told) {
+      const day = told.at ? new Date(told.at * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+      evidence.push({ kind: 'chat', text: 'The reader told you' + (day ? ' on ' + day : ' earlier') + ': “' + told.text + '” (“my” and “I” there mean the reader, so say “your” and “you”.)', source: { title: told.title, source: 'Your earlier chat', text: told.text } });
+      traceStep('Found this in an earlier chat on this device, and looked nothing up: “' + told.text.slice(0, 120) + '”');
+      tracePlan('A question about you: answer from what you said in an earlier chat.');
+      return { kind, approach, evidence, missing, parsed, web };
+    }
+
     const lookup = entityFollowUp(parsed.query || t);
     const contextual = resolve(parsed.query || t).text;
     /* A card written about exactly this question beats two cards about its halves. */
