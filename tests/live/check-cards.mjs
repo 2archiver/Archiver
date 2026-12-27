@@ -26,21 +26,45 @@ function holds(c, art) {
   const n = plain(c.name); if (art.includes(n)) return true;
   return n.split(/\s+/).filter((w) => !/^(?:of|the|de|and)$/.test(w)).every((w) => art.includes(w));
 }
+/* Being somewhere in the article is not enough: the number or date has to stand near words
+   of the sentence it was used in. */
+const root = (w) => (w.length > 5 ? w.slice(0, 5) : w);
+function near(card, art) {
+  const out = [], title = plain(card.title).split(/[^a-z0-9]+/).map(root);
+  for (const line of card.a.split(/(?<=[.!?])\s+(?=[A-Z])/)) {
+    const words = plain(line).split(/[^a-z0-9]+/).filter((w) => w.length > 3 && !/^(?:about|with|from|that|this|were|which|their|have|into|than|when|over|also|after|before|most|main|country|known|first|called)$/.test(w)).map(root).filter((w) => !title.includes(w) && !/^\d/.test(w));
+    for (const c of claims(line)) {
+      if (c.name || c.word) continue;
+      const key = c.num ? c.num : (c.date[2] || c.date[0] + ' ' + c.date[1].toLowerCase()), re = new RegExp('(?<![\\d.])' + key.replace('.', '\\.') + '(?!\\d)', 'g');
+      let best = 0, m, k = 0; while ((m = re.exec(art)) && k++ < 400) { const at = art.slice(Math.max(0, m.index - 220), m.index + 220); best = Math.max(best, new Set(words.filter((w) => at.includes(w))).size); }
+      if (k && best < Math.min(2, words.length)) out.push(c.show + ' (' + best + ' of ' + words.length + ')');
+    }
+  }
+  return out;
+}
 let i = 0, bad = 0;
 async function one(card) {
   const r = await page.evaluate(async (title) => {
-    const get = async (q) => { for (let k = 0; k < 4; k++) { try { const x = await fetch('https://en.wikipedia.org/w/api.php?format=json&origin=*&redirects=1&' + q); if (x.ok) return x.json(); } catch (_) {} await new Promise((r) => setTimeout(r, 1500 * (k + 1))); } return null; };
+    const get = async (q) => { for (let k = 0; k < 7; k++) { try { const x = await fetch('https://en.wikipedia.org/w/api.php?format=json&origin=*&redirects=1&' + q); if (x.ok) return x.json(); } catch (_) {} await new Promise((r) => setTimeout(r, 2500 * (k + 1))); } return null; };
     const e = encodeURIComponent(title), [a, w] = await Promise.all([get('action=query&prop=extracts&explaintext=1&titles=' + e), get('action=query&prop=revisions&rvslots=main&rvprop=content&titles=' + e)]);
     const first = (d) => d && d.query && Object.values(d.query.pages)[0];
     const p = first(a), q = first(w); if (!p || p.missing != null) return null;
-    return { name: p.title, text: (p.extract || '') + '\n' + ((q && q.revisions && q.revisions[0].slots.main['*']) || '') };
+    return { name: p.title, extract: p.extract || '', text: (p.extract || '') + '\n' + ((q && q.revisions && q.revisions[0].slots.main['*']) || '') };
   }, card.title);
   if (!r) { bad++; return console.log('CARD ' + JSON.stringify({ title: card.title, gone: true })); }
   const art = plain(r.name + '\n' + r.text), miss = claims(card.a).filter((c) => !holds(c, art)).map((c) => c.show);
   const moved = plain(r.name) !== plain(card.title.replace(/_/g, ' ')) ? r.name : undefined;
   const thin = r.text.length < 1500 || /\{\{(?:disambiguation|hndis|dab)/i.test(r.text) || undefined;
-  if (miss.length || thin) bad++;
-  if (miss.length || moved || thin) console.log('CARD ' + JSON.stringify({ title: card.title, moved, thin, miss }));
+  const far = near(card, art);
+  if (miss.length || thin || far.length) bad++;
+  const says = [];
+  for (const c of miss.concat(far.map((x) => x.replace(/ \(.*$/, '')))) {
+    const line = card.a.split(/(?<=[.!?])\s+(?=[A-Z])/).find((x) => x.includes(c)) || card.a, w = plain(line).split(/[^a-z0-9]+/).filter((x) => x.length > 3).map(root);
+    const top = r.extract.split(/(?<=[.!?])\s+|\n+/).map((x) => { const p = plain(x); return [w.filter((y) => p.includes(y)).length / Math.sqrt(8 + p.length / 12) + (/\d/.test(c) && /\d/.test(p) ? 0.15 : 0), x]; }).sort((a, b) => b[0] - a[0])[0];
+    if (top) says.push(top[1].slice(0, 260));
+  }
+  if (says.length) console.log('SAYS ' + JSON.stringify({ title: card.title, miss: miss.concat(far), says: [...new Set(says)] }));
+  if (moved || thin) console.log('CARD ' + JSON.stringify({ title: card.title, moved, thin, miss, far }));
 }
-await Promise.all(Array.from({ length: 4 }, async () => { while (i < cards.length) await one(cards[i++]); }));
+await Promise.all(Array.from({ length: 3 }, async () => { while (i < cards.length) await one(cards[i++]); }));
 console.log('CARDS ' + cards.length + ' checked, ' + bad + ' to look at'); await b.close(); server.close(); process.exit();

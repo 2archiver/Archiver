@@ -5367,7 +5367,7 @@
 "id": "fact-lamington"
 },
 {
-"title": "Pavlova (dessert)",
+"title": "Pavlova",
 "a": "Pavlova is a meringue dessert with a crisp crust and soft centre, usually topped with whipped cream and fruit. It is named after the Russian ballerina Anna Pavlova, and both Australia and New Zealand claim it.",
 "q": [
 "what is pavlova",
@@ -5375,7 +5375,7 @@
 "who is pavlova named after"
 ],
 "tag": "facts",
-"id": "fact-pavlova-dessert"
+"id": "fact-pavlova"
 },
 {
 "title": "Bunnings",
@@ -5639,7 +5639,7 @@
 "id": "fact-dingo-fence"
 },
 {
-"title": "Sydney Olympics",
+"title": "2000 Summer Olympics",
 "a": "The 2000 Summer Olympics were held in Sydney, Australia, from 15 September to 1 October 2000. Cathy Freeman lit the cauldron and later won the 400 metres.",
 "q": [
 "when were the sydney olympics",
@@ -5647,7 +5647,7 @@
 "2000 olympics"
 ],
 "tag": "facts",
-"id": "fact-sydney-olympics"
+"id": "fact-2000-summer-olympics"
 },
 {
 "title": "Cathy Freeman",
@@ -5756,7 +5756,7 @@
 },
 {
 "title": "Venus",
-"a": "Venus is the second planet from the Sun and the hottest, with a surface temperature of about 465 °C because of its thick carbon dioxide atmosphere. It spins in the opposite direction to most planets.",
+"a": "Venus is the second planet from the Sun and the hottest, with a surface temperature of about 464 °C because of its thick carbon dioxide atmosphere. It spins in the opposite direction to most planets.",
 "q": [
 "hottest planet",
 "why is venus so hot",
@@ -6477,15 +6477,15 @@
 "id": "fact-james-watt"
 },
 {
-"title": "Karl Benz",
-"a": "Karl Benz was a German engine designer whose Benz Patent-Motorwagen of 1885 is considered the first practical modern automobile. He patented it in January 1886.",
+"title": "Carl Benz",
+"a": "Carl (or Karl) Benz was a German engine designer whose Benz Patent-Motorwagen of 1885 is considered the first practical modern automobile. He patented it in January 1886.",
 "q": [
 "who invented the car",
 "first car ever made",
 "when was the car invented"
 ],
 "tag": "facts",
-"id": "fact-karl-benz"
+"id": "fact-carl-benz"
 },
 {
 "title": "Henry Ford",
@@ -6792,7 +6792,7 @@
 "id": "fact-john-maynard-keynes"
 },
 {
-"title": "Machiavelli",
+"title": "Niccolò Machiavelli",
 "a": "Niccolò Machiavelli was a Florentine diplomat and philosopher who wrote The Prince around 1513. His name gave us the word Machiavellian.",
 "q": [
 "who was machiavelli",
@@ -6800,7 +6800,7 @@
 "what does machiavellian mean"
 ],
 "tag": "facts",
-"id": "fact-machiavelli"
+"id": "fact-niccolo-machiavelli"
 },
 {
 "title": "Jane Goodall",
@@ -9055,14 +9055,14 @@
 "id": "fact-dodo"
 },
 {
-"title": "Coast redwood",
+"title": "Sequoia sempervirens",
 "a": "The coast redwood of California includes the tallest living trees on Earth, which reach up to about 115.9 metres. They can live for more than 1,000 years.",
 "q": [
 "tallest tree in the world",
 "how tall are redwood trees"
 ],
 "tag": "facts",
-"id": "fact-coast-redwood"
+"id": "fact-sequoia-sempervirens"
 },
 {
 "title": "Bamboo",
@@ -9233,7 +9233,7 @@
 "id": "fact-human-eye"
 },
 {
-"title": "Colour blindness",
+"title": "Color blindness",
 "a": "Colour blindness is a reduced ability to see colour or differences in colour. Red–green colour blindness is the most common kind and affects up to 1 in 12 males.",
 "q": [
 "what is colour blindness",
@@ -9241,7 +9241,7 @@
 "is color blindness common"
 ],
 "tag": "facts",
-"id": "fact-colour-blindness"
+"id": "fact-color-blindness"
 },
 {
 "title": "Asthma",
@@ -9439,7 +9439,7 @@
 "id": "fact-eastern-orthodox-church"
 },
 {
-"title": "East–West Schism",
+"title": "The Great Schism (1054)",
 "a": "The East–West Schism of 1054 is the break of communion between the Roman Catholic and Eastern Orthodox churches. Disputes included the authority of the Pope and the addition of the Filioque to the creed.",
 "q": [
 "what was the great schism",
@@ -9447,7 +9447,7 @@
 "what was the schism of 1054"
 ],
 "tag": "facts",
-"id": "fact-eastwest-schism"
+"id": "fact-the-great-schism-1054"
 },
 {
 "title": "Filioque",
@@ -10731,7 +10731,7 @@
 "id": "fact-youtube"
 },
 {
-"title": "Twitter",
+"title": "X (social network)",
 "a": "Twitter was created in March 2006 by Jack Dorsey, Noah Glass, Biz Stone and Evan Williams. Elon Musk bought it in October 2022, and it was renamed X in 2023.",
 "q": [
 "who created twitter",
@@ -10739,7 +10739,7 @@
 "when did twitter become x"
 ],
 "tag": "facts",
-"id": "fact-twitter"
+"id": "fact-x-social-network"
 },
 {
 "title": "Wikipedia",
@@ -11306,7 +11306,7 @@
 "id": "fact-the-matrix"
 },
 {
-"title": "Snow White and the Seven Dwarfs (1937 film)",
+"title": "Snow White and the Seven Dwarfs (film)",
 "a": "Snow White and the Seven Dwarfs is a 1937 animated film by Walt Disney, Disney's first feature film. The dwarfs are Doc, Grumpy, Happy, Sleepy, Bashful, Sneezy and Dopey.",
 "q": [
 "first disney film",
@@ -11314,7 +11314,7 @@
 "name the seven dwarfs"
 ],
 "tag": "facts",
-"id": "fact-snow-white-and-the-seven-dwarfs-1937-fil"
+"id": "fact-snow-white-and-the-seven-dwarfs-film"
 },
 {
 "title": "Toy Story",
@@ -11877,14 +11877,14 @@
 "id": "fact-rust"
 },
 {
-"title": "Battery (electricity)",
+"title": "Electric battery",
 "a": "A battery turns chemical energy into electricity. Alessandro Volta described the first one, the voltaic pile, in 1800.",
 "q": [
 "who invented the battery",
 "how does a battery work"
 ],
 "tag": "facts",
-"id": "fact-battery-electricity"
+"id": "fact-electric-battery"
 },
 {
 "title": "Light-emitting diode",
