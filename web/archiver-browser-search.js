@@ -119,7 +119,8 @@
      both found it, when its title is made of the question's own words ("Alien", not
      "Alien: Romulus"), and less when it is a list of meanings. */
   function choosePages(lists, query) {
-    var root1 = function (t) { return t.length > 4 ? t.replace(/(?:ing|ed|es|s)$/, '') : t; };
+    var DIGIT = { one: '1', two: '2', three: '3', four: '4', five: '5', six: '6', seven: '7', eight: '8', nine: '9', ten: '10', ii: '2', iii: '3', iv: '4' };
+    var root1 = function (t) { t = DIGIT[t] || t; return t.length > 4 ? t.replace(/(?:ing|ed|es|s)$/, '').replace(/([ptsc])ion$/, '$1') : t; };
     var words = rankTokens(query), stems = words.filter(function (t) { return !RANK_STOP.test(t); }).map(root1), asked = ' ' + words.join(' ') + ' ';
     var winner = /\b(?:who|which\s+\w+)\s+(?:won|wins|win)\b|\bwinners?\b|\bchampions?\b/i.test(query), all = {}, order = [];
     lists.forEach(function (list, n) {

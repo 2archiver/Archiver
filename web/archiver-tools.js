@@ -641,6 +641,8 @@
   }
   /* The model's line, if it is arithmetic made of the problem's own numbers. */
   function readSum(line, text) {
+    var rest = String(text).match(/\ball but (\w+)\b/i), left = rest && (WORDNUM[rest[1].toLowerCase()] || Number(rest[1]));
+    if (left && /\b(?:left|remain|stay|still)/i.test(text) && numbersOf(text).length === 2) return { expr: String(left), value: left };
     var e = String(line || '').split('\n')[0].replace(/=.*$/, '').replace(/[×x]/g, '*').replace(/÷/g, '/').replace(/[−–]/g, '-').replace(/[$,£€]/g, '').replace(/(\d)\s*%/g, '($1/100)').trim().replace(/\.$/, '');
     if (!/^[\d\s.+*/()-]+$/.test(e) || !/\d/.test(e)) return null;
     var have = numbersOf(text), used = numbersOf(e);
@@ -950,7 +952,12 @@
 
   var STOP = /^(?:a|an|the|of|in|on|at|to|for|and|or|is|was|were|are|be|been|being|did|does|do|has|have|had|who|whom|whose|what|where|when|which|why|how|it|its|he|she|his|her|they|them|their|this|that|these|those|with|by|from|about|as|me|my|you|your|i|we|tell|explain|much|many|can|could|would|should|will|there|not|but|if|so|than|then|also|into|page|article|summarise|summarize|summary|say|says|read|name|called|s|t)$/;
   function terms(s) { return (String(s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').match(/[\p{L}\p{N}]+/gu) || []).filter(function (w) { return !STOP.test(w); }).map(stem); }
-  function stem(w) { return w.length > 4 ? w.replace(/(?:ing|edly|ed|ies|es|s|ly)$/, '') : w; }
+  function stem(w) {
+    if (w.length < 5) return w;
+    var x = w.replace(/(?:edly|ing|ed|ies|es|s|ly)$/, '');
+    if (x.length > 6) x = x.replace(/([ptsc])ion$/, '$1');              // eruption, invention: erupt, invent
+    return x.length > 4 ? x.replace(/([^aeiou])y$/, '$1') : x;           // discovery: discover
+  }
   /* The words an article uses for what a question asks. */
   var ALSO = { play: ['starring', 'cast', 'portray', 'role', 'actor', 'voiced'], sing: ['sung', 'vocal', 'recorded', 'song', 'artist'], sang: ['sung', 'vocal', 'recorded', 'artist'], win: ['won', 'winner', 'beat', 'champion', 'title'], end: ['final', 'last', 'ended', 'until'], start: ['began', 'begin', 'first', 'founded'], begin: ['began', 'started', 'first'], made: ['created', 'produced', 'developed', 'manufactur'], make: ['created', 'produced', 'developed', 'manufactur'], live: ['lifespan', 'lived', 'inhabit', 'population'], speak: ['language', 'spoken'], money: ['currency'], big: ['largest', 'area'], biggest: ['largest', 'area'], tall: ['height'], high: ['height', 'elevation'], releas: ['came', 'premier', 'launch', 'published'], com: ['released', 'premier'], old: ['born', 'age'], locat: ['situated', 'lies', 'in'], found: ['established', 'created'], erupt: ['eruption', 'explosion'], sink: ['sank', 'sunk'], fall: ['fell', 'collapse'], marri: ['wife', 'husband', 'spouse'], wife: ['married', 'spouse'], husband: ['married', 'spouse'], climb: ['ascent', 'summit'], caus: ['due', 'led', 'result', 'because', 'fail'], won: ['win', 'winner', 'beat', 'defeat', 'victory', 'champion'], wrote: ['author', 'written', 'novel'], write: ['author', 'novel', 'publish'],
     invent: ['inventor', 'patent', 'develop'], discover: ['discovery'], work: ['transfer', 'convert', 'principl', 'mechanism'], die: ['death', 'died'], born: ['birth'], why: ['because', 'due', 'reason', 'caus', 'scatter'], differ: ['whereas', 'unlike', 'while'] };
@@ -1024,6 +1031,10 @@
     var df = {}, total = 0;
     all.forEach(function (p) { p.bag = {}; var t = terms(p.text); p.len = t.length || 1; total += p.len; p.pairs = {}; t.forEach(function (w, i) { p.bag[w] = (p.bag[w] || 0) + 1; if (i) p.pairs[t[i - 1] + ' ' + w] = 1; }); p.near = {}; terms(p.section).forEach(function (w) { p.near[w] = 1; }); want.forEach(function (w) { if (p.bag[w]) df[w] = (df[w] || 0) + 1; }); });
     var mean = total / all.length, N = all.length, titles = docs.map(function (d) { var o = {}; terms(d.name).forEach(function (w) { o[w] = 1; }); return o; });
+    /* "Who first climbed Everest": the sentence on the first ascent, not the many on the
+       first from one country. */
+    var did = /\bfirst\b/i.test(question) ? want.filter(function (w) { return w !== 'first'; }).concat(Object.keys(extra)) : [];
+    var firstTo = did.length ? new RegExp('\\bfirst (?:[\\w-]+ ){0,4}(?:' + did.join('|') + ')', 'i') : null;
     /* How much one word of the question tells: rare in what was read, much; everywhere, little. */
     var idf = {}, sum = 0; want.forEach(function (w) { idf[w] = Math.max(0.15, Math.log(1 + (N - (df[w] || 0) + 0.5) / ((df[w] || 0) + 0.5))); sum += idf[w]; });
     var asked = String(question).toLowerCase(), qt = terms(question), pairs = qt.slice(1).map(function (w, i) { return qt[i] + ' ' + w; });
@@ -1034,7 +1045,7 @@
         else if (p.near[w]) cover += idf[w] * W.section;
         else if (title[w]) cover += idf[w] * W.title;
       });
-      var s = W.bm * bm / Math.max(1, sum) + W.cover * cover / sum, type = 0; Object.keys(extra).forEach(function (w) { if (p.bag[w]) s += W.also; });
+      var s = W.bm * bm / Math.max(1, sum) + W.cover * cover / sum, type = 0, also = 0; Object.keys(extra).forEach(function (w) { if (p.bag[w]) also++; }); s += W.also * Math.min(1.5, also);
       if (pairs.length) s += W.pair * pairs.filter(function (x) { return p.pairs[x]; }).length / Math.sqrt(pairs.length);
       if (kind === 'when') type = DATEISH.test(p.text) ? 0.9 : -0.6;
       else if (kind === 'number') type = /\d|\b(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|hundred|thousand|million)\b/i.test(p.text) ? 0.7 : -0.6;
@@ -1043,6 +1054,7 @@
       else if (kind === 'explain') type = /\b(?:because|due to|caus|result|so that|therefore|when|by)\b/i.test(p.text) ? 0.3 : 0;
       s += W.type * type;
       if (p.lead) s += p.at === 0 ? W.open : W.lead;
+      if (firstTo && firstTo.test(p.text)) s += /\bfirst (?:\w+ )?(?:documented|recorded|confirmed|successful|known|reported|people|person|humans?|ascent|to have succeeded)\b/i.test(p.text) ? 1.4 : 0.6;
       if (p.fact) s += cover / sum > 0.75 ? W.fact : -0.5;
       if (p.web) s -= W.web;
       if (p.text.length < 40 && !p.fact) s -= 0.4;
@@ -1058,7 +1070,7 @@
       var p = list[i], t = clean(p.text); if (p.score < floor) break;
       if (size && size + t.length > max) { if (max - size < 120) break; continue; }
       var bag = Object.keys(p.bag || {}); if (out.some(function (o) { return o.doc === p.doc && bag.length && bag.filter(function (w) { return o.bag[w]; }).length / bag.length > 0.8; })) continue;
-      t = cut(t, max); out.push({ text: t, doc: p.doc, page: p.page, section: p.section, at: p.at, lead: p.lead, fact: p.fact, score: p.score, bag: p.bag || {} }); size += t.length + 1;
+      t = cut(t, max); if (!/[.!?…]['"”’)]*$/.test(t)) t += '.'; out.push({ text: t, doc: p.doc, page: p.page, section: p.section, at: p.at, lead: p.lead, fact: p.fact, score: p.score, bag: p.bag || {} }); size += t.length + 1;
     }
     return out;
   }

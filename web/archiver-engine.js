@@ -2764,7 +2764,7 @@ const HELP = [
         if (!named && lost.length < Math.max(1, want.length * 0.5)) {
           /* The stored cards near the subject compete with the pages for the same room. */
           const docs = read.concat(nearby.map((c) => ({ name: c.q[0], text: String(c.a), facts: [], prior: 0.5, card: c })));
-          const budget = (small() ? 1000 : 1500) * (part ? 0.6 : 1);
+          const budget = LAB().notes || (small() ? 1000 : 1500) * (part ? 0.6 : 1);
           const picks = Tools.best(about, docs, budget);
           for (const p of picks) {
             const d = docs[p.doc]; let page = pages.find((x) => x.doc === d);
@@ -2827,6 +2827,12 @@ const HELP = [
       + (opts.system ? '\n\nThe reader’s own preferences (follow them where they fit):\n' + String(opts.system).slice(0, SMALL_DEVICE ? 1200 : 3000) : '');
   }
 
+  /* A question with notes needs little else said, and every line here is read again before
+     each answer. */
+  function shortPrompt(opts) {
+    return 'You are Arkven, a friendly and sharp assistant. Today is ' + new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + '. Answer the question from the notes, in plain full sentences, starting with the answer. Copy names, dates and numbers exactly, and add nothing that is not in the notes.'
+      + (opts.system ? '\n\nThe reader’s own preferences (follow them where they fit):\n' + String(opts.system).slice(0, SMALL_DEVICE ? 1200 : 3000) : '');
+  }
   const isShortNote = (notes) => notes.length < 260;   // a short note cannot fill five sentences
   const FORMAT_LINE = { bullets: (n) => ' Use ' + (n || 3) + ' bullet points.', short: (n) => ' Use ' + (n && n > 1 ? n + ' sentences.' : 'one sentence.') };
   function userTurn(t, found, notes, previous) {
@@ -3067,7 +3073,7 @@ const HELP = [
     const said = found.asked || t;
     const estimate = value => Math.ceil((String(value).match(/[\x00-\x7f]/g) || []).length / 3)
       + (String(value).match(/[^\x00-\x7f]/gu) || []).length * 2 + 24;
-    const sys = systemPrompt(found, opts, wantsThinking);
+    const sys = LAB().sys === 'short' && found.evidence.length && found.kind === 'question' ? shortPrompt(opts) : systemPrompt(found, opts, wantsThinking);
     const room = inputBudget - estimate(sys) - estimate(userTurn(said, found, '', earlier)) - 60;
     if (room < 0) {
       const message = 'That message is too long for this model (it can hold about ' + Math.round(inputBudget * 0.55).toLocaleString('en-GB') + ' words here). Send it in shorter parts.';
