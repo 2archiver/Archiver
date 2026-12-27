@@ -866,8 +866,8 @@
     invent: ['inventor', 'patent', 'develop'], discover: ['discovery'], work: ['transfer', 'convert', 'principl', 'mechanism'], die: ['death', 'died'], born: ['birth'], why: ['because', 'due', 'reason', 'caus', 'scatter'], differ: ['whereas', 'unlike', 'while'] };
   /* An article as short pieces that each make sense alone: one to three sentences of
      prose, or a run of list lines ("Bryan Cranston as Walter White") under its heading. */
-  function pieces(text, name) {
-    var out = [], section = '', lead = true, list = '';
+  function pieces(text, name, size) {
+    var out = [], section = '', lead = true, list = '', most = size || W.piece;
     function put(t) { t = t.trim(); if (t.length >= 12) out.push({ text: t, section: section, page: name || '', lead: lead, at: out.length }); }
     function flush() { if (list) { put(list); list = ''; } }
     String(text || '').split(/\n+/).forEach(function (line) {
@@ -875,12 +875,12 @@
       if (h) { flush(); if (out.length || h[1][0] === '=') lead = false; section = clean(h[2]); return; }
       line = line.trim(); if (!line) return;
       if (line.length < 90 && !/[.!?]["”)]*$/.test(line)) {
-        if (list && list.length + line.length > 300) flush();
+        if (list && list.length + line.length > most) flush();
         list += (list ? '; ' : '') + line; return;
       }
       flush();
       var run = '';
-      sentences(line).forEach(function (s) { if (run && run.length + s.length > 340) { put(run); run = ''; } run += s; });
+      sentences(line).forEach(function (s) { if (run && run.length + s.length > most) { put(run); run = ''; } run += s; });
       if (run.trim()) put(run);
     });
     flush();
@@ -911,6 +911,10 @@
   var DATEISH = /\b(?:1\d{3}|20\d\d)\b|\b\d{1,4} (?:BC|AD|BCE|CE)\b|\bAD \d|\b(?:January|February|March|April|May|June|July|August|September|October|November|December) \d|\b\d(?:st|nd|rd|th) century\b/;
   var NAMEISH = /\b[A-Z][\p{L}'’.-]+(?: (?:de|da|van|von|der|of|bin|al|la|le|du|el|Mc|Mac))* [A-Z][\p{L}'’-]+/u;
 
+  /* How much each sign counts. Set by trying many mixes on public questions
+     (tests/live/retrieve.mjs), and checked on others. */
+  var W = { piece: 260, bm: 1.6, cover: 3, pair: 0.5, section: 0.8, title: 0.7, also: 0.35, type: 1, open: 0.9, lead: 0.5, fact: 0.6, prior: 0.9, web: 1.2, floor: 2.2 };
+
   /* The best pieces of several texts for one question. Each doc is { name, text, prior,
      facts }; facts are "Label: value" lines from an infobox. A word of the question
      counts wherever the reader would see it: in the piece, in its heading, or in the
@@ -923,40 +927,43 @@
     var all = [];
     docs.forEach(function (d, n) {
       var prior = d.prior == null ? 1 / (n + 1) : d.prior;
-      pieces(d.text, d.name).slice(0, 1500).forEach(function (p) { p.prior = prior; p.doc = n; all.push(p); });
+      pieces(d.text, d.name).slice(0, 1500).forEach(function (p) { p.prior = prior; p.doc = n; p.web = d.web; if (d.web) p.lead = false; all.push(p); });
       (d.facts || []).forEach(function (f) { all.push({ text: f, section: '', page: d.name, prior: prior, doc: n, lead: false, fact: true, at: 0 }); });
     });
     if (!all.length || !want.length) return all;
     var df = {}, total = 0;
-    all.forEach(function (p) { p.bag = {}; var t = terms(p.text); p.len = t.length || 1; total += p.len; t.forEach(function (w) { p.bag[w] = (p.bag[w] || 0) + 1; }); p.near = {}; terms(p.section).forEach(function (w) { p.near[w] = 1; }); want.forEach(function (w) { if (p.bag[w]) df[w] = (df[w] || 0) + 1; }); });
+    all.forEach(function (p) { p.bag = {}; var t = terms(p.text); p.len = t.length || 1; total += p.len; p.pairs = {}; t.forEach(function (w, i) { p.bag[w] = (p.bag[w] || 0) + 1; if (i) p.pairs[t[i - 1] + ' ' + w] = 1; }); p.near = {}; terms(p.section).forEach(function (w) { p.near[w] = 1; }); want.forEach(function (w) { if (p.bag[w]) df[w] = (df[w] || 0) + 1; }); });
     var mean = total / all.length, N = all.length, titles = docs.map(function (d) { var o = {}; terms(d.name).forEach(function (w) { o[w] = 1; }); return o; });
     /* How much one word of the question tells: rare in what was read, much; everywhere, little. */
     var idf = {}, sum = 0; want.forEach(function (w) { idf[w] = Math.max(0.15, Math.log(1 + (N - (df[w] || 0) + 0.5) / ((df[w] || 0) + 0.5))); sum += idf[w]; });
-    var asked = String(question).toLowerCase();
+    var asked = String(question).toLowerCase(), qt = terms(question), pairs = qt.slice(1).map(function (w, i) { return qt[i] + ' ' + w; });
     all.forEach(function (p) {
       var bm = 0, cover = 0, title = titles[p.doc];
       want.forEach(function (w) {
         if (p.bag[w]) { bm += idf[w] * (p.bag[w] * 2.2) / (p.bag[w] + 1.2 * (0.35 + 0.65 * p.len / mean)); cover += idf[w]; }
-        else if (p.near[w]) cover += idf[w] * 0.8;
-        else if (title[w]) cover += idf[w] * 0.7;
+        else if (p.near[w]) cover += idf[w] * W.section;
+        else if (title[w]) cover += idf[w] * W.title;
       });
-      var s = 1.6 * bm / Math.max(1, sum) + 3 * cover / sum; Object.keys(extra).forEach(function (w) { if (p.bag[w]) s += 0.35; });
-      if (kind === 'when') s += DATEISH.test(p.text) ? 0.9 : -0.6;
-      else if (kind === 'number') s += /\d|\b(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|hundred|thousand|million)\b/i.test(p.text) ? 0.7 : -0.6;
-      else if (kind === 'who') { var m = p.text.match(NAMEISH); s += m && asked.indexOf(m[0].toLowerCase()) < 0 ? 0.6 : m ? 0.2 : -0.4; }
-      else if (kind === 'where') s += /\b(?:in|at|near|from|of|on) (?:the )?[A-Z]/.test(p.text) ? 0.4 : -0.3;
-      else if (kind === 'explain') s += /\b(?:because|due to|caus|result|so that|therefore|when|by)\b/i.test(p.text) ? 0.3 : 0;
-      if (p.lead) s += p.at === 0 ? 0.9 : 0.5;
-      if (p.fact) s += cover / sum > 0.75 ? 0.6 : -0.5;
+      var s = W.bm * bm / Math.max(1, sum) + W.cover * cover / sum, type = 0; Object.keys(extra).forEach(function (w) { if (p.bag[w]) s += W.also; });
+      if (pairs.length) s += W.pair * pairs.filter(function (x) { return p.pairs[x]; }).length / Math.sqrt(pairs.length);
+      if (kind === 'when') type = DATEISH.test(p.text) ? 0.9 : -0.6;
+      else if (kind === 'number') type = /\d|\b(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|hundred|thousand|million)\b/i.test(p.text) ? 0.7 : -0.6;
+      else if (kind === 'who') { var m = p.text.match(NAMEISH); type = m && asked.indexOf(m[0].toLowerCase()) < 0 ? 0.6 : m ? 0.2 : -0.4; }
+      else if (kind === 'where') type = /\b(?:in|at|near|from|of|on) (?:the )?[A-Z]/.test(p.text) ? 0.4 : -0.3;
+      else if (kind === 'explain') type = /\b(?:because|due to|caus|result|so that|therefore|when|by)\b/i.test(p.text) ? 0.3 : 0;
+      s += W.type * type;
+      if (p.lead) s += p.at === 0 ? W.open : W.lead;
+      if (p.fact) s += cover / sum > 0.75 ? W.fact : -0.5;
+      if (p.web) s -= W.web;
       if (p.text.length < 40 && !p.fact) s -= 0.4;
-      s += 0.9 * p.prior;
+      s += W.prior * p.prior;
       p.score = s;
     });
     return all.sort(function (a, b) { return b.score - a.score || a.doc - b.doc || a.at - b.at; });
   }
   /* The best pieces that fit, no two saying the same, grouped by page, best page first. */
   function best(question, docs, max, most) {
-    var list = rank(question, docs), out = [], size = 0, floor = list.length ? list[0].score - (wanted(question) === 'explain' ? 2.2 : 1.8) : 0;
+    var list = rank(question, docs), out = [], size = 0, floor = list.length ? list[0].score - W.floor : 0;
     for (var i = 0; i < list.length && out.length < (most || 8); i++) {
       var p = list[i], t = clean(p.text); if (p.score < floor) break;
       if (size && size + t.length > max) { if (max - size < 120) break; continue; }
@@ -1011,7 +1018,7 @@
   }
 
   root.ArkvenTools = {
-    local: local, route: route, run: run, passages: passages, rank: rank, best: best, pieces: pieces, sentences: sentences, wanted: wanted, infobox: infobox, clean: clean, cut: cut, core: core, terms: terms, link: linkIn,
+    local: local, route: route, run: run, passages: passages, rank: rank, best: best, pieces: pieces, sentences: sentences, wanted: wanted, infobox: infobox, weights: W, clean: clean, cut: cut, core: core, terms: terms, link: linkIn,
     math: math, units: units, dates: dates, zones: zones, letters: letters, pageText: pageText
   };
 })(typeof self !== 'undefined' ? self : this);

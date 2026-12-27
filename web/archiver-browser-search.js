@@ -334,7 +334,7 @@
         if (!words.length || hit / words.length < 0.6) return;
         kept++;
         var host = ''; try { host = new URL(url).hostname.replace(/^www\./, ''); } catch (_) { return; }
-        docs.push({ name: title || host, url: url, source: host, text: body, facts: [], prior: 0.05 });
+        docs.push({ name: title || host, url: url, source: host, text: body, facts: [], prior: 0.05, web: true });
         add({ title: title || host, url: url, source: host, quote: body, short: body, extract: body, rank: 2 });
       });
       providers.mwmbl = kept;
