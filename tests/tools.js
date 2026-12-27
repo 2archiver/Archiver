@@ -103,6 +103,7 @@ const goes = (q, before) => { const r = T.route(q, { now, before }); return r.ne
     ok(two && /Dune/.test(two.first) && /Frank Herbert/.test(two.second('Frank Herbert')) && /born/.test(two.second('Frank Herbert')), 'the second half is asked about what the first half found');
     ok(!T.split('What is the difference between rock and metal?'), '"and" inside one question does not split it');
     const inner = T.inside('When was the author of Dune born?'); ok(inner && /dune/i.test(inner.subject), 'the inner fact is looked up first ' + JSON.stringify(inner));
+    ok(/jaws/i.test((T.inside('where was the director of jaws born') || {}).subject) && !T.inside('who was the director of jaws'), 'also when it asks where, and not when the inner fact is the whole question');
   }
 
   /* ---- code ---- */

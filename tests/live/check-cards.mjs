@@ -1,11 +1,13 @@
-/* Checks drafted cards against their Wikipedia article: every number, date and name in a
+/* Checks cards against their Wikipedia article: every number, date and name in a
    card has to appear in the article it cites. Prints what does not, for a person to look at.
-   node tests/live/check-cards.mjs <built site> <cards.json> 0/6 */
+   node tests/live/check-cards.mjs <built site> - 0/6 */
 import fs from 'node:fs'; import path from 'node:path'; import { chromium } from 'playwright'; import { serve } from '../gpu/serve.mjs';
 const [, , site, file, shard = '0/1'] = process.argv, [k0, of] = shard.split('/').map(Number);
 const server = await serve(8140, path.resolve(site)), b = await chromium.launch(), page = await b.newPage();
 await page.goto('http://localhost:8140/Archiver/'); await page.waitForFunction(() => window.ArkvenTools && window.crossOriginIsolated, null, { timeout: 60000 }); await page.waitForTimeout(1500);
-const cards = JSON.parse(fs.readFileSync(file, 'utf8')).filter((_, i) => i % of === k0);
+/* With no file, the shipped cards that cite Wikipedia. */
+const all = file && file !== '-' ? JSON.parse(fs.readFileSync(file, 'utf8')) : await page.evaluate(() => ARCHIVER_KB.cards.filter((c) => /^(?:land|state|element|fact)-/.test(c.id)).map((c) => ({ title: decodeURIComponent(c.src[0].split('/wiki/')[1]).replace(/_/g, ' '), a: c.a })));
+const cards = all.filter((_, i) => i % of === k0);
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const WORDS = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty'.split(' ');
 const plain = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’‘ʻ`]/g, "'").replace(/&nbsp;|\u00a0|&thinsp;/g, ' ').replace(/[–−—]/g, '-').replace(/(\d),(?=\d{3})/g, '$1').toLowerCase().replace(/\s+/g, ' ');

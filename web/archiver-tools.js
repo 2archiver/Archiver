@@ -596,7 +596,7 @@
   function inside(text) {
     var t = core(text).replace(/[?.!\s]+$/, '');
     var m = t.match(/^(.+?\b)the (?:current )?(capital city|capital|author|writer|director|founder|inventor|creator|president|prime minister|king|queen|ceo|composer|singer|developer|birthplace|wife|husband) of (?:the (?=film|movie|book|song|novel|game)(?:film|movie|book|song|novel|game) )?(.+?)(\s+(?:born|die|died|live|living|from|located|founded|married|grow up|go to (?:school|university)|win|won|direct|write|have|speak).*)?$/i);
-    if (!m || /^(?:(?:and )?(?:who|what|where)(?:'?s| is| was| are| were)?|tell me|name|give me|find|show me|define)\s*$/i.test(m[1].trim())) return null;
+    if (!m || !(m[4] || '').trim() && /^(?:(?:and )?(?:who|what|where)(?:'?s| is| was| are| were)?|tell me|name|give me|find|show me|define)\s*$/i.test(m[1].trim())) return null;
     if (/\b(?:is|are|was|were) $/i.test(m[1]) && !m[4]) return null;
     return { role: m[2].toLowerCase(), subject: m[3].trim(), props: ROLE[m[2].toLowerCase()].split('|'), before: m[1], after: m[4] || '' };
   }
@@ -914,8 +914,10 @@
       hits.forEach(function (p) {
         var t = nameWords(String(p.title).replace(/\s*\([^)]*\)\s*$/, '')), all = nameWords(p.title);
         p.lost = asked.filter(function (w) { return all.indexOf(w) < 0; }).length; p.more = t.filter(function (w) { return asked.indexOf(w) < 0; }).length;
+        /* Beethoven is the composer before he is a film about a dog. */
+        p.other = /\([^)]*\)\s*$/.test(p.title) && p.index !== 1 && !terms(p.title.replace(/^.*\(|\)\s*$/g, '')).some(function (w) { return terms(ctx.asked || a.subject).indexOf(w) >= 0; });
       });
-      var exact = hits.filter(function (p) { return !p.lost && !p.more; }), whole = hits.filter(function (p) { return !p.lost; });
+      var exact = hits.filter(function (p) { return !p.lost && !p.more && !p.other; }), whole = hits.filter(function (p) { return !p.lost; }).sort(function (x, y) { return x.index - y.index; });
       hits = (exact.length ? exact : whole.length ? whole : hits.filter(function (p) { return p.index === 1 || p.lost < asked.length && p.lost <= 1 && !p.more; })).slice(0, 3);
       if (!hits.length) throw ToolError('no entry for “' + clean(a.subject).slice(0, 60) + '” was found', 'none');
       var e = await get('https://www.wikidata.org/w/api.php?action=wbgetentities&props=claims&format=json&origin=*&ids=' + hits.map(function (p) { return p.pageprops.wikibase_item; }).join('|'), ctx.signal);
