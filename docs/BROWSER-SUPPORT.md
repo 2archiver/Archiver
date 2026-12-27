@@ -1,4 +1,4 @@
-# Browser support matrix (Arkven 7.1)
+# Browser support matrix (Arkven 7.2)
 
 ## What 7.0 changed: the GPU in WebKit
 

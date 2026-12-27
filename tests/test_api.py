@@ -15,7 +15,7 @@ def client(tmp_path, monkeypatch):
 
 
 def test_release_assets(client):
-    assert client.get("/api/health").json()["version"] == "7.1"
+    assert client.get("/api/health").json()["version"] == "7.2"
     for asset in ("archiver-comprehension.js", "archiver-engine.js", "archiver-worker.js",
                   "archiver-viewport.js", "archiver-download.js"):
         assert client.get("/static/" + asset).status_code == 200
@@ -206,7 +206,7 @@ def test_health_performs_no_outbound_fetch(client, monkeypatch):
     response = client.get("/api/health")
     assert response.status_code == 200
     assert response.json()["ok"] is True
-    assert response.json()["version"] == "7.1"
+    assert response.json()["version"] == "7.2"
     assert calls == []
 
 
@@ -347,17 +347,17 @@ def test_docs_match_the_release():
     for card_id in ("lit-mishima-overview", "lit-mishima-works", "lit-mishima-dates",
                     "lit-mishima-politics-1970", "hist-hitler-overview", "ww2-hitler-death"):
         assert f"id: '{card_id}'" in kb, card_id
-    assert "...MORE55]" in kb, 'the 5.5 cards are in the shipped corpus'
+    assert "...MORE55, ...FACTS72]" in kb, 'the 5.5 cards are in the shipped corpus'
 
     # The newest release must lead the version entries; a deployment section
     # (Pages) may sit above it, so "startswith" becomes "above 5.2".
     assert "## 5.5 — 2026-10-08" in changelog, changelog[:40]
     assert changelog.index("## 5.5 —") < changelog.index("## 5.3 —"), 'newest release leads'
-    assert "1,561" in changelog
+    assert "2,128" in changelog
     assert readme.startswith("# Arkven")
     # Current claims never say Archiver trained its own model. Historical
     # entries keep their wording; the README is the current statement.
     current = readme.split("## New in 5.3", 1)[0]
     assert "our own model" not in current.lower(), "the current README section"
-    assert "1,561 cards" in readme
-    assert "Arkven 7.1" in upgrade
+    assert "2,128 cards" in readme
+    assert "Arkven 7.2" in upgrade

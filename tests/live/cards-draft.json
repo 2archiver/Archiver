@@ -2209,7 +2209,7 @@
 },
 {
 "title": "Philippines",
-"a": "The Philippines is a country in Southeast Asia. Its capital is Manila, the main languages are Filipino and English, and the currency is the Philippine peso. It has more than 7,600 islands and is named after King Philip II of Spain.",
+"a": "The Philippines is a country in Southeast Asia. Its capital is Manila, the main languages are Filipino and English, and the currency is the Philippine peso. It has 7,641 islands and is named after King Philip II of Spain.",
 "q": [
 "capital of the philippines",
 "what is the capital of the philippines",
@@ -3573,7 +3573,7 @@
 },
 {
 "title": "Gallium",
-"a": "Gallium is a chemical element with the symbol Ga and atomic number 31. It melts at 29.76 °C, so it turns liquid in the hand.",
+"a": "Gallium is a chemical element with the symbol Ga and atomic number 31. It melts at about 29.8 °C, so it turns liquid in the hand.",
 "q": [
 "what is gallium",
 "symbol for gallium",
@@ -6181,7 +6181,7 @@
 },
 {
 "title": "Olympus Mons",
-"a": "Olympus Mons is a large shield volcano on Mars, about 21.9 km high, roughly two and a half times the height of Mount Everest above sea level.",
+"a": "Olympus Mons is a large shield volcano on Mars, about 21.3 km high, roughly two and a half times the height of Mount Everest above sea level.",
 "q": [
 "tallest volcano in the solar system",
 "tallest mountain in the solar system",
@@ -7038,6 +7038,7 @@
 "a": "Christopher Columbus was an Italian explorer from Genoa who made four voyages across the Atlantic, paid for by Spain. He first reached the Americas on 12 October 1492.",
 "q": [
 "when did columbus reach america",
+"who discovered america",
 "who was christopher columbus",
 "where was columbus from"
 ],
@@ -7197,7 +7198,7 @@
 },
 {
 "title": "Code of Hammurabi",
-"a": "The Code of Hammurabi is a Babylonian legal text written around 1755 to 1750 BC. It is carved on a stone stele now in the Louvre.",
+"a": "The Code of Hammurabi is a Babylonian legal text written in the 18th century BC. It is carved on a stone stele now in the Louvre.",
 "q": [
 "what is the code of hammurabi",
 "who was hammurabi"
@@ -8208,7 +8209,7 @@
 },
 {
 "title": "Aconcagua",
-"a": "Aconcagua is the highest mountain in the Americas and outside Asia, at 6,961 metres. It is in the Andes of Mendoza Province, Argentina.",
+"a": "Aconcagua is the highest mountain in the Americas and outside Asia, at about 6,967 metres. It is in the Andes of Mendoza Province, Argentina.",
 "q": [
 "highest mountain in south america",
 "where is aconcagua"
@@ -8303,11 +8304,10 @@
 },
 {
 "title": "Yangtze",
-"a": "The Yangtze is the longest river in Asia and the third-longest in the world, at about 6,300 km. It rises in the Tibetan Plateau and enters the East China Sea near Shanghai.",
+"a": "The Yangtze is the longest river in Asia and the third-longest in the world. It rises in the Tibetan Plateau and enters the East China Sea near Shanghai.",
 "q": [
 "longest river in asia",
-"longest river in china",
-"how long is the yangtze"
+"longest river in china"
 ],
 "tag": "facts",
 "id": "fact-yangtze"
@@ -8419,7 +8419,7 @@
 },
 {
 "title": "Dead Sea",
-"a": "The Dead Sea is a salt lake bordered by Jordan, Israel and the West Bank. Its shores are the lowest land-based elevation on Earth, more than 430 metres below sea level, and it is so salty that people float easily.",
+"a": "The Dead Sea is a salt lake bordered by Jordan, Israel and the West Bank. Its shores are the lowest land-based elevation on Earth, almost 440 metres below sea level, and it is so salty that people float easily.",
 "q": [
 "lowest place on earth",
 "why can you float in the dead sea",
@@ -8430,7 +8430,7 @@
 },
 {
 "title": "Mariana Trench",
-"a": "The Mariana Trench is the deepest oceanic trench on Earth, in the western Pacific Ocean. Its deepest known point is the Challenger Deep, at about 10,984 metres.",
+"a": "The Mariana Trench is the deepest oceanic trench on Earth, in the western Pacific Ocean. Its deepest known point is the Challenger Deep, at nearly 11,000 metres.",
 "q": [
 "deepest part of the ocean",
 "how deep is the mariana trench",
@@ -8839,7 +8839,7 @@
 },
 {
 "title": "Great white shark",
-"a": "The great white shark is a large predatory fish found in the coastal waters of all the major oceans. Females can grow to about 6.1 metres.",
+"a": "The great white shark is a large predatory fish found in the coastal waters of all the major oceans. The largest females reach about 6 metres.",
 "q": [
 "how big is a great white shark",
 "where do great white sharks live",
@@ -9013,7 +9013,7 @@
 },
 {
 "title": "Tyrannosaurus",
-"a": "Tyrannosaurus was a large theropod dinosaur that lived in what is now western North America about 72.7 to 66 million years ago. Its best-known species is Tyrannosaurus rex.",
+"a": "Tyrannosaurus was a large theropod dinosaur that lived in what is now western North America at the end of the Cretaceous period, until about 66 million years ago. Its best-known species is Tyrannosaurus rex.",
 "q": [
 "when did t rex live",
 "how big was t rex",
@@ -9056,7 +9056,7 @@
 },
 {
 "title": "Sequoia sempervirens",
-"a": "The coast redwood of California includes the tallest living trees on Earth, which reach up to about 115.9 metres. They can live for more than 1,000 years.",
+"a": "The coast redwood of California includes the tallest living trees on Earth, which reach up to about 116 metres. They can live for more than 1,000 years.",
 "q": [
 "tallest tree in the world",
 "how tall are redwood trees"
@@ -9108,7 +9108,7 @@
 },
 {
 "title": "Skin",
-"a": "The skin is the largest organ of the integumentary system. It guards the body against germs and water loss, keeps temperature steady and gives the sense of touch.",
+"a": "The skin is usually counted as the largest organ of the human body. It guards the body against germs and water loss, keeps temperature steady and gives the sense of touch.",
 "q": [
 "largest organ in the body",
 "what does skin do"
@@ -9374,7 +9374,7 @@
 },
 {
 "title": "Dream",
-"a": "Dreams happen mainly in the rapid eye movement stage of sleep, when the brain is about as active as when awake. A dream can last from a few seconds to about 20 to 30 minutes.",
+"a": "Dreams happen mainly in the rapid eye movement stage of sleep, when the brain is about as active as when awake. People usually dream for more than two hours a night, and each dream lasts about 5 to 20 minutes.",
 "q": [
 "why do we dream",
 "when do dreams happen",
@@ -9429,7 +9429,7 @@
 },
 {
 "title": "Eastern Orthodox Church",
-"a": "The Eastern Orthodox Church is the second-largest Christian church, with about 230 million baptised members. It is a communion of self-governing churches, and the Ecumenical Patriarch of Constantinople is regarded as first among equals.",
+"a": "The Eastern Orthodox Church is the second-largest Christian church, with about 220 million members. It is a communion of self-governing churches, and the Ecumenical Patriarch of Constantinople is regarded as first among equals.",
 "q": [
 "what is the orthodox church",
 "how many orthodox christians are there",
@@ -9669,7 +9669,7 @@
 },
 {
 "title": "Catholic Church",
-"a": "The Catholic Church is the largest Christian church, with between 1.27 and 1.41 billion baptised members. It is led by the Pope, the Bishop of Rome.",
+"a": "The Catholic Church is the largest Christian church, with an estimated 1.28 to 1.41 billion baptised members. It is led by the Pope, the Bishop of Rome.",
 "q": [
 "largest christian church",
 "who leads the catholic church",
@@ -9776,7 +9776,7 @@
 },
 {
 "title": "Hinduism",
-"a": "Hinduism is an umbrella term for a range of Indian religious traditions. It is the world's third-largest religion, with about 1.2 billion followers, and its oldest texts are the Vedas.",
+"a": "Hinduism is an umbrella term for a range of Indian religious traditions. It is the world's third-largest religion, with about 1.17 billion followers, and its oldest texts are the Vedas.",
 "q": [
 "what is hinduism",
 "what are the vedas",
@@ -11449,7 +11449,7 @@
 "q": [
 "who is roger federer",
 "how many grand slams did federer win",
-"who won the most wimbledon titles"
+"who won the most mens wimbledon titles"
 ],
 "tag": "facts",
 "id": "fact-roger-federer"

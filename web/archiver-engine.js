@@ -42,11 +42,11 @@
 
   /* One definition of the version, so the label in the sidebar, the persona, the
      self-description, the API and the tests cannot disagree with each other. */
-  const VERSION = '7.1';
+  const VERSION = '7.2';
   const NAME = 'Arkven ' + VERSION;
   /* How answers are made, as reported by the API. 7.1 also stopped replaying stored
      answers: asking again runs the model again. The old store is cleared once. */
-  const ANSWER_POLICY = 'model-writes-7.1';
+  const ANSWER_POLICY = 'model-writes-7.2';
   try { localStorage.removeItem('archiver.answers.v1'); } catch (_) {}
 
   /* ======================================================================== */
@@ -446,8 +446,9 @@ const HELP = [
     '',
     '**Ask me anything.** History, science, health, tech, philosophy, nature, culture, practical life — plus **Render.com** (I know the host inside-out) and **intuition**. With **WEB** on I read live sources and give you a short read first, with 1–3 compact sources.',
     '',
-    '**What I know cold — 1,561 local cards**',
-    '• History & WW2 — Versailles to VJ Day, plus world & everyday contexts',
+    '**What I know cold — 2,128 local cards**',
+    '• History — ancient Egypt to the present day, with the most on the Second World War, Napoleon and Australia',
+    '• The world — every country, the US states, the elements, planets, animals, people, books, films and sport',
     '• Science & health — gravity to black holes, heart to mental health, sleep to stress',
     '• Tech — APIs, DBs, Docker/K8s, cloud, AI/LLMs, RAG, privacy, plus **Render** (web services, static sites, Postgres, Redis, disks, workers, cron, Blueprints)',
     '• Philosophy & intuition — logic, bias, ethics, stoicism, meaning, and how to trust your gut',

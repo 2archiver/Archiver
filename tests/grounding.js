@@ -13,10 +13,10 @@ function check(name, fn) {
 }
 const byId = (id) => KB.cards.find((c) => c.id === id);
 
-check('the corpus has 1561 cards with unique IDs and a 5.5 version', () => {
-  assert.equal(KB.cards.length, 1561);
+check('the corpus has 2128 cards with unique IDs and a 7.2 version', () => {
+  assert.equal(KB.cards.length, 2128);
   assert.equal(new Set(KB.cards.map((c) => c.id)).size, KB.cards.length);
-  assert.equal(KB.version, '5.5');
+  assert.equal(KB.version, '7.2');
 });
 
 check('the four Mishima cards and the Hitler overview are bundled', () => {

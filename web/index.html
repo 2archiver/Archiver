@@ -385,7 +385,7 @@ a { color: var(--live); text-underline-offset: 3px; }
         </div>
       </section>
       <section class="sec">
-        <h3>Arkven <span id="aboutVersion">7.1</span></h3>
+        <h3>Arkven <span id="aboutVersion">7.2</span></h3>
         <p>Called Archiver before version 7. The model is an open one published by Qwen; Arkven did not train it.</p>
         <div class="row-btns">
           <button class="btn sm" id="openChangelog" type="button">What changed</button>
@@ -403,6 +403,17 @@ a { color: var(--live); text-underline-offset: 3px; }
     <header class="sheet-head"><h2 id="clTitle">What changed</h2><button class="icon-btn" id="closeChangelog" aria-label="Close"><svg aria-hidden="true"><use href="#i-x"/></svg></button></header>
     <div class="sheet-body">
       <p class="cl-intro">Newest first. Entries before 7.0 use the old name, Archiver.</p>
+        <div class="cl-entry">
+          <div class="cl-head"><span class="cl-ver">7.2</span><span class="cl-date">2026-12-27</span></div>
+          <div class="cl-title">Better notes for the same model</div>
+          <ul class="cl-list">
+            <li><b>It reads more and is told less.</b> Up to three whole articles are read for a question, and only the lines that answer it go to the model. Answers come sooner.</li>
+            <li><b>It takes a question apart.</b> "Who wrote Dune and when was he born" is looked up in two steps. For a sum told as a story the model writes the sum and the page works it out.</li>
+            <li><b>Over 2,000 cards.</b> 997 new ones, each checked against the article it cites. 430 exact copies are gone.</li>
+            <li><b>Your earlier chats.</b> Ask when your exam is and Arkven looks at what you wrote before. This happens in your browser, and Settings has the switch.</li>
+            <li><b>A plain start page.</b> The suggested questions are gone.</li>
+          </ul>
+        </div>
         <div class="cl-entry">
           <div class="cl-head"><span class="cl-ver">7.1</span><span class="cl-date">2026-12-23</span></div>
           <div class="cl-title">The model writes every answer, with more to work from</div>
@@ -742,7 +753,7 @@ a { color: var(--live); text-underline-offset: 3px; }
   const SETTINGS_KEY = 'archiver.settings.v1';
   const localSettings = () => { try { return JSON.parse(storageGet(SETTINGS_KEY, 'null')); } catch (_) { return null; } };
 
-  const APP_VERSION = '7.1';
+  const APP_VERSION = '7.2';
   const icon = (name) => '<svg aria-hidden="true"><use href="#i-' + name + '"/></svg>';
 
   const state = {

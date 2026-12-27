@@ -1,3 +1,7 @@
+## 7.2 — 2026-12-27
+
+PLACEHOLDER 2,128
+
 ## 7.1 — 2026-12-23
 
 **The model writes every answer, and it has much more to work from.** The model is the same, Qwen 2.5 0.5B Instruct. Engine, preparation controller and shell cache are **7.1**.

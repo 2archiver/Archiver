@@ -9,7 +9,7 @@
 - **No root `/api/` calls.** Server calls go through the page's `api()` helper,
   which rebases through `ABS()` and is disabled when the server is not
   reachable. On Pages the server is unreachable by design, so no call is made.
-- **Shell cache `archiver-shell-v7.1.0`.** The service worker deletes only its
+- **Shell cache `archiver-shell-v7.2.0`.** The service worker deletes only its
   own older `archiver-shell-*` caches. Other origins' caches and the model
   cache are not touched.
 - **There is no answer cache since 7.1.** Every answer is written by the model.
