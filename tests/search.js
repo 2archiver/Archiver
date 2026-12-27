@@ -154,7 +154,8 @@ function wikiFixture(calls, opts) {
     const ctx = makeContext(wikiFixture(calls, { wikiDropsOnce: true }));
     const out = await ctx.ArchiverBrowserSearch.search('history of the Silk Road', 3);
     check(out.results.length === 1, 'the retry recovered the Wikipedia result');
-    check(calls.filter((u) => u.includes('list=search')).length === 2, 'exactly one retry');
+    const terms = calls.filter((u) => u.includes('list=search')).map((u) => new URL(u).searchParams.get('srsearch'));
+    check(terms.length === new Set(terms).size + 1, 'exactly one retry');
   }
 
   /* ---- a blocked source is reported as blocked, not as empty ---- */

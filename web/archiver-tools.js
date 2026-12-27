@@ -549,14 +549,28 @@
     [/\bwhere (?:was|is)\s+(.+?)\s+born$/i, 'P19', 'place of birth'],
     [/\bhow old (?:is|was)\s+(?!the\b|this\b|that\b|my\b)(.+)$/i, 'P569', 'date of birth'],
     [/\bwhen did\s+(.+?)\s+(?:die|pass away)$/i, 'P570', 'date of death'],
+    [/\bwhere did\s+(.+?)\s+die$/i, 'P20', 'place of death'],
+    [/\bhow did\s+(.+?)\s+die$/i, 'P509|P1196', 'cause of death'],
     [/\bhow (?:tall|high) (?:is|was)\s+(.+)$/i, 'P2048|P2044', 'height'],
+    [/\bhow long is (?:the )?(.+ (?:river|bridge|wall|tunnel|canal|railway))$/i, 'P2043', 'length'],
     [/\b(?:when was|what year was)\s+(.+?)\s+(?:founded|established|created|formed|started)$/i, 'P571', 'founded'],
     [/\bwho (?:founded|started|created)\s+(.+)$/i, 'P112|P170|P178', 'founder'],
+    [/\bwho (?:invented|discovered)\s+(.+)$/i, 'P61', 'discoverer or inventor'],
     [/\bwho (?:wrote|is the author of|authored)\s+(.+)$/i, 'P50', 'author'],
+    [/\bwho (?:sang|sings|sung|performed)\s+(.+)$/i, 'P175', 'performer'],
+    [/\bwho composed\s+(.+)$/i, 'P86', 'composer'],
     [/\bwho won\s+(?:the\s+)?(.+)$/i, 'P1346', 'winner'],
     [/\bwho directed\s+(.+)$/i, 'P57', 'director'],
-    [/\b(?:when did|when was|what year did|what year was)\s+(.+?)\s+(?:come out|released?|premiere)$/i, 'P577', 'release date'],
-    [/\b(?:what(?:'?s| is) the )?currency (?:of|in|used in)\s+(.+)$/i, 'P38', 'currency'],
+    [/\b(?:who|what company|which company) (?:made|makes|developed|develops)\s+(.+)$/i, 'P178|P176', 'developer'],
+    [/\bwho (?:is|was|'s)\s+(.+?)(?:'s)? (?:wife|husband|spouse|married to)$/i, 'P26', 'spouse'],
+    [/\b(?:when did|when was|what year did|what year was)\s+(.+?)\s+(?:come out|(?:first )?released?|premiere|published)$/i, 'P577', 'release date'],
+    [/\b(?:what|which) (?:is the |are the )?(?:official )?(?:languages?|language) (?:is |are |do (?:they|people) )?(?:spoken in|speak in|of|used in)\s+(.+)$/i, 'P37', 'official language'],
+    [/\b(?:what|which) languages? (?:do|does)\s+(.+?)\s+speak$/i, 'P37', 'official language'],
+    [/\b(?:what(?:'?s| is) the )?currency (?:of|in|used in|does|do they use in)\s+(.+?)(?: use| have)?$/i, 'P38', 'currency'],
+    [/\b(?:what(?:'?s| is) the )?(?:chemical )?symbol (?:of|for)\s+(.+)$/i, 'P246', 'chemical symbol'],
+    [/\b(?:what(?:'?s| is) the )?atomic number of\s+(.+)$/i, 'P1086', 'atomic number'],
+    [/\bhow many seasons (?:of|does|did|are there of|are in|has)\s+(.+?)(?: have| had| are there| run| got)?$/i, 'P2437', 'number of seasons'],
+    [/\bhow many episodes (?:of|does|did|are there of|are there in|are in|has)\s+(.+?)(?: have| had| are there| run| got)?$/i, 'P1113', 'number of episodes'],
     [/\bhow (?:big|large) is\s+(.+)$|\barea of\s+(.+)$/i, 'P2046', 'area']
   ];
   function factArgs(text) {
@@ -565,12 +579,74 @@
     for (var i = 0; i < FACTS.length; i++) {
       var m = t.match(FACTS[i][0]);
       if (m) {
-        var s = (m[1] || m[2] || '').replace(/^["'“‘]|["'”’]$/g, '').trim();
-        if (!s || /^(?:he|she|it|they|him|her|that|this|you|i|we)$/i.test(s)) return null;
+        var s = (m[1] || m[2] || '').replace(/^["'“‘]|["'”’]$/g, '').replace(/^the\s+(?=(?:telephone|radio|light bulb|car|television|internet|wheel|steam engine|printing press|aeroplane|airplane|computer|camera)$)/i, '').trim();
+        if (!s || /^(?:he|she|it|they|him|her|that|this|you|i|we)$/i.test(s) || s.split(/\s+/).length > 9) return null;
         return { subject: s, props: FACTS[i][1].split('|'), label: FACTS[i][2], age: /\bhow old\b/i.test(t) };
       }
     }
     return null;
+  }
+
+  /* The plan for a question that holds more than one. A model this small does not plan
+     well (tests/live), so the page does it by the shape of the sentence:
+       "who wrote Dune and when was it published"        two questions, one after the other
+       "when was the author of The Hobbit born"          one fact first, then the question */
+  var ROLE = { capital: 'P36', 'capital city': 'P36', author: 'P50', writer: 'P50|P58', director: 'P57', founder: 'P112', inventor: 'P61', creator: 'P170|P178|P112', president: 'P35', 'prime minister': 'P6', king: 'P35', queen: 'P35', ceo: 'P169', composer: 'P86', singer: 'P175', developer: 'P178', birthplace: 'P19', wife: 'P26', husband: 'P26' };
+  function inside(text) {
+    var t = core(text).replace(/[?.!\s]+$/, '');
+    var m = t.match(/^(.+?\b)the (?:current )?(capital city|capital|author|writer|director|founder|inventor|creator|president|prime minister|king|queen|ceo|composer|singer|developer|birthplace|wife|husband) of (?:the (?=film|movie|book|song|novel|game)(?:film|movie|book|song|novel|game) )?(.+?)(\s+(?:born|die|died|live|living|from|located|founded|married|grow up|go to (?:school|university)|win|won|direct|write|have|speak).*)?$/i);
+    if (!m || /^(?:(?:and )?(?:who|what|where)(?:'?s| is| was| are| were)?|tell me|name|give me|find|show me|define)\s*$/i.test(m[1].trim())) return null;
+    if (/\b(?:is|are|was|were) $/i.test(m[1]) && !m[4]) return null;
+    return { role: m[2].toLowerCase(), subject: m[3].trim(), props: ROLE[m[2].toLowerCase()].split('|'), before: m[1], after: m[4] || '' };
+  }
+  function split(text) {
+    var t = core(text).replace(/[?.!\s]+$/, '');
+    if (t.length > 200) return null;
+    var m = t.match(/^((?:who|what|when|where|which|how|whats|what's|who's)\b.{4,}?)(?:,? and |, |; |\? (?:and )?)((?:who|what|when|where|which|how|whats|what's|who's)\b.{2,})$/i);
+    if (!m) return null;
+    var f = factArgs(m[1]), subject = f ? f.subject : (m[1].replace(/^(?:who|what|when|where|which|how)(?:'?s)?\s+(?:is|was|were|are|did|does|do)?\s*(?:the\s+)?/i, '').replace(/\s+(?:born|die|made|released|founded|published|built|located|happen(?:ed)?|start(?:ed)?|end(?:ed)?|come out)$/i, ''));
+    var second = m[2], person = /^who\b/i.test(m[1]);
+    return { first: m[1], subject: subject, second: function (found) {
+      var s = second;
+      if (/\bthere\b/i.test(s) && !/\b(?:are|is|were|was) there\b/i.test(s)) s = s.replace(/\b(?:in )?there\b/i, 'in ' + (found || subject));
+      else if (/\b(?:he|she|him)\b/i.test(s)) s = s.replace(/\b(?:he|she|him)\b/i, (person && found) || subject);
+      else if (/\b(?:his|her)\b/i.test(s)) s = s.replace(/\b(?:his|her)\b/i, ((person && found) || subject) + '’s');
+      else if (/\b(?:it|they|them)\b/i.test(s)) s = s.replace(/\b(?:do|does|did) (?:it|they)\b/i, function (x) { return x.split(' ')[0] + ' ' + subject; }).replace(/\b(?:it|they|them)\b/i, subject);
+      else if (/\bits\b|\btheir\b/i.test(s)) s = s.replace(/\bits\b|\btheir\b/i, subject + '’s');
+      return s;
+    } };
+  }
+
+  /* A sum told as a story. The model reads the story and writes one line of arithmetic;
+     the page does the arithmetic. */
+  var WORDNUM = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, hundred: 100, dozen: 12, half: 2, twice: 2, double: 2, triple: 3, week: 7, weeks: 7, hour: 60, hours: 60 };
+  function numbersOf(text) {
+    var t = String(text).toLowerCase().replace(/(\d),(?=\d{3})/g, '$1'), out = (t.match(/\d+(?:\.\d+)?/g) || []).map(Number);
+    (t.match(/[a-z]+/g) || []).forEach(function (w) { if (WORDNUM[w] && Object.prototype.hasOwnProperty.call(WORDNUM, w)) out.push(WORDNUM[w]); });
+    return out;
+  }
+  function isStorySum(text) {
+    var t = String(text || '');
+    if (t.length > 700 || !/\bhow (?:many|much|long|old|far|fast)\b|\bwhat(?:'s| is) the (?:total|cost|change|difference|average)\b/i.test(t)) return false;
+    var n = numbersOf(t.replace(/\b(?:1[5-9]|20)\d\d\b/g, ' ')).length;
+    return n >= 2 && (/[.!,;]\s+\S/.test(t.replace(/(\d)[.,](?=\d)/g, '$1')) || /\beach\b|\bper\b|\bif\b/i.test(t));
+  }
+  var SUM_SHOTS = [['A bus has 30 people. 11 get off and 4 get on. How many people are on the bus?', '30 - 11 + 4'], ['Sam buys 3 packs of pens with 10 pens in each pack. How many pens are there?', '3 * 10'],
+    ['45 kids go in 5 vans, the same number in each van. How many kids are in each van?', '45 / 5'], ['A shop sold 12 cakes and has 7 left. How many cakes did it have at first?', '12 + 7'],
+    ['Lena has 20 stickers and Max has 13. How many more stickers does Lena have than Max?', '20 - 13'], ['A tree had 25 birds and all but 6 flew away. How many birds are left?', '6'], ['A shirt costs $15 and a hat costs $8. How much do 2 shirts and 3 hats cost?', '2 * 15 + 3 * 8']];
+  function sumPrompt(text) {
+    var out = [{ role: 'system', content: 'Turn the problem into one line of arithmetic that gives the answer. Use the numbers in the problem. Reply with the arithmetic only.' }];
+    SUM_SHOTS.forEach(function (s) { out.push({ role: 'user', content: s[0] }, { role: 'assistant', content: s[1] }); });
+    out.push({ role: 'user', content: String(text).slice(0, 700) }); return out;
+  }
+  /* The model's line, if it is arithmetic made of the problem's own numbers. */
+  function readSum(line, text) {
+    var e = String(line || '').split('\n')[0].replace(/=.*$/, '').replace(/[×x]/g, '*').replace(/÷/g, '/').replace(/[−–]/g, '-').replace(/[$,£€]/g, '').replace(/(\d)\s*%/g, '($1/100)').trim().replace(/\.$/, '');
+    if (!/^[\d\s.+*/()-]+$/.test(e) || !/\d/.test(e)) return null;
+    var have = numbersOf(text), used = numbersOf(e);
+    if (!used.every(function (n) { return have.indexOf(n) >= 0 || n === 100; })) return null;
+    if (!/[+*/-]/.test(e.replace(/^-/, '')) && !/\ball but\b/i.test(text)) return null;
+    try { var v = evaluate(e.replace(/\s+/g, '')); return isFinite(v) ? { expr: e, value: v } : null; } catch (_) { return null; }
   }
 
   function linkIn(text) {
@@ -712,11 +788,18 @@
       return [{ tool: 'dictionary', text: '“' + word + '” — ' + lines.slice(0, 4).join('; '), source: { title: word, url: 'https://en.wiktionary.org/wiki/' + q(word.replace(/ /g, '_')), source: 'Wiktionary' } }];
     },
     fact: async function (a, ctx) {
-      var s = await get('https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrlimit=1&prop=pageprops|info&inprop=url&ppprop=wikibase_item&format=json&origin=*&gsrsearch=' + q(a.subject), ctx.signal);
-      var pages = (s && s.query && s.query.pages) || {}, page = pages[Object.keys(pages)[0]], id = page && page.pageprops && page.pageprops.wikibase_item;
-      if (!id) throw ToolError('no entry for “' + clean(a.subject).slice(0, 60) + '” was found', 'none');
-      var e = await get('https://www.wikidata.org/w/api.php?action=wbgetentities&props=claims&format=json&origin=*&ids=' + id, ctx.signal);
-      var claims = (e && e.entities && e.entities[id] && e.entities[id].claims) || {};
+      /* The first hit is not always the thing meant: "Alien" led with "Alien: Romulus".
+         Three likely articles are compared, and the first that has the fact is used. */
+      var s = await get('https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrlimit=6&prop=pageprops&ppprop=wikibase_item|disambiguation&format=json&origin=*&gsrsearch=' + q(a.subject), ctx.signal);
+      var hits = Object.keys((s && s.query && s.query.pages) || {}).map(function (k) { return s.query.pages[k]; }).filter(function (p) { return p.pageprops && p.pageprops.wikibase_item && p.pageprops.disambiguation == null; })
+        .sort(function (x, y) { return x.index - y.index; });
+      var choose = root.ArchiverBrowserSearch && root.ArchiverBrowserSearch.choosePages;
+      if (choose) { var order = choose([hits.map(function (p) { return { title: p.title }; })], a.subject).map(function (p) { return p.title; }); hits.sort(function (x, y) { return order.indexOf(x.title) - order.indexOf(y.title); }); }
+      /* A page that shares no word with what was asked for is about something else. */
+      var asked = terms(a.subject); hits = hits.filter(function (p) { var t = terms(p.title); return !asked.length || asked.some(function (w) { return t.indexOf(w) >= 0; }) || p.index === 1; }).slice(0, 3);
+      if (!hits.length) throw ToolError('no entry for “' + clean(a.subject).slice(0, 60) + '” was found', 'none');
+      var e = await get('https://www.wikidata.org/w/api.php?action=wbgetentities&props=claims&format=json&origin=*&ids=' + hits.map(function (p) { return p.pageprops.wikibase_item; }).join('|'), ctx.signal);
+      var page = hits[0], id = page.pageprops.wikibase_item, claims = {};
       var live = function (p) {
         var list = (claims[p] || []).filter(function (c) { return c.rank !== 'deprecated' && c.mainsnak && c.mainsnak.datavalue; });
         var best = list.filter(function (c) { return c.rank === 'preferred'; });
@@ -724,10 +807,17 @@
         var open = list.filter(function (c) { return !(c.qualifiers && c.qualifiers.P582); });
         return open.length ? open : list;
       };
-      var prop = a.props.filter(function (p) { return live(p).length; })[0];
+      var prop = null;
+      for (var n0 = 0; n0 < hits.length && !prop; n0++) {
+        var ent = e && e.entities && e.entities[hits[n0].pageprops.wikibase_item];
+        claims = (ent && ent.claims) || {}; prop = a.props.filter(function (p) { return live(p).length; })[0] || null;
+        if (prop) { page = hits[n0]; id = page.pageprops.wikibase_item; }
+      }
       if (!prop) throw ToolError('Wikidata does not list that for ' + clean(page.title), 'none');
       var found = live(prop), when = function (c) { var x = c.qualifiers && (c.qualifiers.P585 || c.qualifiers.P580); return x && x[0].datavalue ? x[0].datavalue.value.time : ''; };
       if (prop === 'P1082' || prop === 'P6' || prop === 'P35' || prop === 'P169') found = found.sort(function (x, y) { return when(y) > when(x) ? 1 : -1; }).slice(0, 1);
+      /* One release or founding date, the first: later ones are other countries and editions. */
+      if (/^P5(?:77|71)$/.test(prop) && found.length > 1) found = found.sort(function (x, y) { var a = x.mainsnak.datavalue.value.time, b = y.mainsnak.datavalue.value.time; return a < b ? -1 : a > b ? 1 : 0; }).slice(0, 1);
       var ids = []; found = found.slice(0, 3);
       found.forEach(function (c) { var v = c.mainsnak.datavalue.value; if (v && v.id) ids.push(v.id); if (v && v.unit && /Q\d+$/.test(v.unit)) ids.push(v.unit.match(/Q\d+$/)[0]); });
       var labels = {};
@@ -1018,7 +1108,7 @@
   }
 
   root.ArkvenTools = {
-    local: local, route: route, run: run, passages: passages, rank: rank, best: best, pieces: pieces, sentences: sentences, wanted: wanted, infobox: infobox, weights: W, clean: clean, cut: cut, core: core, terms: terms, link: linkIn,
+    local: local, route: route, split: split, inside: inside, isStorySum: isStorySum, sumPrompt: sumPrompt, readSum: readSum, pretty: pretty, fmt: fmt, run: run, passages: passages, rank: rank, best: best, pieces: pieces, sentences: sentences, wanted: wanted, infobox: infobox, weights: W, clean: clean, cut: cut, core: core, terms: terms, link: linkIn,
     math: math, units: units, dates: dates, zones: zones, letters: letters, pageText: pageText
   };
 })(typeof self !== 'undefined' ? self : this);

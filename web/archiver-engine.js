@@ -2566,7 +2566,7 @@ const HELP = [
 
   /* Does this message want the web? Only questions about the world do. */
   /* A sum told as a story: "a farmer has 17 sheep ... how many are left?" Everything needed is in it. */
-  const STORY_SUM_RE = /\b\d{1,3}(?:\.\d+)?\b[\s\S]*\b\d{1,3}(?:\.\d+)?\b[\s\S]*\bhow (?:many|much|long|old|far)\b/i;
+  const STORY_SUM_RE = { test: (t) => Tools.isStorySum(t) };
   const TASTE_RE = /^(?:is|are|do you (?:like|love|hate|prefer|think)|which (?:is|do you))\b.*\b(?:good|bad|better|worse|best|worst|overrated|underrated|cool|fun|boring|worth it|like|love|hate|prefer|think)\b[^?]{0,40}\??$/i;
   function wantsSearch(t, kind, approach) {
     if (kind !== 'question' || t.length > 300 || PASTED_RE.test(t)) return false;
@@ -2576,6 +2576,8 @@ const HELP = [
     if (PERSONAL_RE.test(t) || (TASTE_RE.test(t) && t.length < 90)) return false;
     if (ASKS_RE.test(t)) return true;
     const words = t.split(/\s+/);
+    /* "in the bible who had a baby at 100", "element named after a fictional planet" */
+    if (words.length <= 25 && !/^(?:i|you|we|let'?s|please|ok|make|give|help|do|don'?t)\b/i.test(t) && (/\b(?:who|what|when|where|which|how many|how much|how long)\b/i.test(t) || !/[.!,]/.test(t)) && informationWords(normalise(t)).length >= 3) return true;
     return words.length <= 6 && informationWords(normalise(t)).length > 0;
   }
 
@@ -2601,15 +2603,47 @@ const HELP = [
     return t;
   }
 
+  /* The plan, before anything is looked up. A question that asks two things becomes two
+     questions, and "the author of The Hobbit" is looked up before the question about them. */
   async function gather(typed, history, opts, audit, ctl) {
     const t = leanOn(typed);
     if (t !== typed) traceStep('Read this as “' + t + '”, going by the last answer.');
     lastEntity = '';
-    const found = await collect(t, history, opts, audit, ctl);
-    found.asked = t;
+    const web = Boolean(opts.search);
+    const two = web && messageKind(t) === 'question' && !PASTED_RE.test(t) && !Tools.isStorySum(t) ? Tools.split(t) : null;
+    if (!two) { const found = await solve(t, history, opts, audit, ctl); found.asked = t; return found; }
+    const first = await solve(two.first, history, opts, audit, ctl, true), entity = lastEntity;
+    const next = two.second(entity);
+    traceStep('This asks two things, so they were looked up one after the other: “' + two.first + '”, then “' + next + '”.');
+    lastEntity = '';
+    const second = await solve(next, history, opts, audit, ctl, true);
+    const found = Object.assign({}, second, { kind: 'question', approach: approachKind(t), asked: t, two: true });
+    found.evidence = first.evidence.concat(second.evidence.filter((e) => !first.evidence.some((x) => x.text === e.text)));
+    found.missing = first.missing.concat(second.missing).filter((m, i, all) => all.findIndex((x) => x.why === m.why) === i);
+    if (found.evidence.length) found.missing = found.missing.filter((m) => !m.nothing);
+    tracePlan('Two questions in one: look up each, then answer both.');
     return found;
   }
-  async function collect(t, history, opts, audit, ctl) {
+  async function solve(t, history, opts, audit, ctl, part) {
+    const hop = opts.search && messageKind(t) === 'question' ? Tools.inside(t) : null;
+    if (hop) {
+      if (opts.onStatus) opts.onStatus('Looking that up…');
+      const got = await Tools.run({ tool: 'fact', args: { subject: hop.subject, props: hop.props, label: hop.role } }, { signal: opts.signal, now: new Date() });
+      ctl.checkStopped();
+      const item = got.items[0];
+      if (item && item.entity) {
+        const next = hop.before + item.entity + hop.after;
+        traceStep('First looked up the ' + hop.role + ' of ' + hop.subject + ': ' + item.entity + '. Then asked “' + next + '”.');
+        const rest = await collect(next, history, opts, audit, ctl, true);
+        rest.evidence.unshift({ kind: 'tool', net: true, tool: 'facts', text: item.text, exact: null, source: item.source });
+        tracePlan('One fact depends on another: look up the first, then ask about what it named.');
+        return rest;
+      }
+    }
+    return collect(t, history, opts, audit, ctl, part);
+  }
+  const small = () => SMALL_DEVICE || activeBackend === 'wasm' || (!activeBackend && SMALL_DEVICE);
+  async function collect(t, history, opts, audit, ctl, part) {
     const kind = messageKind(t);
     const approach = approachKind(t);
     const evidence = [];
@@ -2718,17 +2752,41 @@ const HELP = [
       ctl.checkStopped();
       lastReport = got.report || null;
       lastCorrected = got.corrected || '';
+      const read = Array.isArray(got.docs) ? got.docs : [];
       const all = usableSources(got.results);
-      let kept = all.filter((s) => onTopic(s, got.query || query));
-      /* "Who first climbed Everest" has one answer, and the encyclopedia page about
-         Everest has it. A second page mostly gives a small model other names to pick. */
-      if (kept.length > 1 && /^(?:who|when|where|which|what year)\b/i.test(Tools.core(t)) && kept[0].source === 'Wikipedia'
-        && Tools.terms(kept[0].title).every((w) => Tools.terms(query).includes(w))) kept = kept.slice(0, 1);
+      let kept = [], pages = [];
+      if (read.length) {
+        /* A name that is in none of the pages is a name nobody wrote about: the pages are
+           about something that only sounds alike. */
+        const words = new Set(read.flatMap((d) => Tools.terms(d.name + ' ' + d.text + ' ' + (d.facts || []).join(' '))));
+        const about = got.query || query, want = [...new Set(Tools.terms(about))], lost = want.filter((w) => !words.has(w));
+        const named = (t.slice(1).match(/\b\p{Lu}[\p{L}'’-]{3,}/gu) || []).some((w) => lost.includes(Tools.terms(w)[0]));
+        if (!named && lost.length < Math.max(1, want.length * 0.5)) {
+          /* The stored cards near the subject compete with the pages for the same room. */
+          const docs = read.concat(nearby.map((c) => ({ name: c.q[0], text: String(c.a), facts: [], prior: 0.5, card: c })));
+          const budget = (small() ? 1000 : 1500) * (part ? 0.6 : 1);
+          const picks = Tools.best(about, docs, budget);
+          for (const p of picks) {
+            const d = docs[p.doc]; let page = pages.find((x) => x.doc === d);
+            if (!page) { page = { doc: d, picks: [] }; pages.push(page); }
+            page.picks.push(p);
+          }
+          kept = pages.map((x) => ({ title: x.doc.name, url: x.doc.url, source: x.doc.source || 'Arkven card' }));
+        }
+      } else {
+        kept = all.filter((s) => onTopic(s, got.query || query));
+        /* "Who first climbed Everest" has one answer, and the encyclopedia page about
+           Everest has it. A second page mostly gives a small model other names to pick. */
+        if (kept.length > 1 && /^(?:who|when|where|which|what year)\b/i.test(Tools.core(t)) && kept[0].source === 'Wikipedia'
+          && Tools.terms(kept[0].title).every((w) => Tools.terms(query).includes(w))) kept = kept.slice(0, 1);
+      }
       if (kept.length) {
-        traceStep('Searched the web for “' + String(got.query || query).slice(0, 90) + '” and kept ' + kept.length + ' page' + (kept.length === 1 ? '' : 's') + ': ' + kept.map((s) => s.title + ' (' + s.source + ')').join(', ') + '.');
+        traceStep('Searched the web for “' + String(got.query || query).slice(0, 90) + '” and kept ' + kept.length + ' source' + (kept.length === 1 ? '' : 's') + ': ' + kept.map((s) => s.title + ' (' + s.source + ')').join(', ') + '.');
         tracePlan('Search the web, keep the parts of the pages that bear on the question, and write the answer from them.');
-        const pages = kept.map((s) => ({ kind: 'web', net: true, text: Tools.clean(s.quote || s.extract || s.short), about: Tools.clean(s.title), source: { title: Tools.clean(s.title), url: s.url, source: s.source } }));
-        if (fresh || explicit) evidence.unshift(...pages); else evidence.push(...pages);
+        const items = pages.length ? pages.filter((x) => !x.doc.card).map((x) => ({ kind: 'web', net: true, picked: true, text: x.picks.map((p) => p.text).join(' '), about: Tools.clean(x.doc.name), source: { title: Tools.clean(x.doc.name), url: x.doc.url, source: x.doc.source } }))
+          : kept.map((s) => ({ kind: 'web', net: true, text: Tools.clean(s.quote || s.extract || s.short), about: Tools.clean(s.title), source: { title: Tools.clean(s.title), url: s.url, source: s.source } }));
+        for (const x of pages) if (x.doc.card) addCard(x.doc.card, 'near the subject');
+        if (fresh || explicit) evidence.unshift(...items); else evidence.push(...items);
       } else {
         const why = (typeof navigator !== 'undefined' && navigator.onLine === false) ? 'this device is offline'
           : got.error && !/no usable sources/i.test(got.error) ? String(got.error).replace(/[.\s]+$/, '') : 'nothing that came back was about the question';
@@ -2779,12 +2837,13 @@ const HELP = [
       return 'Text:\n' + previous.slice(0, 2400) + '\n\n' + (how ? 'Rewrite the text above ' + how + '.' : 'Sum up the text above in one sentence of at most 25 words. Give only that sentence.');
     }
     if (found.kind === 'question' && found.evidence.length === 1 && found.evidence[0].kind === 'tool' && !found.evidence[0].net) {
-      return t + '\n\n(The answer, already worked out: ' + found.evidence[0].text + ' Say this as one full sentence that also says what was asked. Do not work it out again.)';
+      return t + '\n\n(The answer, already worked out: ' + found.evidence[0].text + (found.evidence[0].story ? '.' : '') + ' Say this as one full sentence that also says what was asked. Do not work it out again.)';
     }
     if (notes) {
       const exact = found.evidence.some((e) => e.exact && e.exact.length);
       return 'Notes:\n' + notes + (gap ? '\n- ' + gap : '') + '\n\nQuestion: ' + t + '\n\n'
         + (found.kind === 'self' || found.kind === 'help' ? 'Reply with the facts in the notes, in two to five sentences, speaking as "I". Begin with who you are.'
+          : found.two ? 'The question asks two things. Answer both from the notes in one or two full sentences, with the same names and numbers.'
           : exact ? 'The notes hold the exact answer. State it in one or two full sentences, with the same names and numbers.'
             : found.approach === 'writing' ? 'Write what the message asks for. The notes are background.'
               : shape ? 'Answer from the notes. Keep every name, date and number the same.'
@@ -2911,6 +2970,15 @@ const HELP = [
 
   /* Async streaming chat. History is [{role, content}]. Every call leaves a trace behind,
      which the page shows under the answer. */
+  /* Settings for the test pages only (tests/live); empty in use. */
+  const LAB = () => window.ARKVEN_LAB || {};
+  /* One short piece of work for the model that the reader does not see: it plans, the page
+     carries the plan out. */
+  async function aside(messages, limit, temperature, opts, checkStopped) {
+    let out = '';
+    await generateStream(messages, { temperature, maxTokens: limit, presence: 0, signal: opts.signal, checkStopped, batch: false, onPiece: (p) => { out += p; }, onRead() {} });
+    return out.trim();
+  }
   async function chat(text, history, opts) {
     opts = opts || {};
     const checkStopped = () => { if (opts.signal && opts.signal.aborted) throw new DOMException('Stopped', 'AbortError'); };
@@ -2970,11 +3038,30 @@ const HELP = [
       return settle(out);
     }
 
+    /* A sum told as a story: the model writes the sum, the page works it out, and the model
+       words the answer. Asked in one go, it does the arithmetic in its head and gets it wrong. */
+    if (found.kind === 'question' && !found.evidence.length && STORY_SUM_RE.test(t) && LAB().sums !== 'off') {
+      if (opts.onStatus) opts.onStatus('Working out the sum…');
+      const votes = new Map();
+      for (let k = 0; k < (LAB().sums === 'one' ? 1 : 3); k++) {
+        const got = Tools.readSum(await aside(Tools.sumPrompt(t), 32, k ? 0.6 : 0, opts, checkStopped), t);
+        if (got) { const key = Tools.fmt(got.value, 4), v = votes.get(key) || { n: 0, got, first: k }; v.n++; votes.set(key, v); if (v.n === 2) break; }
+      }
+      const pick = [...votes.values()].sort((a, b) => b.n - a.n || a.first - b.first)[0];
+      if (pick) {
+        const sum = Tools.pretty(pick.got.expr), value = Tools.fmt(pick.got.value, 2);
+        found.evidence.push({ kind: 'tool', tool: 'maths', story: true, text: sum === value ? 'The answer is ' + value + '.' : sum + ' = ' + value, exact: [value] });
+        audit.planBy = 'model';
+        traceStep('The model turned the story into a sum, ' + sum + ', and the page worked it out: ' + value + '.');
+        tracePlan('A sum told as a story: the model writes the sum, the page works it out, and the model words the answer.');
+      } else traceStep('The model could not turn this into one sum, so it answers in its own way.');
+    }
+
     /* ---- the prompt ---- */
     const wantsThinking = opts.thinking === true;
     const ctxBudget = contextBudget();
-    const small = SMALL_DEVICE || activeBackend === 'wasm';
-    const cap = found.kind === 'talk' ? 120 : found.evidence.some((e) => e.exact && e.exact.length) ? 160 : small ? 512 : 768;
+    const tight = small();
+    const cap = found.kind === 'talk' ? 120 : found.evidence.some((e) => e.exact && e.exact.length) ? 160 : tight ? 512 : 768;
     const maxTokens = Math.min(Math.floor(ctxBudget / 2), Math.max(96, Number(opts.max_tokens) || cap));
     const inputBudget = ctxBudget - maxTokens - 200;
     const said = found.asked || t;
@@ -2991,13 +3078,13 @@ const HELP = [
     }
     /* Notes get up to a fixed share, so that a long page leaves room for the conversation
        and a phone does not spend its time reading. */
-    let left = Math.min(small ? 2100 : 5200, Math.floor(room * 2.7));
+    let left = Math.min(tight ? 2100 : 5200, Math.floor(room * 2.7));
     const lines = [];
     const web = found.evidence.filter((e) => e.kind === 'web').length;
     for (const e of found.evidence) {
       if (left < 120) break;
       const label = e.kind === 'card' || e.kind === 'web' ? Tools.clean(e.about) + ': ' : '';
-      const share = e.kind === 'web' ? Math.min(left, small ? (lines.length ? 420 : 1100) : (web > 1 && lines.length ? 900 : 1700)) : left;
+      const share = e.kind === 'web' && !e.picked ? Math.min(left, tight ? (lines.length ? 420 : 1100) : (web > 1 && lines.length ? 900 : 1700)) : left;
       const body = e.kind === 'page' ? Tools.passages(e.long, e.about || t, share) : Tools.cut(e.kind === 'card' ? e.text.replace(/<\|[^|>]*\|>/g, ' ').trim() : e.text, share);
       if (!body) continue;
       e.given = label + body;
@@ -3009,7 +3096,7 @@ const HELP = [
     const asked = userTurn(said, found, lines.join('\n'), earlier);
     let used = estimate(sys) + estimate(asked);
     const retained = [];
-    const reachBack = found.evidence.some((e) => e.exact) || found.kind === 'self' || found.kind === 'help' ? 0 : small ? 4 : 10;
+    const reachBack = found.evidence.some((e) => e.exact) || found.kind === 'self' || found.kind === 'help' ? 0 : tight ? 4 : 10;
     for (const m of historyFor(history).slice(-reachBack || Infinity).reverse()) {
       if (retained.length >= reachBack || used + estimate(m.content) > inputBudget) break;
       used += estimate(m.content); retained.unshift(m);
