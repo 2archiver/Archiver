@@ -24,7 +24,21 @@
 - The suggested questions are gone, with their code. The page shows the name, the state of the model and the message box.
 
 ### Tests
-SCORES
+- Compared with 7.1 on the same day, with the same model on GitHub's CPU runners, on questions neither version was tuned on, each scored the first time it was asked:
+
+| Questions | 7.1 | 7.2 |
+|---|---|---|
+| 55 everyday questions, Web on | 41 | 43 |
+| the same 55, Web off | 31 | 40 |
+| 100 from Natural Questions, Web on | 24 | 24 |
+| 40 story sums from SVAMP | 19 | 19 |
+
+- With Web on the two are level: a point or two is chance. The gains are with Web off, where the new cards help, and in the wait. The first word came after 19 seconds instead of 28 on the public questions, with prompts of about 380 tokens instead of 710.
+- Of the 55, those that need two lookups went from 2 to 5 of 7. The six everyday sums, asked with Web on and off, went from 6 to 10 of 12. The public sums did not improve.
+- Ten questions about code, written along with the Stack Overflow lookup and so not a fair test: 4 for 7.1, 8 for 7.2.
+- **Tried and left out.** Asking the model for the same sum three or five times did not help. A small reranker and an embedding model each found about 4 more answers in 100, for 36 MB more to download and 4 to 6 seconds more a question.
+- **What the model still gets wrong.** It can take the wrong name or date from a right article (it gave the 1842 eruption of Mount St. Helens and not 1980), and it misreads about half of the harder story sums. An answer to a code question is short and can leave out part of the code.
+- In WebKit on a Mac, both as itself and with an iPhone's screen and name, the new page loaded the model on the GPU and answered a short and a long prompt there. The last step of that check, which crashes the GPU on purpose, closed the test's own page, as it did in 7.1, so the check as a whole still fails. It has not been run on a real iPhone.
 
 ## 7.1 — 2026-12-23
 
