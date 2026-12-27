@@ -913,7 +913,7 @@
 
   /* How much each sign counts. Set by trying many mixes on public questions
      (tests/live/retrieve.mjs), and checked on others. */
-  var W = { piece: 260, bm: 1.6, cover: 3, pair: 0.5, section: 0.8, title: 0.7, also: 0.35, type: 1, open: 0.9, lead: 0.5, fact: 0.6, prior: 0.9, web: 1.2, floor: 2.2 };
+  var W = { piece: 220, bm: 1.2, cover: 2, pair: 0.2, section: 0.5, title: 0.9, also: 0.65, type: 1.2, open: 0.5, lead: 0.5, fact: 0.8, prior: 1.2, web: 1.6, floor: 3 };
 
   /* The best pieces of several texts for one question. Each doc is { name, text, prior,
      facts }; facts are "Label: value" lines from an infobox. A word of the question
